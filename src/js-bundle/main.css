@@ -1,0 +1,55 @@
+html {
+    height: 100%;
+}
+
+body {
+   overflow-x: hidden;
+   height: 100%;
+}
+
+.pswp {
+    width: auto;
+    right: 0;
+    transition: right 0.25s ease-out;
+}
+
+.sidebar-open .pswp {
+    right: 24rem;
+}
+
+.pswp-gallery {
+    display: grid;
+    justify-content: center;
+    gap: 0.25rem;
+    grid-template-columns: repeat(auto-fit, 250px);
+}
+
+.pswp-gallery__item {
+    display: block;
+    padding: 0;
+    line-height: 0;
+}
+
+
+.thumb {
+    object-fit:cover
+}
+
+#sidebar {
+    overflow-y: auto;
+    right: -24rem;
+    transition: right 0.25s ease-out;
+    width:24rem;
+    z-index:99999998;
+}
+
+.sidebar-open #sidebar {
+    right: 0;
+}
+
+button.pswp__button--comment-button {
+    font-size: 180%;
+    position: relative;
+    top: 4px;
+    right: 7px;
+  }

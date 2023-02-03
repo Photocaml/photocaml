@@ -1,0 +1,7 @@
+(executable
+ (name photocaml)
+ (public_name photocaml)
+ (promote
+  (into ../..))
+ (flags -open Std)
+ (libraries memtrace std cmdliner server data))

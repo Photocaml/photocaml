@@ -1,0 +1,49 @@
+let body images =
+<!DOCTYPE html>
+<html>
+<head>
+	<title>Photocaml</title>
+    <link href="static/pts.css" rel="stylesheet">
+</head>
+<body>
+  <div>
+    <div id="gallery"
+         class="pswp-gallery pswp-gallery--single-column" >
+%   images |> List.iter begin fun image ->
+% let open Data in
+% let source = image.Image.source in
+  <a
+      class="pswp-gallery__item"
+      href="<%s Cache.full_for ~image:source %>"
+      target="_blank"
+      data-pswp-width="<%i fst @@ Cache.full_size ~image %>"
+      data-pswp-height="<%i snd @@ Cache.full_size ~image %>"
+      data-pswp-tile-type="deepzoom"
+      data-pswp-tile-url="<%s Cache.tiles_for ~image:source %>/{z}/{x}_{y}.jpg"
+      data-pswp-tile-size="254"
+      data-pswp-tile-overlap="1"
+      data-pswp-max-width="<%i fst @@ Image.size image %>"
+      data-pswp-max-height="<%i snd @@ Image.size image %>"
+      data-pswp-max-zoom-width="<%i
+      int_of_float
+        (float_of_int (max image.metadata.width image.metadata.height) *. 1.5) %>"
+      data-cropped="true">
+      <img
+        class="thumb"
+        src="<%s Cache.thumbnail_for ~image:source %>"
+        width="250"
+        height="250"
+        loading="lazy"
+        alt="Image #1" />
+  </a>
+%   end;
+    </div>
+  </div>
+  <div id="sidebar"
+       class="fixed top-0 bottom-0 right-0 w5-l bg-white">
+    <div id="remark42"></div>
+  </div>
+
+  <script src="static/pts.js" type="module"></script>
+</body>
+</html>

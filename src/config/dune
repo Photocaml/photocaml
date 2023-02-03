@@ -1,0 +1,4 @@
+(library
+ (name config)
+ (flags -open Std)
+ (libraries std))

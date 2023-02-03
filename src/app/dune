@@ -1,0 +1,4 @@
+(library
+ (name app)
+ (flags -open Std)
+ (libraries std dream templates))
