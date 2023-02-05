@@ -1,0 +1,62 @@
+type orientation = D0 | D90 | D180 | D270
+
+type t = {
+  width : int;
+  height : int;
+  angle : orientation;
+  exif : string String.Map.t;
+}
+
+let orientation_to_string = function
+  | D0 -> "d0"
+  | D90 -> "d90"
+  | D180 -> "d180"
+  | D270 -> "d270"
+
+let find field t = String.Map.find_opt field t.exif
+let iso = find "ISO"
+let width t = find "width" t |> Option.get_exn_or "no width" |> int_of_string
+let height t = find "height" t |> Option.get_exn_or "no height" |> int_of_string
+
+let orientation_ exif =
+  let raw =
+    String.Map.find_opt "Orientation" exif |> Option.value ~default:""
+  in
+  if String.find ~sub:"270" raw >= 0 then D270
+  else if String.find ~sub:"180" raw >= 0 then D180
+  else if String.find ~sub:"90" raw >= 0 then D90
+  else D0
+
+let orientation t : orientation = orientation_ t.exif
+
+let parse s =
+  (* exiftool -csv should output two line, the first one with the column names
+     and the second one with the values. *)
+  (* todo handle errors *)
+  let lines = String.lines s in
+  let exif =
+    match lines with
+    | [ headers; values ] ->
+        let by = "$%$" in
+        let headers = String.split ~by headers in
+        let values = String.split ~by values in
+        let init = String.Map.empty in
+        List.fold_left2 ~init headers values ~f:(fun acc h v ->
+            let h = String.trim h in
+            let v = String.trim v in
+            String.Map.add h v acc)
+    | _ -> assert false
+  in
+  let width = String.Map.find "ImageWidth" exif |> int_of_string in
+  let height = String.Map.find "ImageHeight" exif |> int_of_string in
+  { width; height; angle = orientation_ exif; exif }
+
+let write (t : t) path =
+  let open Lwt.Syntax in
+  let* file = Lwt_io.open_file ~mode:Output path in
+  Lwt_io.write_value file t
+
+let read path : t Lwt.t =
+  let open Lwt.Syntax in
+  let* file = Lwt_io.open_file ~mode:Input path in
+  Lwt_io.read_value file

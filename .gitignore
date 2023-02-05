@@ -11,3 +11,5 @@ data
 cache
 pts.css
 pts.js
+
+!src/data

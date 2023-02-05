@@ -1,0 +1,91 @@
+let log = Dream.sub_log "photocaml.process"
+
+open Image
+open Lwt.Syntax
+
+(* todo use Filename.quote command *)
+let identity_command source =
+  ("exiftool", [| "exiftool"; "-csv"; "-csvDelim"; "$%$"; source |])
+
+let magick_resize_command ~size ~source ~dest =
+  let size = Format.sprintf "%ix%i\\>" size size in
+  ("magick", [| "magick"; source; "-resize"; size; "-quality"; "65"; dest |])
+(* Format.sprintf "magick %s -resize %ix%i\\> %s"
+   source size size dest *)
+
+let vips_dzsave ~source ~dir name =
+  (* Format.sprintf "vips dzsave %s %s --tile-size=254 --overlap=1 --suffix=\".jpg[Q=90]\""
+     source *)
+  (* (Filename.concat dir name); *)
+  let dest = Filename.concat dir name in
+  let source = Format.sprintf "%s[autorotate]" source in
+  ( "vips",
+    [|
+      "vips";
+      "dzsave";
+      source;
+      dest;
+      "--tile-size=254";
+      "--overlap=1";
+      "--suffix=.jpg[Q=80]";
+    |] )
+
+let get_metadata image = Lwt_process.pread @@ identity_command image
+
+let make_metadata source =
+  let+ meta = get_metadata source in
+  Metadata.parse meta
+
+let make_thumb image =
+  Cache.try_ ~cache_path:Cache.thumbnail_for image
+    ~make:(fun dest ->
+      let* _exit_status =
+        Lwt_process.exec
+        @@ magick_resize_command ~size:250 ~source:image.path ~dest
+      in
+      Lwt.return ())
+    ~read:(fun _ -> Lwt.return ())
+
+let make_full image =
+  Cache.try_ ~cache_path:Cache.full_for image
+    ~make:(fun dest ->
+      let size = Config.default.full_image_max_size in
+      let* _exit_status =
+        Lwt_process.exec @@ magick_resize_command ~size ~source:image.path ~dest
+      in
+      Lwt.return ())
+    ~read:(fun _ -> Lwt.return ())
+
+let make_tiles image =
+  Cache.try_ ~cache_path:Cache.tiles_for image
+    ~make:(fun dest ->
+      let dir = Cache.folder_for ~image in
+      let* _exit_status =
+        Lwt_process.exec @@ vips_dzsave ~source:image.path ~dir image.name
+      in
+      Lwt.return ())
+    ~read:(fun _ -> Lwt.return ())
+
+let make_meta image =
+  Cache.try_ ~cache_path:Cache.meta_for image
+    ~make:(fun dest ->
+      let* metadata = make_metadata image.path in
+      let+ () = Metadata.write metadata dest in
+      metadata)
+    ~read:(fun dest -> Metadata.read dest)
+
+let process ~components ~cache_folder t =
+  if not @@ Sys.file_exists cache_folder then (
+    log.debug (fun log -> log "Make cache folder %s" cache_folder);
+    Utils.Path.mkdir_multi ~path:cache_folder Config.cache_dir_permissions);
+  Lwt_list.iter_p
+    (function
+      | Cache.Thumbnail -> make_thumb t
+      | Full -> make_full t
+      | Tiles -> make_tiles t)
+    components
+
+let image ?(cache = [ Cache.Thumbnail ]) image =
+  let cache_folder = Cache.folder_for ~image in
+  let* () = process ~components:cache ~cache_folder image in
+  Image.make ~make_meta image
