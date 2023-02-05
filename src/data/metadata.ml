@@ -1,3 +1,5 @@
+let log = Dream.sub_log "photocaml.metadata"
+
 type orientation = D0 | D90 | D180 | D270
 
 type t = {
@@ -28,6 +30,24 @@ let orientation_ exif =
   else D0
 
 let orientation t : orientation = orientation_ t.exif
+
+let split_values values =
+  let values = String.to_list values in
+  let to_string acc = String.of_list @@ List.rev acc in
+  let rec group acc = function
+    | ',' :: tl -> to_string acc :: group [] tl
+    | '"' :: tl ->
+        let v, tl = quoted [] tl in
+        to_string v :: group [] tl
+    | c :: tl -> group (c :: acc) tl
+    | [] -> [ to_string acc ]
+  and quoted acc = function
+    | '"' :: ',' :: tl -> (acc, tl)
+    | '"' :: tl -> (acc, tl)
+    | c :: tl -> quoted (c :: acc) tl
+    | [] -> assert false
+  in
+  group [] values
 
 let parse s =
   (* exiftool -csv should output two line, the first one with the column names
