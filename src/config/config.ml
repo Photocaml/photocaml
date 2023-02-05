@@ -9,3 +9,6 @@ let default =
 
 let cache_file_permissions = 0o640
 let cache_dir_permissions = 0o750
+
+(* todo: log config *)
+let () = Dream.initialize_log ~level:`Debug ()
