@@ -57,9 +57,9 @@ let parse s =
   let exif =
     match lines with
     | [ headers; values ] ->
-        let by = "$%$" in
+        let by = "," in
         let headers = String.split ~by headers in
-        let values = String.split ~by values in
+        let values = split_values values in
         let init = String.Map.empty in
         List.fold_left2 ~init headers values ~f:(fun acc h v ->
             let h = String.trim h in

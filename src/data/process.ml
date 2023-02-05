@@ -4,8 +4,7 @@ open Image
 open Lwt.Syntax
 
 (* todo use Filename.quote command *)
-let identity_command source =
-  ("exiftool", [| "exiftool"; "-csv"; "-csvDelim"; "$%$"; source |])
+let identity_command source = ("", [| "exiftool"; "-csv"; source |])
 
 let magick_resize_command ~size ~source ~dest =
   let size = Format.sprintf "%ix%i\\>" size size in
