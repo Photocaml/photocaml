@@ -9,7 +9,19 @@ let cmd_serve =
   in
   Cmd.v info serve_t
 
-let scan_t = Term.(const Data.Scanner.offline_scan $ const ())
+let warmup =
+  let doc = "Fully warmup the cache by generating full size images and tiles" in
+  Arg.(value & flag & info [ "warmup" ] ~doc)
+
+let folder =
+  let env =
+    let doc = "a precise folder to scan" in
+    Cmd.Env.info "DIR" ~doc
+  in
+  let doc = "The folder to scan." in
+  Arg.(value & pos 0 string "" & info [] ~env ~docv:"DIR" ~doc)
+
+let scan_t = Term.(const Data.Scanner.offline_scan $ warmup $ folder)
 
 let cmd_scan =
   let info =
