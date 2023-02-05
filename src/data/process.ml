@@ -3,12 +3,32 @@ let log = Dream.sub_log "photocaml.process"
 open Image
 open Lwt.Syntax
 
+let pp_command (fmt : Format.formatter) (name, args) =
+  Format.fprintf fmt "%s %a" name
+    (Format.array ~sep:(Format.return " ") Format.string)
+    args
+
+let run_with_log cmd =
+  let+ exit_status = Lwt_process.exec cmd in
+  match exit_status with
+  | WEXITED 0 -> ()
+  | WEXITED i ->
+      log.error (fun log ->
+          log "Command %a exited wity status %i" pp_command cmd i)
+  | WSIGNALED i | WSTOPPED i ->
+      log.error (fun log ->
+          log "Command %a was killed or stopped by signal %i" pp_command cmd i)
+
 (* todo use Filename.quote command *)
 let identity_command source = ("", [| "exiftool"; "-csv"; source |])
 
 let magick_resize_command ~size ~source ~dest =
-  let size = Format.sprintf "%ix%i\\>" size size in
-  ("magick", [| "magick"; source; "-resize"; size; "-quality"; "65"; dest |])
+  let size = Format.sprintf "%ix%i>" size size in
+  let cmd =
+    ("", [| "convert"; source; "-resize"; size; "-quality"; "65"; dest |])
+  in
+  log.debug (fun log -> log "%a" pp_command cmd);
+  cmd
 (* Format.sprintf "magick %s -resize %ix%i\\> %s"
    source size size dest *)
 
@@ -18,7 +38,7 @@ let vips_dzsave ~source ~dir name =
   (* (Filename.concat dir name); *)
   let dest = Filename.concat dir name in
   let source = Format.sprintf "%s[autorotate]" source in
-  ( "vips",
+  ( "",
     [|
       "vips";
       "dzsave";
@@ -38,31 +58,21 @@ let make_metadata source =
 let make_thumb image =
   Cache.try_ ~cache_path:Cache.thumbnail_for image
     ~make:(fun dest ->
-      let* _exit_status =
-        Lwt_process.exec
-        @@ magick_resize_command ~size:250 ~source:image.path ~dest
-      in
-      Lwt.return ())
+      run_with_log @@ magick_resize_command ~size:250 ~source:image.path ~dest)
     ~read:(fun _ -> Lwt.return ())
 
 let make_full image =
   Cache.try_ ~cache_path:Cache.full_for image
     ~make:(fun dest ->
       let size = Config.default.full_image_max_size in
-      let* _exit_status =
-        Lwt_process.exec @@ magick_resize_command ~size ~source:image.path ~dest
-      in
-      Lwt.return ())
+      run_with_log @@ magick_resize_command ~size ~source:image.path ~dest)
     ~read:(fun _ -> Lwt.return ())
 
 let make_tiles image =
   Cache.try_ ~cache_path:Cache.tiles_for image
     ~make:(fun dest ->
       let dir = Cache.folder_for ~image in
-      let* _exit_status =
-        Lwt_process.exec @@ vips_dzsave ~source:image.path ~dir image.name
-      in
-      Lwt.return ())
+      run_with_log @@ vips_dzsave ~source:image.path ~dir image.name)
     ~read:(fun _ -> Lwt.return ())
 
 let make_meta image =
