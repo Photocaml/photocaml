@@ -16,4 +16,5 @@
   brr
   cmdliner
   containers
-  dream))
+  dream
+  memtrace))

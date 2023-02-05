@@ -13,6 +13,7 @@ depends: [
   "cmdliner"
   "containers"
   "dream"
+  "memtrace"
   "odoc" {with-doc}
 ]
 build: [
