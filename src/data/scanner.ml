@@ -1,8 +1,5 @@
 let log = Dream.sub_log "photocaml.scanner"
 
-(* todo: log config *)
-let () = Dream.initialize_log ~level:`Info ()
-
 let rec folder_fold ~f_file ~f_dir ~init folder =
   try
     let files = Sys.readdir folder in
