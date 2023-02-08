@@ -14,7 +14,12 @@
  (description "Wuilt with the Dream framework and the Photoswipe lightbox")
  (depends
   brr
+  caqti-driver-sqlite3
   cmdliner
   containers
+  conf-libev ; Required for Lwt
   dream
-  memtrace))
+  lwt_ppx
+  memtrace
+  mirage-crypto-rng
+  uuidm))

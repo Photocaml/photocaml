@@ -6,4 +6,4 @@ watch:
 	"killall main.exe || true; (src/server/main.exe || true) &"
 
 serve:
-	dune build @all && dune exec src/bin/photocaml.exe
+	dune build @install @bundle && dune exec src/bin/photocaml.exe -- --log-level=debug
