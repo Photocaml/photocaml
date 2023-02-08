@@ -1,3 +1,7 @@
+(data_only_dirs data)
+
 (cram
  (applies_to :whole_subtree)
- (deps %{bin:photocaml}))
+ (deps
+  %{bin:photocaml}
+  (source_tree data)))

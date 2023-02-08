@@ -13,3 +13,4 @@ pts.css
 pts.js
 
 !src/data
+!tests/cram/data
