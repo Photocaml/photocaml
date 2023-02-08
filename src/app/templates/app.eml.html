@@ -1,9 +1,9 @@
-let body images =
+let body ~config images =
 <!DOCTYPE html>
 <html>
 <head>
 	<title>Photocaml</title>
-    <link href="static/pts.css" rel="stylesheet">
+    <link href="/static/pts.css" rel="stylesheet">
 </head>
 <body>
   <div>
@@ -14,12 +14,12 @@ let body images =
 % let source = image.Image.source in
   <a
       class="pswp-gallery__item"
-      href="<%s Cache.full_for ~image:source %>"
+      href="/<%s Cache.full_for ~config ~image:source %>"
       target="_blank"
-      data-pswp-width="<%i fst @@ Cache.full_size ~image %>"
-      data-pswp-height="<%i snd @@ Cache.full_size ~image %>"
+      data-pswp-width="<%i fst @@ Cache.full_size ~config ~image %>"
+      data-pswp-height="<%i snd @@ Cache.full_size ~config ~image %>"
       data-pswp-tile-type="deepzoom"
-      data-pswp-tile-url="<%s Cache.tiles_for ~image:source %>/{z}/{x}_{y}.jpg"
+      data-pswp-tile-url="/<%s Cache.tiles_for ~config ~image:source %>/{z}/{x}_{y}.jpg"
       data-pswp-tile-size="254"
       data-pswp-tile-overlap="1"
       data-pswp-max-width="<%i fst @@ Image.size image %>"
@@ -30,7 +30,7 @@ let body images =
       data-cropped="true">
       <img
         class="thumb"
-        src="<%s Cache.thumbnail_for ~image:source %>"
+        src="/<%s Cache.thumbnail_for ~config ~image:source %>"
         width="250"
         height="250"
         loading="lazy"
@@ -44,6 +44,6 @@ let body images =
     <div id="remark42"></div>
   </div>
 
-  <script src="static/pts.js" type="module"></script>
+  <script src="/static/pts.js" type="module"></script>
 </body>
 </html>

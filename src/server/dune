@@ -1,4 +1,4 @@
 (library
  (name server)
  (flags -open Std)
- (libraries std dream app))
+ (libraries std caqti-driver-sqlite3 dream app))

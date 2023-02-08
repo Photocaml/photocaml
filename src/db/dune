@@ -1,0 +1,6 @@
+(library
+ (name db)
+ (flags -open Std)
+ (preprocess
+  (pps lwt_ppx))
+ (libraries std caqti-lwt dream config model))

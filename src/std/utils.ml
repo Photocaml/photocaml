@@ -19,3 +19,5 @@ let time ~name ~log ~f =
   let return = f () in
   log (Format.sprintf "%s took %fs" name (Sys.time () -. before));
   return
+
+module Uuid = Uuid
