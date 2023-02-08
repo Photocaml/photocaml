@@ -15,13 +15,12 @@ let size t =
   | D0 | D180 -> (t.metadata.width, t.metadata.height)
   | D90 | D270 -> (t.metadata.height, t.metadata.width)
 
-let path_to_file t = Filename.concat Config.default.data_folder t.path_in_data
+let path_to_file ~(config : Config.t) t =
+  Filename.concat config.data_folder t.path_in_data
 
-let make_source ~path container =
+let make_source ~(config : Config.t) ~path container =
   let name = Filename.basename path |> Filename.chop_extension in
-  let path_in_data =
-    String.(drop (length Config.default.data_folder + 1) path)
-  in
+  let path_in_data = String.(drop (length config.data_folder + 1) path) in
   { name; path; path_in_data; container }
 
 let make ~make_meta source =

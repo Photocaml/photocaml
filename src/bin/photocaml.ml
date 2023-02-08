@@ -1,6 +1,29 @@
 open Cmdliner
 
-let serve_t = Term.(const Server.Main.main $ const ())
+module Common = struct
+  let log_level =
+    let doc =
+      "Select logging verbosity. Possible values are 'debug', 'info', \
+       'warning', 'error'. Defaults to 'warning'."
+    in
+    let level_conv =
+      Arg.enum
+        [
+          ("debug", `Debug);
+          ("warn", `Warning);
+          ("error", `Error);
+          ("info", `Info);
+        ]
+    in
+    Arg.(value & opt level_conv `Info & info [ "log-level" ] ~doc)
+
+  let data_dir =
+    let doc = "Path to the root of the photo library." in
+    Arg.(value & opt string "data" & info [ "library-root" ] ~doc)
+end
+
+let config = Term.(const Config.make $ Common.log_level $ Common.data_dir)
+let serve_t = Term.(const Server.Main.main $ config $ const ())
 
 let cmd_serve =
   let info =
@@ -8,10 +31,6 @@ let cmd_serve =
     Cmd.info "serve" ~doc
   in
   Cmd.v info serve_t
-
-let warmup =
-  let doc = "Fully warmup the cache by generating full size images and tiles" in
-  Arg.(value & flag & info [ "warmup" ] ~doc)
 
 let folder =
   let env =
@@ -21,7 +40,11 @@ let folder =
   let doc = "The folder to scan." in
   Arg.(value & pos 0 string "" & info [] ~env ~docv:"DIR" ~doc)
 
-let scan_t = Term.(const Data.Scanner.offline_scan $ warmup $ folder)
+let warmup =
+  let doc = "Fully warmup the cache by generating full size images and tiles" in
+  Arg.(value & flag & info [ "warmup" ] ~doc)
+
+let scan_t = Term.(const Data.Scanner.offline_scan $ config $ warmup $ folder)
 
 let cmd_scan =
   let info =

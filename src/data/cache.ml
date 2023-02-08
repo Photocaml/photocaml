@@ -2,39 +2,35 @@ let log = Dream.sub_log "photocaml.cache"
 
 type component = Thumbnail | Full | Tiles
 
-let cache_root = Config.default.cache_folder
+let folder_for ~(config : Config.t) ~(image : Image.source) =
+  Filename.concat config.cache_folder image.path_in_data
 
-let folder_for ~(image : Image.source) =
-  Filename.concat cache_root image.path_in_data
-
-let meta_for ~(image : Image.source) =
+let meta_for ~(config : Config.t) ~(image : Image.source) =
   let name = Filename.basename image.path |> Filename.chop_extension in
-  let path_in_data =
-    String.(drop (length Config.default.data_folder + 1) image.path)
-  in
-  let folder = Filename.concat cache_root path_in_data in
+  let path_in_data = String.(drop (length config.data_folder + 1) image.path) in
+  let folder = Filename.concat config.cache_folder path_in_data in
   let name = Format.sprintf "meta_%s.meta" name in
   Filename.concat folder name
 
-let thumbnail_for ~image =
-  let folder = folder_for ~image in
+let thumbnail_for ~(config : Config.t) ~image =
+  let folder = folder_for ~config ~image in
   let name = Format.sprintf "thumb_%s.jpg" image.name in
   Filename.concat folder name
 
-let full_for ~image =
-  let folder = folder_for ~image in
+let full_for ~(config : Config.t) ~image =
+  let folder = folder_for ~config ~image in
   let name = Format.sprintf "full_%s.jpg" image.name in
   Filename.concat folder name
 
-let tiles_for ~image =
-  let folder = folder_for ~image in
+let tiles_for ~(config : Config.t) ~image =
+  let folder = folder_for ~config ~image in
   let name = Format.sprintf "%s_files" image.name in
   Filename.concat folder name
 
-let full_size ~image =
+let full_size ~(config : Config.t) ~image =
   let source_width, source_height = Image.size image in
   let max_dim = max source_width source_height in
-  let max_size = Config.default.full_image_max_size in
+  let max_size = config.full_image_max_size in
   if max_size > max_dim then (source_width, source_height)
   else if source_width > source_height then
     let factor = float_of_int max_size /. float_of_int source_width in
