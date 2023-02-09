@@ -4,4 +4,4 @@
  (promote
   (into ../..))
  (flags -open Std)
- (libraries memtrace std cmdliner server data))
+ (libraries memtrace std cmdliner server files))

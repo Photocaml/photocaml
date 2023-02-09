@@ -20,12 +20,12 @@ module Schema = struct
                schema_version INT ) |};
           Format.sprintf {| INSERT INTO migration VALUES ( 0, %i ) |} version;
           {| CREATE TABLE shares (
-              key TEXT NOT NULL PRIMARY KEY,
+              key VARCHAR(255) NOT NULL PRIMARY KEY,
               enabled BOOLEAN DEFAULT true,
               anon_comments_enabled BOOLEAN DEFAULT true,
               anon_comments_locked BOOLEAN DEFAULT false,
-              album TEXT)
-      |};
+              album TEXT) |};
+          Model.Image.Query.table;
         ];
     |]
 
@@ -33,22 +33,6 @@ module Schema = struct
 
   let schema_version_query =
     (unit ->! int) @@ {| SELECT schema_version FROM migration LIMIT 1 |}
-
-  let share =
-    let open Model.Share in
-    let encode
-        { key; enabled; anon_comments_enabled; anon_comments_locked; album } =
-      Ok (key, enabled, anon_comments_enabled, (anon_comments_locked, album))
-    in
-    let decode
-        (key, enabled, anon_comments_enabled, (anon_comments_locked, album)) =
-      Ok { key; enabled; anon_comments_enabled; anon_comments_locked; album }
-    in
-    let rep = Caqti_type.(tup4 string bool bool (tup2 bool string)) in
-    custom ~encode ~decode rep
-
-  let find_share = (string ->? share) @@ "SELECT * FROM shares WHERE key IS ?"
-  let new_share () = ()
 end
 
 let count_tables =

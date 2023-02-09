@@ -1,6 +1,6 @@
 let log = Dream.sub_log "photocaml.process"
 
-open Image
+open Model
 open Lwt.Syntax
 
 let pp_command (fmt : Format.formatter) (name, args) =
@@ -51,11 +51,11 @@ let vips_dzsave ~source ~dir name =
 
 let get_metadata image = Lwt_process.pread @@ identity_command image
 
-let make_metadata source =
+let get_metadata source =
   let+ meta = get_metadata source in
   Metadata.parse meta
 
-let make_thumb ~(config : Config.t) image =
+let make_thumb ~(config : Config.t) (image : Image.source) =
   Cache.try_
     ~cache_path:(Cache.thumbnail_for ~config)
     image
@@ -63,27 +63,19 @@ let make_thumb ~(config : Config.t) image =
       run_with_log @@ magick_resize_command ~size:250 ~source:image.path ~dest)
     ~read:(fun _ -> Lwt.return ())
 
-let make_full ~(config : Config.t) image =
+let make_full ~(config : Config.t) (image : Image.source) =
   Cache.try_ ~cache_path:(Cache.full_for ~config) image
     ~make:(fun dest ->
       let size = config.full_image_max_size in
       run_with_log @@ magick_resize_command ~size ~source:image.path ~dest)
     ~read:(fun _ -> Lwt.return ())
 
-let make_tiles ~(config : Config.t) image =
+let make_tiles ~(config : Config.t) (image : Image.source) =
   Cache.try_ ~cache_path:(Cache.tiles_for ~config) image
     ~make:(fun dest ->
       let dir = Cache.folder_for ~config ~image in
       run_with_log @@ vips_dzsave ~source:image.path ~dir image.name)
     ~read:(fun _ -> Lwt.return ())
-
-let make_meta ~(config : Config.t) image =
-  Cache.try_ ~cache_path:(Cache.meta_for ~config) image
-    ~make:(fun dest ->
-      let* metadata = make_metadata image.path in
-      let+ () = Metadata.write metadata dest in
-      metadata)
-    ~read:(fun dest -> Metadata.read dest)
 
 let process ~(config : Config.t) ~components ~cache_folder t =
   if not @@ Sys.file_exists cache_folder then (
@@ -96,7 +88,10 @@ let process ~(config : Config.t) ~components ~cache_folder t =
       | Tiles -> make_tiles ~config t)
     components
 
-let image ~(config : Config.t) ?(cache = [ Cache.Thumbnail ]) image =
-  let cache_folder = Cache.folder_for ~config ~image in
-  let* () = process ~config ~components:cache ~cache_folder image in
-  Image.make ~make_meta:(make_meta ~config) image
+let image db ~(config : Config.t) ?(cache = [ Cache.Thumbnail ]) source =
+  (* Does this image already have a uuid ? *)
+  let* image = Image.make db ~get_metadata source in
+  let cache_folder = Cache.folder_for ~config ~image:source in
+  let+ () = process ~config ~components:cache ~cache_folder source in
+  image
+

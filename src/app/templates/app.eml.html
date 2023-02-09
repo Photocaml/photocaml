@@ -1,3 +1,6 @@
+open Model
+open Files
+
 let body ~config images =
 <!DOCTYPE html>
 <html>
@@ -10,7 +13,6 @@ let body ~config images =
     <div id="gallery"
          class="pswp-gallery pswp-gallery--single-column" >
 %   images |> List.iter begin fun image ->
-% let open Data in
 % let source = image.Image.source in
   <a
       class="pswp-gallery__item"

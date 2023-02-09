@@ -8,7 +8,7 @@ let handler (request : Dream.request) =
   log.debug (fun log -> log "Requested %s" key);
   let* share =
     Dream.sql request (fun (module DB : Caqti_lwt.CONNECTION) ->
-        let+ share = DB.find_opt Db.Schema.find_share key in
+        let+ share = DB.find_opt Model.Share.find_share key in
         match share with
         | Ok (Some share) ->
             log.debug (fun log -> log "Found the share. Album = %s" share.album);
@@ -19,5 +19,6 @@ let handler (request : Dream.request) =
             None)
   in
   match share with
-  | Some share -> App.Album_view.get_images ~config [ share.album ]
+  | Some share ->
+    Dream.sql request (fun db -> App.Album_view.get_images db ~config [ share.album ])
   | None -> Dream.not_found request

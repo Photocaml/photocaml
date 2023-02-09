@@ -1,3 +1,6 @@
 (library
  (name model)
+ (flags -open Std)
+ (preprocess
+  (pps lwt_ppx))
  (libraries std dream config))

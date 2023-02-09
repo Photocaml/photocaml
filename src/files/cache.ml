@@ -1,3 +1,5 @@
+open Model
+
 let log = Dream.sub_log "photocaml.cache"
 
 type component = Thumbnail | Full | Tiles
@@ -6,10 +8,8 @@ let folder_for ~(config : Config.t) ~(image : Image.source) =
   Filename.concat config.cache_folder image.path_in_data
 
 let meta_for ~(config : Config.t) ~(image : Image.source) =
-  let name = Filename.basename image.path |> Filename.chop_extension in
-  let path_in_data = String.(drop (length config.data_folder + 1) image.path) in
-  let folder = Filename.concat config.cache_folder path_in_data in
-  let name = Format.sprintf "meta_%s.meta" name in
+  let folder = folder_for ~config ~image in
+  let name = Format.sprintf "meta_%s.meta" image.name in
   Filename.concat folder name
 
 let thumbnail_for ~(config : Config.t) ~image =

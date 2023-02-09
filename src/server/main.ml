@@ -2,11 +2,11 @@ open Lwt.Syntax
 open Lwt.Infix
 
 let cache_type str =
-  if String.starts_with ~prefix:"thumb_" str then [ Data.Cache.Thumbnail ]
+  if String.starts_with ~prefix:"thumb_" str then [ Files.Cache.Thumbnail ]
   else if String.starts_with ~prefix:"full_" str then [ Full; Tiles ]
   else []
 
-let cache ~(config : Config.t) local_directory path =
+let cache db ~(config : Config.t) local_directory path =
   let open Lwt.Syntax in
   let path_in_cache = Filename.concat local_directory path in
   if Sys.file_exists path_in_cache then
@@ -27,14 +27,16 @@ let cache ~(config : Config.t) local_directory path =
       aux ("", "") filepath
     in
     let source_path = Filename.concat config.data_folder filepath in
-    if Sys.file_exists source_path then fun request ->
-      let* _ =
-        let cache = cache_type last in
-        Data.Process.image ~config ~cache
-        @@ Data.Image.make_source ~config ~path:source_path Data.Image.Jpg
-      in
-      Dream.from_filesystem local_directory path request
-    else Dream.not_found
+    try
+      let stats = Unix.stat source_path in
+      fun request ->
+        let* _ =
+          let cache = cache_type last in
+          Files.Process.image db ~config ~cache
+          @@ Model.Image.(make_source ~config ~path:source_path stats)
+        in
+        Dream.from_filesystem local_directory path request
+    with Sys_error _ -> Dream.not_found
 
 let try_libev () =
   try Lwt_engine.set (new Lwt_engine.libev () :> Lwt_engine.t)
@@ -53,7 +55,8 @@ let initialize_db_middleware =
     let* () =
       if not !initialized then (
         initialized := true;
-        Dream.sql request Db.init)
+        Dream.sql request
+          Db.init)
       else Lwt.return ()
     in
     inner_handler request
@@ -71,7 +74,7 @@ let main (config : Config.t) () =
   @@ List.concat
        [
          [
-           Dream.get "/cache/**" @@ Dream.static ~loader:(cache ~config) "cache";
+           (* Dream.get "/cache/**" @@ Dream.static ~loader:(cache db ~config) "cache"; *)
            Dream.get "/static/**" @@ Dream.static "www/static";
            Dream.get "/photos/**" @@ Dream.static "data";
            (* Dream.get "/share/:key/:image" @@ Dream.static "www/static"; *)

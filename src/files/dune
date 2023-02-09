@@ -1,4 +1,4 @@
 (library
- (name data)
+ (name files)
  (flags -open Std)
  (libraries std lwt dream config db))

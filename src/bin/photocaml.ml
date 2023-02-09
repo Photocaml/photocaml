@@ -44,7 +44,7 @@ let warmup =
   let doc = "Fully warmup the cache by generating full size images and tiles" in
   Arg.(value & flag & info [ "warmup" ] ~doc)
 
-let scan_t = Term.(const Data.Scanner.offline_scan $ config $ warmup $ folder)
+let scan_t = Term.(const Files.Scanner.offline_scan $ config $ warmup $ folder)
 
 let cmd_scan =
   let info =
