@@ -42,8 +42,8 @@ let split_values values =
     | c :: tl -> group (c :: acc) tl
     | [] -> [ to_string acc ]
   and quoted acc = function
-    | '"' :: ',' :: tl -> (acc, tl)
-    | '"' :: tl -> (acc, tl)
+    | '"' :: '"' :: tl -> quoted ('"' :: acc) tl
+    | '"' :: ',' :: tl | '"' :: tl -> (acc, tl)
     | c :: tl -> quoted (c :: acc) tl
     | [] -> assert false
   in
@@ -56,15 +56,21 @@ let parse s =
   let lines = String.lines s in
   let exif =
     match lines with
-    | [ headers; values ] ->
+    | [ headers; raw_values ] -> (
         let by = "," in
         let headers = String.split ~by headers in
-        let values = split_values values in
+        let values = split_values raw_values in
         let init = String.Map.empty in
-        List.fold_left2 ~init headers values ~f:(fun acc h v ->
-            let h = String.trim h in
-            let v = String.trim v in
-            String.Map.add h v acc)
+        try
+          List.fold_left2 ~init headers values ~f:(fun acc h v ->
+              let h = String.trim h in
+              let v = String.trim v in
+              String.Map.add h v acc)
+        with Invalid_argument s ->
+          log.error (fun log ->
+              log "Failed to parse metadata.\nInput: %s\nParsed: %s" raw_values
+              @@ String.concat ~sep:"++" values);
+          raise (Invalid_argument s))
     | _ -> assert false
   in
   let width = String.Map.find "ImageWidth" exif |> int_of_string in
