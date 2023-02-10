@@ -23,14 +23,23 @@ module Common = struct
 end
 
 let config = Term.(const Config.make $ Common.log_level $ Common.data_dir)
-let serve_t = Term.(const Server.Main.main $ config $ const ())
+
+module Serve = struct
+  let single =
+    let doc =
+      "Tells the server to exit after the first request for debugging purposes."
+    in
+    Arg.(value & flag & info [ "single" ] ~doc)
+
+  let term = Term.(const Server.Main.main $ config $ single $ const ())
+end
 
 let cmd_serve =
   let info =
     let doc = "start a photocaml server" in
     Cmd.info "serve" ~doc
   in
-  Cmd.v info serve_t
+  Cmd.v info Serve.term
 
 let folder =
   let env =
@@ -60,7 +69,7 @@ let subcommands =
     let doc = "a tile-enabled photo sharing server" in
     Cmd.info "photocaml" ~doc
   in
-  Cmd.group ~default:serve_t info [ cmd_serve; cmd_scan ]
+  Cmd.group ~default:Serve.term info [ cmd_serve; cmd_scan ]
 
 let main () = exit (Cmd.eval subcommands)
 
