@@ -55,43 +55,45 @@ let get_metadata source =
   let+ meta = get_metadata source in
   Metadata.parse meta
 
-let make_thumb ~(config : Config.t) (image : Image.source) =
+let make_thumb ~(config : Config.t) (image : Image.t) =
   Cache.try_
     ~cache_path:(Cache.thumbnail_for ~config)
     image
     ~make:(fun dest ->
-      run_with_log @@ magick_resize_command ~size:250 ~source:image.path ~dest)
+      run_with_log
+      @@ magick_resize_command ~size:250 ~source:image.source.path ~dest)
     ~read:(fun _ -> Lwt.return ())
 
-let make_full ~(config : Config.t) (image : Image.source) =
+let make_full ~(config : Config.t) (image : Image.t) =
   Cache.try_ ~cache_path:(Cache.full_for ~config) image
     ~make:(fun dest ->
       let size = config.full_image_max_size in
-      run_with_log @@ magick_resize_command ~size ~source:image.path ~dest)
+      run_with_log
+      @@ magick_resize_command ~size ~source:image.source.path ~dest)
     ~read:(fun _ -> Lwt.return ())
 
-let make_tiles ~(config : Config.t) (image : Image.source) =
+let make_tiles ~(config : Config.t) (image : Image.t) =
   Cache.try_ ~cache_path:(Cache.tiles_for ~config) image
     ~make:(fun dest ->
       let dir = Cache.folder_for ~config ~image in
-      run_with_log @@ vips_dzsave ~source:image.path ~dir image.name)
+      run_with_log
+      @@ vips_dzsave ~source:image.source.path ~dir image.source.name)
     ~read:(fun _ -> Lwt.return ())
 
-let process ~(config : Config.t) ~components ~cache_folder t =
+let process ~(config : Config.t) ~components image =
+  let cache_folder = Cache.folder_for ~config ~image in
   if not @@ Sys.file_exists cache_folder then (
     log.debug (fun log -> log "Make cache folder %s" cache_folder);
     Utils.Path.mkdir_multi ~path:cache_folder Config.cache_dir_permissions);
   Lwt_list.iter_p
     (function
-      | Cache.Thumbnail -> make_thumb ~config t
-      | Full -> make_full ~config t
-      | Tiles -> make_tiles ~config t)
+      | Cache.Thumbnail -> make_thumb ~config image
+      | Full -> make_full ~config image
+      | Tiles -> make_tiles ~config image)
     components
 
-let image db ~(config : Config.t) ?(cache = [ Cache.Thumbnail ]) source =
+let image pool ~(config : Config.t) ?(cache = [ Cache.Thumbnail ]) source =
   (* Does this image already have a uuid ? *)
-  let* image = Image.make db ~get_metadata source in
-  let cache_folder = Cache.folder_for ~config ~image:source in
-  let+ () = process ~config ~components:cache ~cache_folder source in
-  image
-
+  let%lwt image = Image.make pool ~get_metadata source in
+  let%lwt () = process ~config ~components:cache image in
+  Lwt.return image

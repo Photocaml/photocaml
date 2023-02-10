@@ -1,4 +1,5 @@
 open Lwt.Syntax
+open Model
 
 let log = Dream.sub_log "photocaml.scanner"
 
@@ -30,20 +31,32 @@ let list_images ~config ~folder () =
   in
   folder_fold ~f_file ~f_dir ~init:[] folder
 
-let full_scan db ~(config : Config.t) ?cache ~folder () =
+type in_db = Yes of Image.t | No of Image.source
+
+let full_scan pool ~(config : Config.t) ?cache ~folder () =
   let images = list_images ~config ~folder () in
-  let pool = Lwt_pool.create 5 @@ fun () -> Lwt.return_unit in
-  Lwt_list.map_p
-    (fun image ->
-      Lwt_pool.use pool (fun () -> Process.image db ~config ?cache image))
-    images
+  let lwt_pool = Lwt_pool.create 10 @@ fun () -> Lwt.return_unit in
+  let%lwt l =
+    Lwt_list.map_p
+      (fun image ->
+        Lwt_pool.use lwt_pool (fun () ->
+            log.debug (fun log ->
+                log "Lwt pool has size %i"
+                @@ Lwt_pool.wait_queue_length lwt_pool);
+            log.debug (fun log ->
+                log "Caqti pool has size %i" @@ Caqti_lwt.Pool.size pool);
+            Lwt_result.ok (Process.image pool ~config ?cache image)))
+      images
+  in
+  Lwt.return @@ Result.flatten_l l
 
 let offline_scan (config : Config.t) warmup folder =
   Dream.initialize_log ~level:config.log_level ();
   (* todo this is very fragile we should at least check that this is a subfolder of the data folder *)
   let folder = if String.equal folder "" then config.data_folder else folder in
   let cache = if warmup then Some [ Cache.Thumbnail; Full; Tiles ] else None in
+  let pool = Db.connect_single ~uri:(Config.database_uri config) in
   Lwt_main.run
-  @@ let* db = Db.connect_single ~uri:(Config.database_uri config) in
-     let+ _images = full_scan db ~config ?cache ~folder () in
-     ()
+  @@ let* _ = Caqti_lwt.Pool.use (fun db -> Lwt_result.ok @@ Db.init db) pool in
+     let+ images = full_scan pool ~config ?cache ~folder () in
+     ignore images

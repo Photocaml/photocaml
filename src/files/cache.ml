@@ -4,27 +4,22 @@ let log = Dream.sub_log "photocaml.cache"
 
 type component = Thumbnail | Full | Tiles
 
-let folder_for ~(config : Config.t) ~(image : Image.source) =
-  Filename.concat config.cache_folder image.path_in_data
-
-let meta_for ~(config : Config.t) ~(image : Image.source) =
-  let folder = folder_for ~config ~image in
-  let name = Format.sprintf "meta_%s.meta" image.name in
-  Filename.concat folder name
+let folder_for ~(config : Config.t) ~(image : Image.t) =
+  Filename.concat config.cache_folder image.key
 
 let thumbnail_for ~(config : Config.t) ~image =
   let folder = folder_for ~config ~image in
-  let name = Format.sprintf "thumb_%s.jpg" image.name in
+  let name = Format.sprintf "%s_thumbs.jpg" image.source.name in
   Filename.concat folder name
 
 let full_for ~(config : Config.t) ~image =
   let folder = folder_for ~config ~image in
-  let name = Format.sprintf "full_%s.jpg" image.name in
+  let name = Format.sprintf "%s_full.jpg" image.source.name in
   Filename.concat folder name
 
 let tiles_for ~(config : Config.t) ~image =
   let folder = folder_for ~config ~image in
-  let name = Format.sprintf "%s_files" image.name in
+  let name = Format.sprintf "%s_files" image.source.name in
   Filename.concat folder name
 
 let full_size ~(config : Config.t) ~image =
@@ -45,6 +40,7 @@ let try_ (type a) ~cache_path ~(make : string -> a Lwt.t)
   let path_in_cache = cache_path ~image in
   let* file_exists = Lwt_unix.file_exists path_in_cache in
   if not file_exists then (
-    log.info (fun log -> log "Creating %s" path_in_cache);
+    let name = Filename.basename path_in_cache in
+    log.info (fun log -> log "Creating %S in cache" name);
     make path_in_cache)
   else read path_in_cache
