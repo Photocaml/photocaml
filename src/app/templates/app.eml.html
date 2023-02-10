@@ -13,15 +13,14 @@ let body ~config images =
     <div id="gallery"
          class="pswp-gallery pswp-gallery--single-column" >
 %   images |> List.iter begin fun image ->
-% let source = image.Image.source in
   <a
       class="pswp-gallery__item"
-      href="/<%s Cache.full_for ~config ~image:source %>"
+      href="/<%s Cache.full_for ~config ~image %>"
       target="_blank"
       data-pswp-width="<%i fst @@ Cache.full_size ~config ~image %>"
       data-pswp-height="<%i snd @@ Cache.full_size ~config ~image %>"
       data-pswp-tile-type="deepzoom"
-      data-pswp-tile-url="/<%s Cache.tiles_for ~config ~image:source %>/{z}/{x}_{y}.jpg"
+      data-pswp-tile-url="/<%s Cache.tiles_for ~config ~image %>/{z}/{x}_{y}.jpg"
       data-pswp-tile-size="254"
       data-pswp-tile-overlap="1"
       data-pswp-max-width="<%i fst @@ Image.size image %>"
@@ -32,7 +31,7 @@ let body ~config images =
       data-cropped="true">
       <img
         class="thumb"
-        src="/<%s Cache.thumbnail_for ~config ~image:source %>"
+        src="/<%s Cache.thumbnail_for ~config ~image %>"
         width="250"
         height="250"
         loading="lazy"
