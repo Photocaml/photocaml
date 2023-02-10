@@ -20,5 +20,6 @@ let handler (request : Dream.request) =
   in
   match share with
   | Some share ->
-    Dream.sql request (fun db -> App.Album_view.get_images db ~config [ share.album ])
+      Dream.sql request (fun db ->
+          App.Album_view.get_images db ~config [ share.album ])
   | None -> Dream.not_found request
