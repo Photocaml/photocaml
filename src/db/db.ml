@@ -104,28 +104,10 @@ let init db =
   | Error err -> Lwt.fail (Caqti_error.Exn err)
 
 let connect_single ~uri =
-  let post_connect (module Db : Caqti_lwt.CONNECTION) =
-    match Caqti_driver_info.dialect_tag Db.driver_info with
-    | `Sqlite ->
-        Db.exec
-          Caqti_request.Infix.(
-            Caqti_type.Std.(unit ->. unit)
-              ~oneshot:true "PRAGMA foreign_keys = ON")
-          ()
-    | _ -> Lwt.return (Ok ())
-  in
   let parsed_uri = Uri.of_string uri in
-  Caqti_lwt.connect parsed_uri >>= function
-  | Ok db ->
-      let open Lwt.Syntax in
-      let post = post_connect db |> Lwt_result.map (fun () -> db) in
-      let* db = post >|= Result.get_or ~default:db in
-      let+ () = init db in
-      db
+  match Caqti_lwt.connect_pool ~max_size:100 parsed_uri with
+  | Ok pool -> pool
   | Error err ->
-      let message =
-        Printf.sprintf "Db: cannot create connection for '%s': %s" uri
-          (Caqti_error.show err)
-      in
-      log.error (fun log -> log "%s" message);
-      failwith message
+      log.error (fun log ->
+          log "Failed to establish database connection: %a" Caqti_error.pp err);
+      raise @@ Caqti_error.Exn err
