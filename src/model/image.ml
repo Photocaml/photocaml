@@ -4,7 +4,7 @@ type container = Jpg
 
 type source = {
   name : string;  (** name of the file without the extension *)
-  path: string;
+  path : string;
   path_in_data : string;
   st_size : int;
   st_mtime : float;
@@ -36,11 +36,14 @@ module Query = struct
         } =
       let metadata = Marshal.to_string metadata [] in
       Ok
-      (key, name, (path, path_in_data, st_size, (st_mtime, st_ctime, metadata)))
+        ( key,
+          name,
+          (path, path_in_data, st_size, (st_mtime, st_ctime, metadata)) )
     in
     let decode
-        (key, name, (path, path_in_data, st_size, (st_mtime, st_ctime, metadata)))
-        =
+        ( key,
+          name,
+          (path, path_in_data, st_size, (st_mtime, st_ctime, metadata)) ) =
       let metadata = Marshal.from_string metadata 0 in
       Ok
         {
@@ -50,21 +53,29 @@ module Query = struct
         }
     in
     let rep =
-      tup3 string string (tup4 string string int  (tup3 float float octets))
+      tup3 string string (tup4 string string int (tup3 float float octets))
     in
     custom ~encode ~decode rep
 
-    let find =
-      let open Caqti_request.Infix in
-      let open Caqti_type.Std in
-      (string ->? caqti_type) @@ "SELECT * FROM items WHERE path_in_library IS ?"
+  let insert =
+    let open Caqti_request.Infix in
+    let open Caqti_type.Std in
+    (caqti_type ->. unit) @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?)"
 
-    let insert =
-      let open Caqti_request.Infix in
-      let open Caqti_type.Std in
-      (caqti_type ->. unit)
-      @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?)"
+  let select_by_path =
+    let open Caqti_request.Infix in
+    let open Caqti_type.Std in
+    (string ->? caqti_type) @@ "SELECT * FROM items WHERE path_in_library IS ?"
 
+  let select_by_key =
+    let open Caqti_request.Infix in
+    let open Caqti_type.Std in
+    (string ->! caqti_type) @@ "SELECT * FROM items WHERE key IS ?"
+
+  let select_all =
+    let open Caqti_request.Infix in
+    let open Caqti_type.Std in
+    (unit ->* caqti_type) @@ "SELECT * FROM items"
 end
 
 let size t =
@@ -87,19 +98,31 @@ let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
     st_ctime = stats.st_ctime;
   }
 
-let make ~get_metadata (module DB : Caqti_lwt.CONNECTION) source =
+let in_db (module DB : Caqti_lwt.CONNECTION) source =
+  DB.find_opt Query.select_by_path source.path_in_data
+
+let make ~get_metadata pool source =
   let open Lwt.Syntax in
-  let* share = DB.find_opt Query.find source.path_in_data in
-  match share with
-  | Ok Some t ->
-    log.debug (fun log -> log "Image already in db\n");
-    Lwt.return t
+  let* img =
+    Caqti_lwt.Pool.use
+      (fun (module Db : Caqti_lwt.CONNECTION) ->
+        Db.find_opt Query.select_by_path source.path_in_data)
+      pool
+  in
+  match img with
+  | Ok (Some t) ->
+      log.debug (fun log -> log "Image already in db\n");
+      Lwt.return t
   | Ok None ->
-    log.debug (fun log -> log "Image not yet in db\n");
-    let* metadata = get_metadata source.path in
-    let key = Utils.Uuid.new_random_uuid_v4 () in
-    let img = { key; source; metadata } in
-    let%lwt res = DB.exec Query.insert img in
-    res |> Result.iter_err (fun err -> raise @@ Caqti_error.Exn err);
-    Lwt.return img
+      log.debug (fun log -> log "Image not yet in db\n");
+      let* metadata = get_metadata source.path in
+      let key = Utils.Uuid.new_random_uuid_v4 () in
+      let img = { key; source; metadata } in
+      let%lwt res =
+        Caqti_lwt.Pool.use
+          (fun (module Db : Caqti_lwt.CONNECTION) -> Db.exec Query.insert img)
+          pool
+      in
+      res |> Result.iter_err (fun err -> raise @@ Caqti_error.Exn err);
+      Lwt.return img
   | Error err -> raise @@ Caqti_error.Exn err
