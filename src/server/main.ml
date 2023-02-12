@@ -47,9 +47,7 @@ let main (config : Config.t) single () =
          [
            Dream.get "/favicon.ico" @@ Dream.not_found;
            Dream.scope "/cache" [ Cache.middleware ]
-             [
-               Dream.get "/**" @@ Dream.static "cache";
-             ];
+             [ Dream.get "/**" @@ Dream.static "cache" ];
            Dream.get "/static/**" @@ Dream.static "www/static";
            Dream.get "/photos/**" @@ Dream.static "data";
            Dream.get "/share/:sharing_key" @@ Share.handler;
