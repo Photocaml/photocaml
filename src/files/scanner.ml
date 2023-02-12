@@ -13,39 +13,44 @@ let rec folder_fold ~f_file ~f_dir ~init folder =
         match stats.st_kind with
         | S_DIR -> f_dir acc file
         | S_REG -> f_file acc file stats
-        | _ -> [])
+        | _ -> ([], []))
   with Sys_error msg ->
     log.warning (fun log -> log "%s" msg);
     if String.starts_with ~prefix:"" msg then raise Not_found else init
 
 let list_images ~config ~folder () =
-  let f_file acc file stats =
+  let f_file (acc_file, acc_dir) file stats =
     log.debug (fun log -> log "Found %s" file);
     if String.equal_caseless ".jpg" @@ Filename.extension file then
-      Model.Image.(make_source ~config ~path:file stats) :: acc
-    else acc
+      (Model.Image.(make_source ~config ~path:file stats) :: acc_file, acc_dir)
+    else (acc_file, acc_dir)
   in
-  let rec f_dir acc folder =
+  let rec f_dir (acc_file, acc_dir) folder =
     log.debug (fun log -> log "Moving into %s" folder);
-    folder_fold ~f_file ~f_dir ~init:acc folder
+    folder_fold ~f_file ~f_dir ~init:(acc_file, folder :: acc_dir) folder
   in
-  folder_fold ~f_file ~f_dir ~init:[] folder
+  folder_fold ~f_file ~f_dir ~init:([], [folder]) folder
 
 type in_db = Yes of Image.t | No of Image.source
 
 let full_scan pool ~(config : Config.t) ?cache ~folder () =
-  let images = list_images ~config ~folder () in
+  let images, folders = list_images ~config ~folder () in
   let lwt_pool = Lwt_pool.create 10 @@ fun () -> Lwt.return_unit in
+  (* Add the folders as albums in the database *)
+  let%lwt () =
+    Lwt_list.iter_p
+      (fun folder ->
+        Lwt_pool.use lwt_pool (fun () ->
+            let* () = Album.make ~config pool folder in
+            Lwt.return ()))
+      folders
+  in
+  (* And then the images *)
   let%lwt l =
     Lwt_list.map_p
       (fun image ->
         Lwt_pool.use lwt_pool (fun () ->
-            log.debug (fun log ->
-                log "Lwt pool has size %i"
-                @@ Lwt_pool.wait_queue_length lwt_pool);
-            log.debug (fun log ->
-                log "Caqti pool has size %i" @@ Caqti_lwt.Pool.size pool);
-            Lwt_result.ok (Process.image pool ~config ?cache image)))
+            Lwt_result.ok (Process.source pool ~config ?cache image)))
       images
   in
   Lwt.return @@ Result.flatten_l l
