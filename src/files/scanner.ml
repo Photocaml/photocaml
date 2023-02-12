@@ -1,26 +1,35 @@
 open Lwt.Syntax
 open Model
 
+(* possible config options:
+   - pool size
+   - *)
 let log = Dream.sub_log "photocaml.scanner"
 
 let rec folder_fold ~f_file ~f_dir ~init folder =
-  (* todo use nftw ? *)
+  let special = function "." | "./" | ".." | "../" -> true | _ -> false in
   try
-    let files = Sys.readdir folder in
-    Array.fold_left files ~init ~f:(fun acc file ->
-        let file = Filename.concat folder file in
-        let stats = Unix.stat file in
+    let files = Lwt_unix.files_of_directory folder in
+    Lwt_stream.fold_s
+      (fun basename acc ->
+        let file = Filename.concat folder basename in
+        let%lwt stats = Lwt_unix.stat file in
+        (* todo symbolic links ?*)
         match stats.st_kind with
-        | S_DIR -> f_dir acc file
+        | S_DIR when not @@ special basename -> f_dir acc file
         | S_REG -> f_file acc file stats
-        | _ -> ([], []))
+        | _ -> Lwt.return acc)
+      files init
   with Sys_error msg ->
     log.warning (fun log -> log "%s" msg);
-    if String.starts_with ~prefix:"" msg then raise Not_found else init
+    if String.starts_with ~prefix:"" msg then raise Not_found
+    else Lwt.return init
 
 let list_images ~config ~folder () =
   let f_file (acc_file, acc_dir) file stats =
     log.debug (fun log -> log "Found %s" file);
+    Lwt.return
+    @@
     if String.equal_caseless ".jpg" @@ Filename.extension file then
       (Model.Image.(make_source ~config ~path:file stats) :: acc_file, acc_dir)
     else (acc_file, acc_dir)
@@ -34,8 +43,8 @@ let list_images ~config ~folder () =
 type in_db = Yes of Image.t | No of Image.source
 
 let full_scan pool ~(config : Config.t) ?cache ~folder () =
-  let images, folders = list_images ~config ~folder () in
-  let lwt_pool = Lwt_pool.create 10 @@ fun () -> Lwt.return_unit in
+  let%lwt images, folders = list_images ~config ~folder () in
+  let lwt_pool = Lwt_pool.create 1 @@ fun () -> Lwt.return_unit in
   (* Add the folders as albums in the database *)
   let%lwt () =
     Lwt_list.iter_p
