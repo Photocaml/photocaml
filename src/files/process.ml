@@ -80,7 +80,7 @@ let make_tiles ~(config : Config.t) (image : Image.t) =
       @@ vips_dzsave ~source:image.source.path ~dir image.source.name)
     ~read:(fun _ -> Lwt.return ())
 
-let process ~(config : Config.t) ~components image =
+let image_cache ~(config : Config.t) ~components image =
   let cache_folder = Cache.folder_for ~config ~image in
   if not @@ Sys.file_exists cache_folder then (
     log.debug (fun log -> log "Make cache folder %s" cache_folder);
@@ -92,8 +92,8 @@ let process ~(config : Config.t) ~components image =
       | Tiles -> make_tiles ~config image)
     components
 
-let image pool ~(config : Config.t) ?(cache = [ Cache.Thumbnail ]) source =
+let source pool ~(config : Config.t) ?(cache = [ Cache.Thumbnail ]) source =
   (* Does this image already have a uuid ? *)
-  let%lwt image = Image.make pool ~get_metadata source in
-  let%lwt () = process ~config ~components:cache image in
+  let%lwt image = Image.make ~config pool ~get_metadata source in
+  let%lwt () = image_cache ~config ~components:cache image in
   Lwt.return image

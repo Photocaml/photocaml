@@ -27,7 +27,7 @@ let middleware inner_handler request =
           cache_type ~config image
             (Dream.to_path ~relative:true [ config.cache_folder; key; file ])
         in
-        let%lwt () = Process.process ~config ~components image in
+        let%lwt () = Process.image_cache ~config ~components image in
         inner_handler request
     | _ -> assert false
   else inner_handler request

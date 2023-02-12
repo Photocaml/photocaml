@@ -3,6 +3,14 @@ open Model
 
 let log = Dream.sub_log "photocaml.album_view"
 
+let show_images ~config images =
+  let images =
+    List.sort
+      ~cmp:(fun i1 i2 -> String.compare i1.Image.source.path i2.source.path)
+      images
+  in
+  Dream.html (Templates.App.body ~config images)
+
 let get_images (module Db : Caqti_lwt.CONNECTION) ~(config : Config.t) path =
   let _path_in_data =
     Filename.concat config.data_folder
@@ -12,12 +20,7 @@ let get_images (module Db : Caqti_lwt.CONNECTION) ~(config : Config.t) path =
   match images with
   | Ok images ->
       log.debug (fun log -> log "Found %i images" @@ List.length images);
-      let images =
-        List.sort
-          ~cmp:(fun i1 i2 -> String.compare i1.Image.source.path i2.source.path)
-          images
-      in
-      Dream.html (Templates.App.body ~config images)
+      show_images ~config images
   | Error err ->
       log.error (fun log -> log "Error fetching images: %a" Caqti_error.pp err);
       raise @@ Caqti_error.Exn err
