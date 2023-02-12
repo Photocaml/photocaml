@@ -23,6 +23,7 @@ module Schema = struct
           Model.Album.Query.table;
           Model.Images_of_album.Query.table;
           Model.Share.Query.table;
+          Model.Comment.Query.table;
         ];
     |]
 

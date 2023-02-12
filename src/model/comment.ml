@@ -1,0 +1,53 @@
+type author = Anonymous of string
+
+type t = {
+  id : int;
+  item_key : string;
+  parent_comment : int option;
+  post_time : float;
+  author : author;
+  text : string;
+}
+
+module Query = struct
+  open Caqti_type.Std
+  open Caqti_request.Infix
+
+  let table =
+    {| CREATE TABLE comments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      item_key VARCHAR(255),
+      post_time FLOAT,
+      anonymous BOOLEAN,
+      anon_name VARCHAR(255),
+      text BLOB,
+      FOREIGN KEY(item_key) REFERENCES items(key)) |}
+
+  let caqty_author =
+    let encode author = match author with Anonymous name -> Ok (true, name) in
+    let decode (anonymous, anon_name) =
+      let author = if anonymous then Anonymous anon_name else assert false in
+      Ok author
+    in
+    let rep = tup2 bool string in
+    custom ~encode ~decode rep
+
+  let caqti_type =
+    let encode { id; item_key; parent_comment; post_time; author; text } =
+      Ok (id, item_key, parent_comment, (post_time, author, text))
+    in
+    let decode (id, item_key, parent_comment, (post_time, author, text)) =
+      Ok { id; item_key; parent_comment; post_time; author; text }
+    in
+    let rep = tup4 int string (option int) (tup3 float caqty_author string) in
+    custom ~encode ~decode rep
+
+  let insert =
+    (tup4 string (option int) float (tup2 caqty_author string) ->. unit)
+    @@ "INSERT INTO comments (item_key, parent_comment, post_time, anonymous, \
+        anon_name, text) VALUES (?,?,?,?,?,?)"
+
+  let select_by_item =
+    Caqti_type.(string ->? caqti_type)
+    @@ "SELECT * FROM comments WHERE item_key IS ? ORDER BY post_time ASC"
+end
