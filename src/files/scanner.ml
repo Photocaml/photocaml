@@ -29,7 +29,7 @@ let list_images ~config ~folder () =
     log.debug (fun log -> log "Moving into %s" folder);
     folder_fold ~f_file ~f_dir ~init:(acc_file, folder :: acc_dir) folder
   in
-  folder_fold ~f_file ~f_dir ~init:([], [folder]) folder
+  folder_fold ~f_file ~f_dir ~init:([], [ folder ]) folder
 
 type in_db = Yes of Image.t | No of Image.source
 

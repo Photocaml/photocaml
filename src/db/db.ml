@@ -19,13 +19,10 @@ module Schema = struct
               (id INT NOT NULL PRIMARY KEY CHECK(id = 0),
                schema_version INT ) |};
           Format.sprintf {| INSERT INTO migration VALUES ( 0, %i ) |} version;
-          {| CREATE TABLE shares (
-              key VARCHAR(255) NOT NULL PRIMARY KEY,
-              enabled BOOLEAN DEFAULT true,
-              anon_comments_enabled BOOLEAN DEFAULT true,
-              anon_comments_locked BOOLEAN DEFAULT false,
-              album TEXT) |};
           Model.Image.Query.table;
+          Model.Album.Query.table;
+          Model.Images_of_album.Query.table;
+          Model.Share.Query.table;
         ];
     |]
 
@@ -92,13 +89,23 @@ let provision (module Db : Caqti_lwt.CONNECTION) =
   let open Lwt.Syntax in
   log.info (fun log -> log "Provisionning database");
   let req =
-    Caqti_request.Infix.(Caqti_type.(tup2 string string ->. unit))
-      {| INSERT INTO shares (key, album) VALUES ( ?, ? ) |}
+    Caqti_request.Infix.(Caqti_type.(tup2 string int ->. unit))
+      {| INSERT INTO shares (key, album_id) VALUES ( ?, ? ) |}
   in
-  Db.exec req ("5F17B4B1-F1B5-492A-A788-6058814DC8B1", "MiniConv")
+  Db.exec req ("5F17B4B1-F1B5-492A-A788-6058814DC8B1", 1)
   |> Lwt_result.iter_error log_error_lwt
 
-let init db =
+let init (module Db : Caqti_lwt.CONNECTION) =
+  let foreign_keys_on =
+    Caqti_request.Infix.(Caqti_type.Std.(unit ->. unit))
+      "PRAGMA foreign_keys = ON"
+  in
+  let%lwt _ =
+    match Caqti_driver_info.dialect_tag Db.driver_info with
+    | `Sqlite -> Db.exec foreign_keys_on ()
+    | _ -> Lwt.return (Ok ())
+  in
+  let db = (module Db : Caqti_lwt.CONNECTION) in
   initialize_or_migrate_db db >>= function
   | Ok happenned -> if happenned then provision db else Lwt.return ()
   | Error err -> Lwt.fail (Caqti_error.Exn err)

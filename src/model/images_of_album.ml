@@ -20,9 +20,7 @@ module Query = struct
     custom ~encode ~decode rep
 
   let insert =
-    (caqti_type ->. unit)
-    @@ "INSERT INTO images_of_album \
-        VALUES (?,?)"
+    (caqti_type ->. unit) @@ "INSERT INTO images_of_album VALUES (?,?)"
 
   let images_of_album =
     (int ->* string)
@@ -30,6 +28,4 @@ module Query = struct
 end
 
 let for_album album (module Db : Caqti_lwt.CONNECTION) =
-    Db.collect_list Query.images_of_album album.album_id
-
-
+  Db.collect_list Query.images_of_album album.album_id
