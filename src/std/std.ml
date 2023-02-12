@@ -1,4 +1,5 @@
 include ContainersLabels
+module Fpath = Fpath
 module Path = Path
 module Utils = Utils
 

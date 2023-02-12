@@ -15,6 +15,7 @@ depends: [
   "containers"
   "conf-libev"
   "dream"
+  "fpath"
   "lwt_ppx"
   "memtrace"
   "mirage-crypto-rng"
