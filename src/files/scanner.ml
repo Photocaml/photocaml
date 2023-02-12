@@ -9,11 +9,11 @@ let log = Dream.sub_log "photocaml.scanner"
 let rec folder_fold ~f_file ~f_dir ~init folder =
   let special = function "." | "./" | ".." | "../" -> true | _ -> false in
   try
-    let files = Lwt_unix.files_of_directory folder in
+    let files = Lwt_unix.files_of_directory @@ Fpath.to_string folder in
     Lwt_stream.fold_s
       (fun basename acc ->
-        let file = Filename.concat folder basename in
-        let%lwt stats = Lwt_unix.stat file in
+        let file = Fpath.add_seg folder basename in
+        let%lwt stats = Lwt_unix.stat @@ Fpath.to_string file in
         (* todo symbolic links ?*)
         match stats.st_kind with
         | S_DIR when not @@ special basename -> f_dir acc file
@@ -27,15 +27,15 @@ let rec folder_fold ~f_file ~f_dir ~init folder =
 
 let list_images ~config ~folder () =
   let f_file (acc_file, acc_dir) file stats =
-    log.debug (fun log -> log "Found %s" file);
+    log.debug (fun log -> log "Found %a" Fpath.pp file);
     Lwt.return
     @@
-    if String.equal_caseless ".jpg" @@ Filename.extension file then
+    if String.equal_caseless ".jpg" @@ Fpath.get_ext file then
       (Model.Image.(make_source ~config ~path:file stats) :: acc_file, acc_dir)
     else (acc_file, acc_dir)
   in
   let rec f_dir (acc_file, acc_dir) folder =
-    log.debug (fun log -> log "Moving into %s" folder);
+    log.debug (fun log -> log "Moving into %a" Fpath.pp folder);
     folder_fold ~f_file ~f_dir ~init:(acc_file, folder :: acc_dir) folder
   in
   folder_fold ~f_file ~f_dir ~init:([], [ folder ]) folder
@@ -66,8 +66,13 @@ let full_scan pool ~(config : Config.t) ?cache ~folder () =
 
 let offline_scan (config : Config.t) warmup folder =
   Dream.initialize_log ~level:config.log_level ();
-  (* todo this is very fragile we should at least check that this is a subfolder of the data folder *)
-  let folder = if String.equal folder "" then config.data_folder else folder in
+  log.info (fun log ->
+      log "Scanning folder %a, data folder is %a" Fpath.pp folder Fpath.pp
+        config.data_folder);
+  let folder =
+    let root = config.data_folder in
+    if Fpath.is_rooted ~root folder then folder else root
+  in
   let cache = if warmup then Some [ Cache.Thumbnail; Full; Tiles ] else None in
   let pool = Db.connect_single ~uri:(Config.database_uri config) in
   Lwt_main.run

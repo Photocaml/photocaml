@@ -4,8 +4,8 @@ type t = {
   id : int;
   name : string;
   description : string;
-  source_path : string;
-  path_in_library : string;
+  source_path : Fpath.t;
+  path_in_library : Fpath.t;
 }
 
 module Query = struct
@@ -27,22 +27,22 @@ module Query = struct
     let decode (id, name, description, (source_path, path_in_library)) =
       Ok { id; name; description; source_path; path_in_library }
     in
-    let rep = tup4 int string string (tup2 string string) in
+    let rep = tup4 int string string (tup2 fpath fpath) in
     custom ~encode ~decode rep
 
   let insert =
-    (tup4 string string string string ->. unit)
+    (tup4 string string fpath fpath ->. unit)
     @@ "INSERT INTO albums (name, description, source_path, path_in_library) \
         VALUES (?,?,?,?)"
 
   let select_by_path =
-    (string ->? caqti_type) @@ "SELECT * FROM albums WHERE path_in_library IS ?"
+    Caqti_type.(fpath ->? caqti_type)
+    @@ "SELECT * FROM albums WHERE path_in_library IS ?"
 end
 
 let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
-  (* todo, this is bad, isn't it ? *)
-  let path_in_library = String.(drop (length config.data_folder + 1) path) in
   let open Lwt.Syntax in
+  let path_in_library = Config.path_in_library ~config path in
   let* album =
     Caqti_lwt.Pool.use
       (fun (module Db : Caqti_lwt.CONNECTION) ->
@@ -50,12 +50,10 @@ let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
       pool
   in
   match album with
-  | Ok (Some t) ->
-      log.info (fun log -> log "Album already in db: %S" path);
-      Lwt.return ()
+  | Ok (Some t) -> Lwt.return ()
   | Ok None ->
-      log.info (fun log -> log "Album not yet in db: %S" path);
-      let name = Filename.basename path in
+      log.info (fun log -> log "Creating album %S" @@ Fpath.to_string path);
+      let name = Fpath.basename path in
       let%lwt res =
         Caqti_lwt.Pool.use
           (fun (module Db : Caqti_lwt.CONNECTION) ->

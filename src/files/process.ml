@@ -20,12 +20,22 @@ let run_with_log cmd =
           log "Command %a was killed or stopped by signal %i" pp_command cmd i)
 
 (* todo use Filename.quote command *)
-let identity_command source = ("", [| "exiftool"; "-csv"; source |])
+let identity_command source =
+  ("", [| "exiftool"; "-csv"; Fpath.to_string source |])
 
 let magick_resize_command ~size ~source ~dest =
   let size = Format.sprintf "%ix%i>" size size in
   let cmd =
-    ("", [| "convert"; source; "-resize"; size; "-quality"; "65"; dest |])
+    ( "",
+      [|
+        "convert";
+        Fpath.to_string source;
+        "-resize";
+        size;
+        "-quality";
+        "65";
+        dest;
+      |] )
   in
   log.debug (fun log -> log "%a" pp_command cmd);
   cmd
@@ -37,7 +47,7 @@ let vips_dzsave ~source ~dir name =
      source *)
   (* (Filename.concat dir name); *)
   let dest = Filename.concat dir name in
-  let source = Format.sprintf "%s[autorotate]" source in
+  let source = Format.sprintf "%a[autorotate]" Fpath.pp source in
   ( "",
     [|
       "vips";

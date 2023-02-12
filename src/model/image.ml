@@ -2,8 +2,8 @@ let log = Dream.sub_log "photocaml.model.image"
 
 type source = {
   name : string;  (** name of the file without the extension *)
-  path : string;
-  path_in_data : string;
+  path : Fpath.t;
+  path_in_data : Fpath.t;
   st_size : int;
   st_mtime : float;
   st_ctime : float;
@@ -53,7 +53,7 @@ module Query = struct
         }
     in
     let rep =
-      tup3 string string (tup4 string string int (tup3 float float octets))
+      tup3 string string (tup4 fpath fpath int (tup3 float float octets))
     in
     custom ~encode ~decode rep
 
@@ -61,7 +61,7 @@ module Query = struct
     (caqti_type ->. unit) @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?)"
 
   let select_by_path =
-    (string ->? caqti_type) @@ "SELECT * FROM items WHERE path_in_library IS ?"
+    (fpath ->? caqti_type) @@ "SELECT * FROM items WHERE path_in_library IS ?"
 
   let select_by_key =
     (string ->! caqti_type) @@ "SELECT * FROM items WHERE key IS ?"
@@ -75,12 +75,11 @@ let size t =
   | D90 | D270 -> (t.metadata.height, t.metadata.width)
 
 let path_to_file ~(config : Config.t) t =
-  Filename.concat config.data_folder t.path_in_data
+  Fpath.append config.data_folder t.path_in_data
 
 let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
-  let name = Filename.basename path |> Filename.chop_extension in
-  (* todo, this is bad, isn't it ? *)
-  let path_in_data = String.(drop (length config.data_folder + 1) path) in
+  let name = Fpath.(rem_ext path |> basename) in
+  let path_in_data = Config.path_in_library ~config path in
   {
     name;
     path;
@@ -94,22 +93,20 @@ let in_db (module DB : Caqti_lwt.CONNECTION) source =
   DB.find_opt Query.select_by_path source.path_in_data
 
 let add_image_to_album (module Db : Caqti_lwt.CONNECTION) image =
-  log.debug (fun log -> log "Image.path_in_data = %S" image.source.path_in_data);
-  (* todo, use fpath everywhere *)
-  let fpath = Fpath.of_string image.source.path_in_data |> Result.get_exn in
-  let album_path_in_library =
-    Fpath.(parent fpath |> rem_empty_seg |> to_string)
-  in
+  log.debug (fun log ->
+      log "Image.path_in_data = %S" @@ Fpath.to_string image.source.path_in_data);
+  let album_path_in_library = Fpath.parent image.source.path_in_data in
   let open Lwt_result.Syntax in
   let* album = Db.find_opt Album.Query.select_by_path album_path_in_library in
   match album with
   | Some album ->
-      log.debug (fun log -> log "Found albuma");
+      log.debug (fun log -> log "Found album");
       Images_of_album.(
         Db.exec Query.insert
           { album_id = album.Album.id; image_key = image.key })
   | None ->
-      log.debug (fun log -> log "Not found album %S" album_path_in_library);
+      log.debug (fun log ->
+          log "Not found album %S" @@ Fpath.to_string album_path_in_library);
       Lwt_result.return ()
 
 let make ~config ~get_metadata pool source =

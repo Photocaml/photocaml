@@ -6,16 +6,12 @@ let log = Dream.sub_log "photocaml.album_view"
 let show_images ~config images =
   let images =
     List.sort
-      ~cmp:(fun i1 i2 -> String.compare i1.Image.source.path i2.source.path)
+      ~cmp:(fun i1 i2 -> Fpath.compare i1.Image.source.path i2.source.path)
       images
   in
   Dream.html (Templates.App.body ~config images)
 
 let get_images (module Db : Caqti_lwt.CONNECTION) ~(config : Config.t) path =
-  let _path_in_data =
-    Filename.concat config.data_folder
-    @@ String.concat ~sep:Filename.dir_sep path
-  in
   let%lwt images = Db.collect_list Model.Image.Query.select_all () in
   match images with
   | Ok images ->

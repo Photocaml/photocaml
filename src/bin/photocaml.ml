@@ -1,5 +1,7 @@
 open Cmdliner
 
+let fpath = Arg.conv Fpath.(of_string, pp)
+
 module Common = struct
   let log_level =
     let doc =
@@ -19,7 +21,7 @@ module Common = struct
 
   let data_dir =
     let doc = "Path to the root of the photo library." in
-    Arg.(value & opt string "data" & info [ "library-root" ] ~doc)
+    Arg.(value & opt fpath (Fpath.v "./data/") & info [ "library-root" ] ~doc)
 end
 
 let config = Term.(const Config.make $ Common.log_level $ Common.data_dir)
@@ -46,8 +48,8 @@ let folder =
     let doc = "a precise folder to scan" in
     Cmd.Env.info "DIR" ~doc
   in
-  let doc = "The folder to scan." in
-  Arg.(value & pos 0 string "" & info [] ~env ~docv:"DIR" ~doc)
+  let doc = "The folder to scan. It must be a subfoldder of the library" in
+  Arg.(value & pos 0 fpath (Fpath.v "./") & info [] ~env ~docv:"DIR" ~doc)
 
 let warmup =
   let doc = "Fully warmup the cache by generating full size images and tiles" in
