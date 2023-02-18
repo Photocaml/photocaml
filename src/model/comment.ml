@@ -1,11 +1,9 @@
-type author = Anonymous of string
-
 type t = {
   id : int;
   item_key : string;
-  parent_comment : int option;
+  parent_comment : int option; (* todo*)
   post_time : float;
-  author : author;
+  author : User.id;
   text : string;
 }
 
@@ -24,6 +22,7 @@ module Query = struct
       FOREIGN KEY(item_key) REFERENCES items(key)) |}
 
   let caqty_author =
+    let open User in
     let encode author = match author with Anonymous name -> Ok (true, name) in
     let decode (anonymous, anon_name) =
       let author = if anonymous then Anonymous anon_name else assert false in
@@ -43,11 +42,16 @@ module Query = struct
     custom ~encode ~decode rep
 
   let insert =
-    (tup4 string (option int) float (tup2 caqty_author string) ->. unit)
-    @@ "INSERT INTO comments (item_key, parent_comment, post_time, anonymous, \
-        anon_name, text) VALUES (?,?,?,?,?,?)"
+    (tup3 string float (tup2 caqty_author string) ->. unit)
+    @@ "INSERT INTO comments (item_key, post_time, anonymous, anon_name, text) \
+        VALUES (?,?,?,?,?)"
 
   let select_by_item =
     Caqti_type.(string ->? caqti_type)
     @@ "SELECT * FROM comments WHERE item_key IS ? ORDER BY post_time ASC"
 end
+
+let insert ~item_key ?(parent = None) author (module Db : Caqti_lwt.CONNECTION)
+    =
+  let post_time = Unix.gettimeofday () in
+  Db.exec Query.insert (item_key, post_time, (author, "toto"))

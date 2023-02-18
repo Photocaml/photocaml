@@ -13,8 +13,17 @@ body {
     transition: right 0.25s ease-out;
 }
 
-.sidebar-open .pswp {
+/* .sidebar-open .pswp {
     right: 24rem;
+} */
+
+.pswp__top-bar {
+    padding-right: 0rem;
+    transition: padding-right 0.25s ease-out;
+}
+
+.sidebar-open .pswp__top-bar {
+    padding-right: 24rem;
 }
 
 .pswp-gallery {
@@ -29,7 +38,6 @@ body {
     padding: 0;
     line-height: 0;
 }
-
 
 .thumb {
     object-fit:cover
@@ -53,3 +61,7 @@ button.pswp__button--comment-button {
     top: 4px;
     right: 7px;
   }
+
+.EasyMDEContainer {
+    margin: 1rem;
+}

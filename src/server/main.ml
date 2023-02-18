@@ -55,6 +55,8 @@ let main (config : Config.t) single () =
              [ Dream.get "/**" @@ Dream.static "cache" ];
            Dream.scope "/share" [ Share.session ]
              [ Dream.get "/:sharing_key" @@ Share.handler ];
+           Dream.scope "/api" []
+             [ Dream.post "/comment/post" @@ Comment.post ~config ];
          ];
          App.Router.routes;
        ]
