@@ -6,4 +6,11 @@ watch:
 	"killall main.exe || true; (src/server/main.exe || true) &"
 
 serve:
-	dune build @install @bundle && dune exec src/bin/photocaml.exe -- --log-level=debug
+	dune build @photocaml && dune exec src/bin/photocaml.exe -- --log-level=debug
+
+
+clean-test-caches:
+	rm -rf db.sqlite cache
+
+run-full-scan-test: clean-test-caches
+	dune exec src/bin/photocaml.exe -- scan

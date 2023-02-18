@@ -3,4 +3,21 @@
  (flags -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std dream templates db))
+ (libraries std dream templates db tyxml))
+
+(rule
+ (alias all-js)
+ (deps comments_view.js)
+ (targets comments.js comments.css)
+ (action
+  (run
+   yarn
+   exec
+   --
+   esbuild
+   comments_view.js
+   "--external:/static/*"
+   --bundle
+   ;   --minify
+   --tree-shaking=true
+   --outfile=comments.js)))

@@ -1,10 +1,7 @@
 (rule
- (alias bundle)
+ (alias all-js)
  (deps photoswipe.js main.css)
  (targets pts.js pts.css)
- (mode
-  (promote
-   (into ../../www/static)))
  (action
   (run
    yarn
@@ -14,4 +11,6 @@
    photoswipe.js
    "--external:/static/*"
    --bundle
+   --minify
+   --tree-shaking=true
    --outfile=pts.js)))

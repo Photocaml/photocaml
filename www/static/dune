@@ -1,0 +1,6 @@
+(copy_files
+ (alias all-static)
+ (mode
+  (promote (until-clean)))
+ (files %{project_root}/src/js-bundle/pts.{js,css}))
+

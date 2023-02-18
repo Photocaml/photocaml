@@ -16,7 +16,9 @@ let rec folder_fold ~f_file ~f_dir ~init folder =
         let%lwt stats = Lwt_unix.stat @@ Fpath.to_string file in
         (* todo symbolic links ?*)
         match stats.st_kind with
-        | S_DIR when not @@ special basename -> f_dir acc file
+        | S_DIR when not @@ special basename ->
+            let file = Fpath.to_dir_path file in
+            f_dir acc file
         | S_REG -> f_file acc file stats
         | _ -> Lwt.return acc)
       files init
@@ -44,7 +46,7 @@ type in_db = Yes of Image.t | No of Image.source
 
 let full_scan pool ~(config : Config.t) ?cache ~folder () =
   let%lwt images, folders = list_images ~config ~folder () in
-  let lwt_pool = Lwt_pool.create 1 @@ fun () -> Lwt.return_unit in
+  let lwt_pool = Lwt_pool.create 10 @@ fun () -> Lwt.return_unit in
   (* Add the folders as albums in the database *)
   let%lwt () =
     Lwt_list.iter_p

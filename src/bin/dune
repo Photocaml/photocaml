@@ -5,3 +5,9 @@
   (into ../..))
  (flags -open Std)
  (libraries memtrace std cmdliner server files))
+
+(alias
+ (name photocaml)
+ (deps
+  %{bin:photocaml}
+  (alias %{project_root}/www/static/all-static)))
