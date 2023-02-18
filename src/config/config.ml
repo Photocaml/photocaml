@@ -21,10 +21,17 @@ let cache_file_permissions = 0o640
 let cache_dir_permissions = 0o750
 let make log_level data_folder = { default with log_level; data_folder }
 let database_uri t = Format.sprintf "sqlite3:%s" t.database
-let field : t Dream.field = Dream.new_field ~name:"config" ()
-let from_req req = Option.get_exn_or "No field config." @@ Dream.field req field
 
 let path_in_library ~config path =
   match Fpath.relativize ~root:config.data_folder path with
   | Some path -> path
   | None -> raise Not_in_library
+
+let field : t Dream.field = Dream.new_field ~name:"config" ()
+let from_req req = Option.get_exn_or "No field state." @@ Dream.field req field
+
+module Context = struct
+  type nonrec t = { config : t; share_key : string option }
+
+  let make ?share_key config = { config; share_key }
+end
