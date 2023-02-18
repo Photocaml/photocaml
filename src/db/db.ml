@@ -19,6 +19,7 @@ module Schema = struct
               (id INT NOT NULL PRIMARY KEY CHECK(id = 0),
                schema_version INT ) |};
           Format.sprintf {| INSERT INTO migration VALUES ( 0, %i ) |} version;
+          Model.Session.Query.table;
           Model.Image.Query.table;
           Model.Album.Query.table;
           Model.Images_of_album.Query.table;
