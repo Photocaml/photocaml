@@ -96,6 +96,9 @@ let add_image_to_album (module Db : Caqti_lwt.CONNECTION) image =
   log.debug (fun log ->
       log "Image.path_in_data = %S" @@ Fpath.to_string image.source.path_in_data);
   let album_path_in_library = Fpath.parent image.source.path_in_data in
+  log.debug (fun log ->
+      log "Image.path_in_data = %a\nAlbum.path_inlibrary = %a" Fpath.pp
+        image.source.path_in_data Fpath.pp album_path_in_library);
   let open Lwt_result.Syntax in
   let* album = Db.find_opt Album.Query.select_by_path album_path_in_library in
   match album with

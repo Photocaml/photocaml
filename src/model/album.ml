@@ -52,7 +52,9 @@ let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
   match album with
   | Ok (Some t) -> Lwt.return ()
   | Ok None ->
-      log.info (fun log -> log "Creating album %S" @@ Fpath.to_string path);
+      log.info (fun log ->
+          log "Creating album %a\nIn library: %a" Fpath.pp path Fpath.pp
+            path_in_library);
       let name = Fpath.basename path in
       let%lwt res =
         Caqti_lwt.Pool.use
