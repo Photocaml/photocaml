@@ -3,4 +3,4 @@
  (flags -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std caqti-driver-sqlite3 dream app files model))
+ (libraries std caqti-driver-sqlite3 dream views files model))

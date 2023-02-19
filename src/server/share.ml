@@ -19,7 +19,7 @@ let handler (request : Dream.request) =
           @@ String.concat ~sep:"; "
                (List.map ~f:(fun i -> i.Model.Image.source.name) images));
 
-      App.Album_view.show_images ~context request images
+      Views.Album.show_images ~context request images
   | Error err ->
       log.error (fun log -> log "Oups: %a" Caqti_error.pp err);
       Dream.not_found request

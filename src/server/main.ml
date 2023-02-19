@@ -60,6 +60,6 @@ let main (config : Config.t) single () =
              Dream.get "/comments/form/:item_key" @@ Comment.show;
              Dream.get "/comments/form" @@ Dream.not_found;
              Dream.get "/comments/form/**" @@ Dream.not_found;
-             Dream.get "/**" (fun req -> App.Album_view.get_images_handler req);
+             Dream.get "/**" (fun req -> Views.Album.get_images_handler req);
            ];
        ]

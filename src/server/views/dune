@@ -1,5 +1,5 @@
 (library
- (name app)
+ (name views)
  (flags -open Std)
  (preprocess
   (pps lwt_ppx))

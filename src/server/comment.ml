@@ -47,7 +47,7 @@ let show request =
   let item_key = Dream.param request "item_key" in
   match%lwt authorized request ~item_key with
   | Ok true ->
-      Dream.html @@ App.Comments_view.html_to_string
-      @@ App.Comments_view.html request item_key
+      Dream.html @@ Views.Comments.html_to_string
+      @@ Views.Comments.html request item_key
   | Ok false -> Dream.empty `Unauthorized
   | Error _ -> Dream.not_found request
