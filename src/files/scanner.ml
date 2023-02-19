@@ -79,5 +79,8 @@ let offline_scan (config : Config.t) warmup folder =
   let pool = Db.connect_single ~uri:(Config.database_uri config) in
   Lwt_main.run
   @@ let* _ = Caqti_lwt.Pool.use (fun db -> Lwt_result.ok @@ Db.init db) pool in
-     let+ images = full_scan pool ~config ?cache ~folder () in
+     let* images = full_scan pool ~config ?cache ~folder () in
+     let+ _ =
+       Caqti_lwt.Pool.use (* todo should be optional*) Db.provision pool
+     in
      ignore images

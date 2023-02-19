@@ -91,11 +91,13 @@ let provision (module Db : Caqti_lwt.CONNECTION) =
   let open Lwt.Syntax in
   log.info (fun log -> log "Provisionning database");
   let req =
-    Caqti_request.Infix.(Caqti_type.(tup2 string int ->. unit))
-      {| INSERT INTO shares (key, album_id) VALUES ( ?, ? ) |}
+    Caqti_request.Infix.(Caqti_type.(string ->. unit))
+      {|
+      INSERT INTO shares (key, album_id)
+      SELECT ?, albums.id FROM albums WHERE albums.path_in_library = "Nantes/"
+    |}
   in
-  Db.exec req ("5F17B4B1-F1B5-492A-A788-6058814DC8B1", 1)
-  |> Lwt_result.iter_error log_error_lwt
+  Db.exec req "5F17B4B1-F1B5-492A-A788-6058814DC8B1"
 
 let init (module Db : Caqti_lwt.CONNECTION) =
   let foreign_keys_on =
@@ -109,7 +111,7 @@ let init (module Db : Caqti_lwt.CONNECTION) =
   in
   let db = (module Db : Caqti_lwt.CONNECTION) in
   initialize_or_migrate_db db >>= function
-  | Ok happenned -> if happenned then provision db else Lwt.return ()
+  | Ok happenned -> Lwt.return ()
   | Error err -> Lwt.fail (Caqti_error.Exn err)
 
 let connect_single ~uri =
