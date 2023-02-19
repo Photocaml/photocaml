@@ -1,30 +1,53 @@
+open Model
+
 let log = Dream.sub_log "photocaml.comment"
+
+let authorized request ~item_key =
+  (* We look for the share key to the session *)
+  let open Lwt_result.Syntax in
+  let* share_key =
+    Dream.session_field request Share.session_field
+    |> Option.to_result `No_key_in_session
+    |> Lwt_result.lift
+  in
+  let* share = Dream.sql request (Share.of_key ~share_key) in
+  let* share =
+    Lwt_result.lift @@ Option.to_result `Share_key_does_not_exists share
+  in
+  log.debug (fun log ->
+      log "Looking for item %S in share %S" item_key share.key);
+  Dream.sql request (Share.is_image_of_share ~image_key:item_key share)
 
 let post ~config request =
   let%lwt result =
     match%lwt Dream.form request with
-    | `Ok [ ("f_image_key", item_key); ("f_share_key", share_key) ] -> (
+    | `Ok [ ("f_image_key", item_key) ] ->
         let open Lwt_result.Syntax in
         let open Model in
-        let* share = Dream.sql request (Share.of_key ~share_key) in
-        match share with
-        | Some share ->
-            let* authorized =
-              Dream.sql request
-                (Share.is_image_of_share ~image_key:item_key share)
-            in
-            if authorized then
-              let* () =
-                Dream.sql request
-                  (Comment.insert ~item_key (User.Anonymous "ulysse"))
-              in
-              Lwt_result.ok @@ Dream.empty `OK
-            else Lwt_result.ok @@ Dream.empty `Unauthorized
-        | None -> Lwt_result.ok @@ Dream.empty `Unauthorized)
+        let* authorized = authorized request ~item_key in
+        if authorized then
+          let* () =
+            Dream.sql request
+              (Comment.insert ~item_key (User.Anonymous "ulysse"))
+          in
+          Lwt_result.ok @@ Dream.empty `OK
+        else Lwt_result.ok @@ Dream.empty `Unauthorized
     | _ -> Lwt_result.ok @@ Dream.empty `Bad_Request
   in
   match result with
   | Ok r -> Lwt.return r
-  | Error err ->
-      log.debug (fun log -> log "%a" Caqti_error.pp err);
+  | Error (`Share_key_does_not_exists | `No_key_in_session) ->
+      log.error (fun log -> log "Failed to get or verify share key.");
       Dream.empty `Bad_Request
+  | Error (#Caqti_error.call_or_retrieve as err) ->
+      log.error (fun log -> log "Caqti error: %a" Caqti_error.pp err);
+      Dream.empty `Bad_Request
+
+let show request =
+  let item_key = Dream.param request "item_key" in
+  match%lwt authorized request ~item_key with
+  | Ok true ->
+      Dream.html @@ App.Comments_view.html_to_string
+      @@ App.Comments_view.html request item_key
+  | Ok false -> Dream.empty `Unauthorized
+  | Error _ -> Dream.not_found request

@@ -67,9 +67,11 @@ let images (module Db : Caqti_lwt.CONNECTION) ~key =
 let is_image_of_share ~image_key t (module Db : Caqti_lwt.CONNECTION) =
   Db.find Query.is_image_of_share (image_key, t.key)
 
-let authorized ~share_key ~item_key db =
-  let open Lwt_result.Syntax in
-  let* share = of_key ~share_key db in
-  match share with
-  | Some share -> is_image_of_share ~image_key:item_key share db
-  | None -> Lwt_result.return false
+(* let authorized ~share_key ~item_key db =
+   let open Lwt_result.Syntax in
+   let* share = of_key ~share_key db in
+   match share with
+   | Some share -> is_image_of_share ~image_key:item_key share db
+   | None -> Lwt_result.return false *)
+
+let session_field = "share_key"

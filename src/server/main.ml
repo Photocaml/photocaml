@@ -44,19 +44,22 @@ let main (config : Config.t) single () =
        Dream.set_field request Config.field config;
        inner_handler request)
   @@ Dream.sql_pool (Config.database_uri config)
-  @@ Dream.sql_sessions @@ initialize_db_middleware @@ single_middleware
+  @@ initialize_db_middleware @@ single_middleware
   @@ Dream.router
-  @@ List.concat
        [
-         [
-           Dream.get "/favicon.ico" @@ Dream.not_found;
-           Dream.get "/static/**" @@ Dream.static "www/static";
-           Dream.scope "/cache" [ Cache.middleware ]
-             [ Dream.get "/**" @@ Dream.static "cache" ];
-           Dream.scope "/share" [ Share.session ]
-             [ Dream.get "/:sharing_key" @@ Share.handler ];
-           Dream.scope "/api" []
-             [ Dream.post "/comment/post" @@ Comment.post ~config ];
-         ];
-         App.Router.routes;
+         Dream.get "/favicon.ico" @@ Dream.not_found;
+         Dream.get "/static/**" @@ Dream.static "www/static";
+         Dream.scope "/cache" [ Cache.middleware ]
+           [ Dream.get "/**" @@ Dream.static "cache" ];
+         Dream.scope "/" [ Dream.sql_sessions ]
+           [
+             Dream.scope "/share" []
+               [ Dream.get "/:sharing_key" @@ Share.handler ];
+             Dream.scope "/api" []
+               [ Dream.post "/comment/post" @@ Comment.post ~config ];
+             Dream.get "/comments/form/:item_key" @@ Comment.show;
+             Dream.get "/comments/form" @@ Dream.not_found;
+             Dream.get "/comments/form/**" @@ Dream.not_found;
+             Dream.get "/**" (fun req -> App.Album_view.get_images_handler req);
+           ];
        ]
