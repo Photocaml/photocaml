@@ -20,7 +20,6 @@ let view = new EditorView({
   parent: document.body
 })*/
 
-
 var _editor = new EasyMDE({
     element: document.getElementById("f_body"),
     toolbar: false,
@@ -29,11 +28,10 @@ var _editor = new EasyMDE({
     status: false,
     placeholder: "Commentaire honnête et constructif..." });
 
-const post_comment = (item_key, share_key, content) => {
+const post_comment = (item_key) => {
   const url = "/api/comment/post"
 
   var data = new FormData(document.getElementById('f_comment_post'));
-  data.append('f_share_key', share_key);
   data.append('f_image_key', item_key);
   console.log (item_key);
 
@@ -53,5 +51,4 @@ const post_comment = (item_key, share_key, content) => {
 
 var submit = document.getElementById('f_submit');
 submit.addEventListener('click', (elt, ev) =>
-  post_comment(document.body.dataset.itemKey, document.body.dataset.shareKey
-  ))
+  post_comment(document.body.dataset.itemKey))

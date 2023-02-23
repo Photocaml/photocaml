@@ -7,7 +7,7 @@ let write_form request =
     ~a:[ a_id "f_comment_post" ]
     [
       input ~a:[ a_name "dream.csrf"; a_input_type `Hidden; a_value token ] ();
-      textarea ~a:[ a_id "f_body" ] (txt "content");
+      textarea ~a:[ a_id "f_body"; a_name "f_body" ] (txt "content");
       input ~a:[ a_id "f_submit"; a_input_type `Button; a_value "Envoyer" ] ();
     ]
 
@@ -17,7 +17,6 @@ let html request item_key =
     (head
        (title (txt "Greeting"))
        [ link ~rel:[ `Stylesheet ] ~href:"/static/comments.css" () ])
-    (* todo: maybe we should open a session for anonymous users to noy have to send the share key over and over again *)
     (body
        ~a:[ a_user_data "item-key" item_key ]
        [

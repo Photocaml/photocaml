@@ -10,6 +10,7 @@ let authorized request ~item_key =
     |> Option.to_result `No_key_in_session
     |> Lwt_result.lift
   in
+  log.debug (fun log -> log "Share key is %S" share_key);
   let* share = Dream.sql request (Share.of_key ~share_key) in
   let* share =
     Lwt_result.lift @@ Option.to_result `Share_key_does_not_exists share
@@ -18,12 +19,18 @@ let authorized request ~item_key =
       log "Looking for item %S in share %S" item_key share.key);
   Dream.sql request (Share.is_image_of_share ~image_key:item_key share)
 
+let pp_fields fmt (fields : (string * string) list) =
+  let open Format in
+  pp_print_list (pair string string) fmt fields
+
 let post ~config request =
   let%lwt result =
     match%lwt Dream.form request with
-    | `Ok [ ("f_image_key", item_key) ] ->
+    | `Ok [ ("f_body", body); ("f_image_key", item_key) ] ->
         let open Lwt_result.Syntax in
         let open Model in
+        log.debug (fun log ->
+            log "Post:\nitem_key = %S\nbody = %S" item_key body);
         let* authorized = authorized request ~item_key in
         if authorized then
           let* () =
@@ -32,6 +39,10 @@ let post ~config request =
           in
           Lwt_result.ok @@ Dream.empty `OK
         else Lwt_result.ok @@ Dream.empty `Unauthorized
+    | `Ok l ->
+        log.debug (fun log ->
+            log "Post: unexpected post fields:\n%a" pp_fields l);
+        Lwt_result.ok @@ Dream.empty `Bad_Request
     | _ -> Lwt_result.ok @@ Dream.empty `Bad_Request
   in
   match result with
