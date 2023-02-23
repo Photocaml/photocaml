@@ -6,7 +6,8 @@ watch:
 	"killall main.exe || true; (src/server/main.exe || true) &"
 
 serve:
-	dune build @photocaml && dune exec src/bin/photocaml.exe -- --log-level=debug
+	dune build @photocaml && dune exec src/bin/photocaml.exe --\
+		--log-level=debug
 
 
 clean-test-caches:
