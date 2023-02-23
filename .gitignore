@@ -12,5 +12,8 @@ cache
 pts.css
 pts.js
 
+www/static
+!www/static/dune
+!www/static/photoswipe.esm.min.js
 !src/data
 !tests/cram/data
