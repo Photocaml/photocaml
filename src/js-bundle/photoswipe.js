@@ -70,8 +70,8 @@ lightbox.on('change', () => {
   // todo: code (state) could probably be improved by storing the "node"
   // var img_key = document.getElementById('f_image_key');
   // img_key.value = pswp.currSlide.data.element.dataset.imgKey;
-  document.getElementById('comments_frame').src = "http://localhost:8000/comments/form/5F17B4B1-F1B5-492A-A788-6058814DC8B1/D784584A-B4FD-42E7-AD7A-34B6DA0F7512";
-
+  document.getElementById('comments_frame').src =
+    `/comments/form/${pswp.currSlide.data.element.dataset.imgKey}`;
 });
 
 
