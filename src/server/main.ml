@@ -56,7 +56,10 @@ let main (config : Config.t) single () =
              Dream.scope "/share" []
                [ Dream.get "/:sharing_key" @@ Share.handler ];
              Dream.scope "/api" []
-               [ Dream.post "/comment/post" @@ Comment.post ~config ];
+               [
+                 Dream.post "/comment/post" @@ Comment.post ~config;
+                 Dream.get "/comments/:item_key" @@ Comment.list;
+               ];
              Dream.get "/comments/form/:item_key" @@ Comment.show;
              Dream.get "/comments/form" @@ Dream.not_found;
              Dream.get "/comments/form/**" @@ Dream.not_found;

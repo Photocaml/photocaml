@@ -1,5 +1,6 @@
 import EasyMDE from 'easymde';
 import 'easymde/dist/easymde.min.css'; /* TODO DO IT MYSELF */
+import 'bulma/css/bulma.min.css';
 
 
 /*
@@ -26,6 +27,7 @@ var _editor = new EasyMDE({
     spellChecker: false,
     maxHeight: "5rem",
     status: false,
+    forceSync: true,
     placeholder: "Commentaire honnête et constructif..." });
 
 const post_comment = (item_key) => {
@@ -52,3 +54,17 @@ const post_comment = (item_key) => {
 var submit = document.getElementById('f_submit');
 submit.addEventListener('click', (elt, ev) =>
   post_comment(document.body.dataset.itemKey))
+
+var fetch_comments = () => {
+  const url = '/api/comments/' + document.body.dataset.itemKey
+  console.log(url)
+  fetch(url, { method : "GET" })
+  .then(
+      response => response.text() // .json(), etc.
+  ).then(
+      html => console.log(html)
+  );
+}
+
+
+fetch_comments ()

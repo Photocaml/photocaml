@@ -35,7 +35,7 @@ let post ~config request =
         if authorized then
           let* () =
             Dream.sql request
-              (Comment.insert ~item_key (User.Anonymous "ulysse"))
+              (Comment.insert ~item_key ~body (User.Anonymous "ulysse"))
           in
           Lwt_result.ok @@ Dream.empty `OK
         else Lwt_result.ok @@ Dream.empty `Unauthorized
@@ -53,6 +53,28 @@ let post ~config request =
   | Error (#Caqti_error.call_or_retrieve as err) ->
       log.error (fun log -> log "Caqti error: %a" Caqti_error.pp err);
       Dream.empty `Bad_Request
+
+type message = { text : string } [@@deriving yojson]
+type messages = message list [@@deriving yojson]
+
+let messages_of_comments = List.map ~f:(fun { Comment.text; _ } -> { text })
+
+let list request =
+  let item_key = Dream.param request "item_key" in
+  match%lwt authorized request ~item_key with
+  | Ok true -> (
+      log.debug (fun log -> log "Looking for item %S's comments" item_key);
+      match%lwt Dream.sql request (Comment.for_item ~item_key) with
+      | Ok messages ->
+          List.iter
+            ~f:(fun c ->
+              log.debug (fun log -> log "Found comment %S" c.Comment.text))
+            messages;
+          yojson_of_messages @@ messages_of_comments messages
+          |> Yojson.Safe.to_string |> Dream.json
+      | Error c -> raise @@ Caqti_error.Exn c)
+  | Ok false -> Dream.empty `Unauthorized
+  | Error _ -> Dream.not_found request
 
 let show request =
   let item_key = Dream.param request "item_key" in

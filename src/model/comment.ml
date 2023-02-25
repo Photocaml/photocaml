@@ -1,7 +1,7 @@
 type t = {
   id : int;
   item_key : string;
-  parent_comment : int option; (* todo*)
+  (* parent_comment : int option; todo*)
   post_time : float;
   author : User.id;
   text : string;
@@ -32,13 +32,13 @@ module Query = struct
     custom ~encode ~decode rep
 
   let caqti_type =
-    let encode { id; item_key; parent_comment; post_time; author; text } =
-      Ok (id, item_key, parent_comment, (post_time, author, text))
+    let encode { id; item_key; post_time; author; text } =
+      Ok (id, item_key, (post_time, author, text))
     in
-    let decode (id, item_key, parent_comment, (post_time, author, text)) =
-      Ok { id; item_key; parent_comment; post_time; author; text }
+    let decode (id, item_key, (post_time, author, text)) =
+      Ok { id; item_key; post_time; author; text }
     in
-    let rep = tup4 int string (option int) (tup3 float caqty_author string) in
+    let rep = tup3 int string (tup3 float caqty_author string) in
     custom ~encode ~decode rep
 
   let insert =
@@ -47,11 +47,14 @@ module Query = struct
         VALUES (?,?,?,?,?)"
 
   let select_by_item =
-    Caqti_type.(string ->? caqti_type)
+    Caqti_type.(string ->* caqti_type)
     @@ "SELECT * FROM comments WHERE item_key IS ? ORDER BY post_time ASC"
 end
 
-let insert ~item_key ?(parent = None) author (module Db : Caqti_lwt.CONNECTION)
-    =
+let insert ~item_key ?(parent = None) ~body author
+    (module Db : Caqti_lwt.CONNECTION) =
   let post_time = Unix.gettimeofday () in
-  Db.exec Query.insert (item_key, post_time, (author, "toto"))
+  Db.exec Query.insert (item_key, post_time, (author, body))
+
+let for_item ~item_key (module Db : Caqti_lwt.CONNECTION) =
+  Db.collect_list Query.select_by_item item_key

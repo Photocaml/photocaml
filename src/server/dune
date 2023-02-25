@@ -2,5 +2,5 @@
  (name server)
  (flags -open Std)
  (preprocess
-  (pps lwt_ppx))
+  (pps lwt_ppx ppx_yojson_conv))
  (libraries std caqti-driver-sqlite3 dream views files model))
