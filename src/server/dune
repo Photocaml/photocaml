@@ -3,4 +3,4 @@
  (flags -open Std)
  (preprocess
   (pps lwt_ppx ppx_yojson_conv))
- (libraries std caqti-driver-sqlite3 dream views files model))
+ (libraries std caqti-driver-sqlite3 dream views messages files model))

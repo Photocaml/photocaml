@@ -54,10 +54,8 @@ let post ~config request =
       log.error (fun log -> log "Caqti error: %a" Caqti_error.pp err);
       Dream.empty `Bad_Request
 
-type message = { text : string } [@@deriving yojson]
-type messages = message list [@@deriving yojson]
-
-let messages_of_comments = List.map ~f:(fun { Comment.text; _ } -> { text })
+let messages_of_comments =
+  List.map ~f:(fun { Comment.text; _ } -> { Messages.Comment.text })
 
 let list request =
   let item_key = Dream.param request "item_key" in
@@ -70,8 +68,8 @@ let list request =
             ~f:(fun c ->
               log.debug (fun log -> log "Found comment %S" c.Comment.text))
             messages;
-          yojson_of_messages @@ messages_of_comments messages
-          |> Yojson.Safe.to_string |> Dream.json
+          let messages = messages_of_comments messages in
+          Dream.json @@ Messages.Comment.encode_multi messages
       | Error c -> raise @@ Caqti_error.Exn c)
   | Ok false -> Dream.empty `Unauthorized
   | Error _ -> Dream.not_found request

@@ -1,9 +1,22 @@
 (library
  (name views)
+ (modules album comments)
  (flags -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std dream templates db tyxml))
+ (libraries std dream templates messages db tyxml))
+
+(env
+ (_
+  (js_of_ocaml
+   (compilation_mode whole_program))))
+
+(executable
+ (name comments_view_js)
+ (modules comments_view_js bindings)
+ (flags -open Std_js)
+ (libraries std_js brr messages)
+ (modes js))
 
 (rule
  (alias all-js)

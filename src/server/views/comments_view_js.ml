@@ -1,0 +1,73 @@
+open Brr
+open Brr_io
+open Messages
+
+let body = G.document |> Document.body
+
+let form =
+  Document.find_el_by_id G.document (Jstr.v "f_comment_post")
+  |> Option.get_exn_or "Form element not found"
+
+let form_submit =
+  Document.find_el_by_id G.document (Jstr.v "f_submit")
+  |> Option.get_exn_or "Form submit element not found"
+
+let comments_container =
+  Document.find_el_by_id G.document (Jstr.v "comments")
+  |> Option.get_exn_or "Comments container not found"
+
+let comment_template =
+  Document.find_el_by_id G.document (Jstr.v "t_comment")
+  |> Option.map Bindings.El.template_content
+  |> Option.get_exn_or "Template for comments not found"
+
+let item_key () =
+  El.at (Jstr.v "data-item-key") body |> Option.get_exn_or "" |> Jstr.to_string
+
+let show_one (comment : Comment.t) =
+  let root = Bindings.El.clone_node comment_template in
+  let txt =
+    El.find_first_by_selector ~root (Jstr.v ".comment_text")
+    |> Option.get_exn_or "Comment text container not found"
+  in
+  El.set_prop (El.Prop.jstr (Jstr.v "innerHTML")) (Jstr.v comment.text) txt;
+  El.append_children comments_container [ root ]
+
+let fetch_comments () =
+  let open Fut.Result_syntax in
+  Console.log [ "Fetching comments" ];
+  let url = Format.sprintf "/api/comments/%s" @@ item_key () in
+  let* response = Fetch.url @@ Jstr.v url in
+  let+ json = Fetch.Response.as_body response |> Fetch.Body.text in
+  let messages : Comment.t list =
+    json |> Jstr.to_string |> Comment.decode_multi_exn
+  in
+  Bindings.El.replace_children comments_container [||];
+  List.iter ~f:show_one messages
+
+let () = fetch_comments () |> ignore
+
+let post_comment () =
+  let open Bindings in
+  let open Fut.Result_syntax in
+  let url = Jstr.v "/api/comment/post" in
+  let form = Form_data.make form in
+  Form_data.append form ~name:"f_image_key" @@ item_key ();
+  let body = Uri.Params.of_obj form |> Fetch.Body.of_uri_params in
+  let init =
+    Fetch.Request.init ~body ~method':(Jstr.v "POST")
+      ~headers:
+        (Fetch.Headers.of_assoc
+           [
+             (Jstr.v "Content-Type", Jstr.v "application/x-www-form-urlencoded");
+           ])
+      ()
+  in
+  let+ _response = Fetch.url ~init url in
+  (* todo handle errors *)
+  fetch_comments ()
+
+let _ =
+  Ev.(
+    listen click (fun _ -> post_comment () |> ignore)
+    @@ El.as_target form_submit)

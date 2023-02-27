@@ -48,7 +48,7 @@ module Query = struct
 
   let select_by_item =
     Caqti_type.(string ->* caqti_type)
-    @@ "SELECT * FROM comments WHERE item_key IS ? ORDER BY post_time ASC"
+    @@ "SELECT * FROM comments WHERE item_key IS ? ORDER BY post_time DESC"
 end
 
 let insert ~item_key ?(parent = None) ~body author

@@ -40,6 +40,23 @@ let write_form request =
       control_group;
     ]
 
+let comment_template =
+  let open Tyxml.Html in
+  div
+    ~a:[ a_class [ "box" ] ]
+    [
+      article
+        ~a:[ a_class [ "media" ] ]
+        [
+          div
+            ~a:[ a_class [ "media-left" ] ]
+            [ img ~src:"" ~alt:"" ~a:[ a_class [ "image"; "is-64x64" ] ] () ];
+          div
+            ~a:[ a_class [ "media-content" ] ]
+            [ p ~a:[ a_class [ "comment_text" ] ] [ txt "pouet" ] ];
+        ];
+    ]
+
 let html request item_key =
   let open Tyxml.Html in
   html
@@ -49,13 +66,23 @@ let html request item_key =
     (body
        ~a:[ a_user_data "item-key" item_key ]
        [
-         section
-           ~a:[ a_class [ "section" ] ]
+         main
            [
-             (* div ~a:[a_class ["hero"]] p ~a:[a_class []] [txt "Commentaires"]; *)
-             div ~a:[ a_class [ "" ] ] [ write_form request ];
+             section
+               ~a:[ a_class [ "hero"; "is-small"; "is-primary" ] ]
+               [
+                 div
+                   ~a:[ a_class [ "hero-body" ] ]
+                   [ p ~a:[ a_class [ "title" ] ] [ txt "Commentaires" ] ];
+               ];
+             section
+               ~a:[ a_class [ "section" ] ]
+               [ div ~a:[ a_class [ "" ] ] [ write_form request ] ];
+             section ~a:[ a_id "comments"; a_class [ "section" ] ] [];
            ];
+         template ~a:[ a_id "t_comment" ] [ comment_template ];
          script ~a:[ a_src "/static/comments.js" ] (txt "");
+         script ~a:[ a_src "/static/comments_view_js.bc.js" ] (txt "");
        ])
 
 let html_to_string html = Format.asprintf "%a" (Tyxml.Html.pp ()) html
