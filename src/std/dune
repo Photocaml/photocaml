@@ -1,3 +1,9 @@
 (library
+ (name std_js)
+ (modules std_js)
+ (libraries containers))
+
+(library
  (name std)
- (libraries containers fpath dream mirage-crypto-rng uuidm))
+ (modules :standard \ std_js)
+ (libraries std_js fpath dream mirage-crypto-rng uuidm))
