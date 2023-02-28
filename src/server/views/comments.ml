@@ -1,5 +1,16 @@
 (* open Model *)
 
+let placeholders =
+  [|
+    "Un commentaire vaut mieux que deux tu l'auras";
+    "Je commente donc je suis";
+    "C'est en commentant qu'on devient commentateur";
+  |]
+
+let rand_placeholder () =
+  Random.int32 (Array.length placeholders |> Int32.of_int)
+  |> Int32.to_int |> Array.get placeholders
+
 let write_form request =
   let open Tyxml.Html in
   let token = Dream.csrf_token request in
@@ -13,9 +24,15 @@ let write_form request =
         div
           ~a:[ a_class [ "control" ] ]
           [
-            textarea
-              ~a:[ a_class [ "textarea" ]; a_id "f_body"; a_name "f_body" ]
-              (txt "");
+            input
+              ~a:
+                [
+                  a_class [ "input" ];
+                  a_id "f_body";
+                  a_name "f_body";
+                  a_placeholder @@ rand_placeholder ();
+                ]
+              ();
           ];
       ]
   in
