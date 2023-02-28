@@ -8,6 +8,8 @@ let form =
   Document.find_el_by_id G.document (Jstr.v "f_comment_post")
   |> Option.get_exn_or "Form element not found"
 
+let form_textarea = Bindings.El.select_one_exn ~selector:"#f_body" ()
+
 let form_submit =
   Document.find_el_by_id G.document (Jstr.v "f_submit")
   |> Option.get_exn_or "Form submit element not found"
@@ -29,6 +31,8 @@ let alert_template =
 
 let item_key () =
   El.at (Jstr.v "data-item-key") body |> Option.get_exn_or "" |> Jstr.to_string
+
+let empty_textarea () = El.set_prop El.Prop.value Jstr.empty form_textarea
 
 let show_comment (comment : Comment.t) =
   let root = Bindings.El.clone_node comment_template in
@@ -82,8 +86,10 @@ let post_comment () =
       ()
   in
   let+ response = Fetch.url ~init url in
-  if Fetch.Response.ok response then (* todo handle errors *)
-    fetch_comments ()
+  (* todo handle errors *)
+  if Fetch.Response.ok response then (
+    empty_textarea ();
+    fetch_comments ())
   else
     let message =
       Format.sprintf "Error: %i %s"
