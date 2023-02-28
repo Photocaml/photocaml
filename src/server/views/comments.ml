@@ -38,7 +38,7 @@ let write_form request =
   in
   let username_input =
     div
-      ~a:[ a_class [ "control"; "has-icons-left" ] ]
+      ~a:[ a_class [ "control"; "has-icons-left"; "is-expanded" ] ]
       [
         input
           ~a:
