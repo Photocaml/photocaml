@@ -10,10 +10,13 @@ let write_form request =
     div
       ~a:[ a_class [ "field" ] ]
       [
-        label ~a:[ a_class [ "label" ] ] [ txt "Commentaire" ];
         div
           ~a:[ a_class [ "control" ] ]
-          [ textarea ~a:[ a_id "f_body"; a_name "f_body" ] (txt "") ];
+          [
+            textarea
+              ~a:[ a_class [ "textarea" ]; a_id "f_body"; a_name "f_body" ]
+              (txt "");
+          ];
       ]
   in
   let control_group =
@@ -21,29 +24,25 @@ let write_form request =
       ~a:[ a_class [ "field"; "is-grouped" ] ]
       [
         div
-          ~a:[ a_class [ "field" ] ]
+          ~a:[ a_class [ "control"; "has-icons-left" ] ]
           [
-            div
-              ~a:[ a_class [ "control"; "has-icons-left" ] ]
+            input
+              ~a:
+                [
+                  a_class [ "input" ];
+                  a_id "f_username";
+                  a_name "f_username";
+                  a_input_type `Text;
+                  a_placeholder "Pseudonyme";
+                  a_value username;
+                ]
+              ();
+            span
+              ~a:[ a_class [ "icon"; "is-small"; "is-left" ] ]
               [
-                input
-                  ~a:
-                    [
-                      a_class [ "input" ];
-                      a_id "f_username";
-                      a_name "f_username";
-                      a_input_type `Text;
-                      a_placeholder "Pseudonyme";
-                      a_value username;
-                    ]
-                  ();
-                span
-                  ~a:[ a_class [ "icon"; "is-small"; "is-left" ] ]
-                  [
-                    img
-                      ~a:[ a_style "width:1.5rem;" ]
-                      ~src:"/static/svg/incognito.svg" ~alt:"Username field" ();
-                  ];
+                img
+                  ~a:[ a_style "width:1.5rem;" ]
+                  ~src:"/static/svg/incognito.svg" ~alt:"Username field" ();
               ];
           ];
         div
@@ -62,7 +61,7 @@ let write_form request =
       ]
   in
   form
-    ~a:[ a_id "f_comment_post" ]
+    ~a:[ a_class [ "block" ]; a_id "f_comment_post" ]
     [
       input ~a:[ a_name "dream.csrf"; a_input_type `Hidden; a_value token ] ();
       textarea;
@@ -93,6 +92,12 @@ let comment_template =
         ];
     ]
 
+let alert_template =
+  let open Tyxml.Html in
+  div
+    ~a:[ a_class [ "message"; "is-danger" ] ]
+    [ div ~a:[ a_class [ "alert-body"; "message-body" ] ] [] ]
+
 let html request item_key =
   let open Tyxml.Html in
   html
@@ -113,9 +118,13 @@ let html request item_key =
                ];
              section
                ~a:[ a_class [ "section" ] ]
-               [ div ~a:[ a_class [ "" ] ] [ write_form request ] ];
-             section ~a:[ a_id "comments"; a_class [ "section" ] ] [];
+               [
+                 write_form request;
+                 div ~a:[ a_class [ "block" ]; a_id "alerts" ] [];
+                 div ~a:[ a_id "comments"; a_class [ "block" ] ] [];
+               ];
            ];
+         template ~a:[ a_id "t_alert" ] [ alert_template ];
          template ~a:[ a_id "t_comment" ] [ comment_template ];
          script ~a:[ a_src "/static/comments.js" ] (txt "");
          script ~a:[ a_src "/static/comments_view_js.bc.js" ] (txt "");

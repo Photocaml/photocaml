@@ -28,6 +28,11 @@ let pp_fields fmt (fields : (string * string) list) =
 let post ~config request =
   let%lwt result =
     match%lwt Dream.form request with
+    | `Ok (("f_body", body) :: _) when String.(trim body |> is_empty) ->
+        Lwt_result.ok @@ Dream.empty `Bad_Request
+    | `Ok [ ("f_body", _); ("f_image_key", _); ("f_username", username) ]
+      when String.(trim username |> is_empty) ->
+        Lwt_result.ok @@ Dream.empty `Bad_Request
     | `Ok
         [
           ("f_body", body); ("f_image_key", item_key); ("f_username", username);
@@ -56,7 +61,7 @@ let post ~config request =
   | Ok r -> Lwt.return r
   | Error (`Share_key_does_not_exists | `No_key_in_session) ->
       log.error (fun log -> log "Failed to get or verify share key.");
-      Dream.empty `Bad_Request
+      Dream.empty `Unauthorized
   | Error (#Caqti_error.call_or_retrieve as err) ->
       log.error (fun log -> log "Caqti error: %a" Caqti_error.pp err);
       Dream.empty `Bad_Request
