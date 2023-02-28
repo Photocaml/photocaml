@@ -73,5 +73,3 @@ let is_image_of_share ~image_key t (module Db : Caqti_lwt.CONNECTION) =
    match share with
    | Some share -> is_image_of_share ~image_key:item_key share db
    | None -> Lwt_result.return false *)
-
-let session_field = "share_key"
