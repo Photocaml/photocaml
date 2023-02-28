@@ -19,46 +19,47 @@ let write_form request =
           ];
       ]
   in
-  let control_group =
+  let username_input =
     div
-      ~a:[ a_class [ "field"; "is-grouped" ] ]
+      ~a:[ a_class [ "control"; "has-icons-left" ] ]
       [
-        div
-          ~a:[ a_class [ "control"; "has-icons-left" ] ]
+        input
+          ~a:
+            [
+              a_class [ "input" ];
+              a_id "f_username";
+              a_name "f_username";
+              a_input_type `Text;
+              a_placeholder "Pseudonyme";
+              a_value username;
+            ]
+          ();
+        span
+          ~a:[ a_class [ "icon"; "is-small"; "is-left" ] ]
           [
-            input
-              ~a:
-                [
-                  a_class [ "input" ];
-                  a_id "f_username";
-                  a_name "f_username";
-                  a_input_type `Text;
-                  a_placeholder "Pseudonyme";
-                  a_value username;
-                ]
-              ();
-            span
-              ~a:[ a_class [ "icon"; "is-small"; "is-left" ] ]
-              [
-                img
-                  ~a:[ a_style "width:1.5rem;" ]
-                  ~src:"/static/svg/incognito.svg" ~alt:"Username field" ();
-              ];
-          ];
-        div
-          ~a:[ a_class [ "control" ] ]
-          [
-            input
-              ~a:
-                [
-                  a_id "f_submit";
-                  a_input_type `Button;
-                  a_class [ "button"; "is-link" ];
-                  a_value "Envoyer";
-                ]
-              ();
+            img
+              ~a:[ a_style "width:1.5rem;" ]
+              ~src:"/static/svg/incognito.svg" ~alt:"Username field" ();
           ];
       ]
+  in
+  let submit_btn =
+    div
+      ~a:[ a_class [ "control" ] ]
+      [
+        input
+          ~a:
+            [
+              a_id "f_submit";
+              a_input_type `Button;
+              a_class [ "button"; "is-link" ];
+              a_value "Envoyer";
+            ]
+          ();
+      ]
+  in
+  let control_group =
+    div ~a:[ a_class [ "field"; "is-grouped" ] ] [ username_input; submit_btn ]
   in
   form
     ~a:[ a_class [ "block" ]; a_id "f_comment_post" ]
