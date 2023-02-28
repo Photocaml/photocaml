@@ -1,5 +1,6 @@
-import EasyMDE from 'easymde';
-import 'easymde/dist/easymde.min.css'; /* TODO DO IT MYSELF */
+// import EasyMDE from 'easymde';
+// import 'easymde/dist/easymde.min.css';
+/* TODO DO IT MYSELF */
 import 'bulma/css/bulma.min.css';
 
 
@@ -21,11 +22,11 @@ let view = new EditorView({
   parent: document.body
 })*/
 
-var _editor = new EasyMDE({
-    element: document.getElementById("f_body"),
-    toolbar: false,
-    spellChecker: false,
-    maxHeight: "5rem",
-    status: false,
-    forceSync: true,
-    placeholder: "Commentaire honnête et constructif..." });
+// var _editor = new EasyMDE({
+//     element: document.getElementById("f_body"),
+//     toolbar: false,
+//     spellChecker: false,
+//     maxHeight: "5rem",
+//     status: false,
+//     forceSync: true,
+//     placeholder: "Commentaire honnête et constructif..." });
