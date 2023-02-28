@@ -8,6 +8,13 @@ module El = struct
 
   let replace_children t children =
     Jv.call (El.to_jv t) "replaceChildren" children |> ignore
+
+  let set_inner_html t html =
+    El.set_prop (El.Prop.jstr (Jstr.v "innerHTML")) (Jstr.v html) t
+
+  let select_one_exn ?root ~selector () =
+    let msg = Format.sprintf "No element with selector %S" selector in
+    El.find_first_by_selector ?root (Jstr.v selector) |> Option.get_exn_or msg
 end
 
 module Form_data = struct

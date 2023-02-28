@@ -1,3 +1,4 @@
+module S = Session
 open Model
 
 let log = Dream.sub_log "photocaml.comment"
@@ -5,8 +6,9 @@ let log = Dream.sub_log "photocaml.comment"
 let authorized request ~item_key =
   (* We look for the share key to the session *)
   let open Lwt_result.Syntax in
+  let session = S.of_request request in
   let* share_key =
-    Dream.session_field request Share.session_field
+    S.get_share session
     |> Option.to_result `No_key_in_session
     |> Lwt_result.lift
   in
@@ -26,16 +28,21 @@ let pp_fields fmt (fields : (string * string) list) =
 let post ~config request =
   let%lwt result =
     match%lwt Dream.form request with
-    | `Ok [ ("f_body", body); ("f_image_key", item_key) ] ->
+    | `Ok
+        [
+          ("f_body", body); ("f_image_key", item_key); ("f_username", username);
+        ] ->
         let open Lwt_result.Syntax in
         let open Model in
         log.debug (fun log ->
-            log "Post:\nitem_key = %S\nbody = %S" item_key body);
+            log "Post:\nitem_key = %S\nbody = %S\nusername = %S" item_key body
+              username);
         let* authorized = authorized request ~item_key in
         if authorized then
+          let%lwt () = S.update_username ~username @@ S.of_request request in
           let* () =
             Dream.sql request
-              (Comment.insert ~item_key ~body (User.Anonymous "ulysse"))
+              (Comment.insert ~item_key ~body (User.Anonymous username))
           in
           Lwt_result.ok @@ Dream.empty `OK
         else Lwt_result.ok @@ Dream.empty `Unauthorized
@@ -55,7 +62,8 @@ let post ~config request =
       Dream.empty `Bad_Request
 
 let messages_of_comments =
-  List.map ~f:(fun { Comment.text; _ } -> { Messages.Comment.text })
+  List.map ~f:(fun { Comment.text; author = Anonymous username } ->
+      { Messages.Comment.text; username })
 
 let list request =
   let item_key = Dream.param request "item_key" in

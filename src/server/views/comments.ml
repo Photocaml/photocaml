@@ -1,8 +1,11 @@
-open Model
+(* open Model *)
 
 let write_form request =
   let open Tyxml.Html in
   let token = Dream.csrf_token request in
+  let username =
+    Option.value ~default:"" @@ Session.(get_username @@ of_request request)
+  in
   let textarea =
     div
       ~a:[ a_class [ "field" ] ]
@@ -17,6 +20,32 @@ let write_form request =
     div
       ~a:[ a_class [ "field"; "is-grouped" ] ]
       [
+        div
+          ~a:[ a_class [ "field" ] ]
+          [
+            div
+              ~a:[ a_class [ "control"; "has-icons-left" ] ]
+              [
+                input
+                  ~a:
+                    [
+                      a_class [ "input" ];
+                      a_id "f_username";
+                      a_name "f_username";
+                      a_input_type `Text;
+                      a_placeholder "Pseudonyme";
+                      a_value username;
+                    ]
+                  ();
+                span
+                  ~a:[ a_class [ "icon"; "is-small"; "is-left" ] ]
+                  [
+                    img
+                      ~a:[ a_style "width:1.5rem;" ]
+                      ~src:"/static/svg/incognito.svg" ~alt:"Username field" ();
+                  ];
+              ];
+          ];
         div
           ~a:[ a_class [ "control" ] ]
           [
@@ -50,10 +79,17 @@ let comment_template =
         [
           div
             ~a:[ a_class [ "media-left" ] ]
-            [ img ~src:"" ~alt:"" ~a:[ a_class [ "image"; "is-64x64" ] ] () ];
+            [
+              img ~src:"/static/svg/incognito-circle.svg" ~alt:""
+                ~a:[ a_class [ "image"; "is-32x32" ] ]
+                ();
+            ];
           div
             ~a:[ a_class [ "media-content" ] ]
-            [ p ~a:[ a_class [ "comment_text" ] ] [ txt "pouet" ] ];
+            [
+              p [ strong ~a:[ a_class [ "username" ] ] [ txt "pouetholder" ] ];
+              p ~a:[ a_class [ "comment_text" ] ] [ txt "pouetholder" ];
+            ];
         ];
     ]
 

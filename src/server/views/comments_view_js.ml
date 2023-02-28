@@ -24,13 +24,12 @@ let comment_template =
 let item_key () =
   El.at (Jstr.v "data-item-key") body |> Option.get_exn_or "" |> Jstr.to_string
 
-let show_one (comment : Comment.t) =
+let show_comment (comment : Comment.t) =
   let root = Bindings.El.clone_node comment_template in
-  let txt =
-    El.find_first_by_selector ~root (Jstr.v ".comment_text")
-    |> Option.get_exn_or "Comment text container not found"
-  in
-  El.set_prop (El.Prop.jstr (Jstr.v "innerHTML")) (Jstr.v comment.text) txt;
+  let username = Bindings.El.select_one_exn ~root ~selector:".username" () in
+  let txt = Bindings.El.select_one_exn ~root ~selector:".comment_text" () in
+  Bindings.El.set_inner_html username comment.username;
+  Bindings.El.set_inner_html txt comment.text;
   El.append_children comments_container [ root ]
 
 let fetch_comments () =
@@ -43,7 +42,7 @@ let fetch_comments () =
     json |> Jstr.to_string |> Comment.decode_multi_exn
   in
   Bindings.El.replace_children comments_container [||];
-  List.iter ~f:show_one messages
+  List.iter ~f:show_comment messages
 
 let () = fetch_comments () |> ignore
 
