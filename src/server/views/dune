@@ -11,11 +11,26 @@
   (js_of_ocaml
    (compilation_mode whole_program))))
 
+(library
+ (name bindings)
+ (modules bindings)
+ (flags -open Std_js)
+ (preprocess
+  (pps lwt_ppx))
+ (libraries std_js brr))
+
+(executable
+ (name album_view_js)
+ (modules album_view_js)
+ (flags -open Std_js)
+ (libraries std_js brr messages bindings)
+ (modes js))
+
 (executable
  (name comments_view_js)
- (modules comments_view_js bindings)
+ (modules comments_view_js)
  (flags -open Std_js)
- (libraries std_js brr messages)
+ (libraries std_js brr messages bindings)
  (modes js))
 
 (rule
