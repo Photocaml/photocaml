@@ -7,6 +7,14 @@ body {
    height: 100%;
 }
 
+.brand-logo {
+    filter:
+        invert(90%) sepia(12%) saturate(5359.2%)
+        hue-rotate(331deg) brightness(102.6%)
+        contrast(96.1%);
+
+}
+
 .pswp {
     width: auto;
     right: 0;
@@ -29,19 +37,46 @@ body {
 .pswp-gallery {
     display: grid;
     justify-content: center;
-    gap: 0.25rem;
-    grid-template-columns: repeat(auto-fit, 250px);
+    gap: 0rem;
+    grid-template-columns: repeat(auto-fit, 10rem);
+    grid-auto-flow: row dense; /* nice but bad */
 }
 
 .pswp-gallery__item {
     display: block;
-    padding: 0;
+    padding: 2px;
     line-height: 0;
+    width: 10rem;
+    height: 10rem;
+}
+
+.item-horizontal {
+    grid-column-end: span 2;
+    grid-row-end: span 1;
+    width: 20rem;
+}
+
+.item-vertical {
+    grid-column-end: span 1;
+    grid-row-end: span 2;
+    height: 20rem;
 }
 
 .thumb {
-    object-fit:cover
+    object-fit:cover;
+    width:100%;
+    height: 100%;
 }
+
+/* .thumb-horizontal {
+    width: 250px;
+    height: 125px;
+}
+
+.thumb-vertical {
+    width: 125px;
+    height: 250px;
+} */
 
 #sidebar {
     overflow-y: auto;

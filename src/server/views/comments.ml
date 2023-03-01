@@ -56,7 +56,7 @@ let write_form request =
           [
             img
               ~a:[ a_style "width:1.5rem;" ]
-              ~src:"/static/svg/incognito.svg" ~alt:"Username field" ();
+              ~src:"/static/icons/incognito.svg" ~alt:"Username field" ();
           ];
       ]
   in
@@ -97,7 +97,7 @@ let comment_template =
           div
             ~a:[ a_class [ "media-left" ] ]
             [
-              img ~src:"/static/svg/incognito-circle.svg" ~alt:""
+              img ~src:"/static/icons/incognito-circle.svg" ~alt:""
                 ~a:[ a_class [ "image"; "is-32x32" ] ]
                 ();
             ];

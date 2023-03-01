@@ -11,12 +11,39 @@ let share_key = Option.value ~default:"" context.share_key in
     <link href="/static/pts.css" rel="stylesheet">
 </head>
 <body data-share-key="<%s share_key %>">
-  <div>
+  <nav class="navbar has-shadow" role="navigation" aria-label="main navigation">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="/">
+        <img src="/static/images/aperture.svg"
+             class="brand-logo" width="28" height="28">
+      </a>
+      <div class="navbar-item">
+        <a class="button is-primary">
+          <strong>Partager</strong>
+        </a>
+      </div>
+    </div>
+    <div id="navbarBasicExample" class="navbar-menu">
+      <div class="navbar-end">
+        <div class="navbar-item">
+          <div class="buttons">
+            <a class="button is-light" disabled>
+              Log in
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <section class="section">
     <div id="gallery"
          class="pswp-gallery pswp-gallery--single-column" >
 %   images |> List.iter begin fun image ->
   <a
-      class="pswp-gallery__item"
+      class="pswp-gallery__item item-<%s
+      let (w, h) = Image.size image in
+      if w > h then "horizontal" else "vertical"
+    %>"
       href="/<%s Cache.full_for ~config ~image %>"
       target="_blank"
       data-img-key="<%s image.key %>"
@@ -33,16 +60,17 @@ let share_key = Option.value ~default:"" context.share_key in
         (float_of_int (max image.metadata.width image.metadata.height) *. 4.) %>"
       data-cropped="true">
       <img
-        class="thumb"
+        class="thumb thumb-<%s
+          let (w, h) = Image.size image in
+          if w > h then "horizontal" else "vertical"
+        %>"
         src="/<%s Cache.thumbnail_for ~config ~image %>"
-        width="250"
-        height="250"
         loading="lazy"
         alt="Image #1" />
   </a>
 %   end;
     </div>
-  </div>
+  </section>
   <div id="photoswipe"></div>
 
   <script src="/static/pts.js" type="module"></script>
