@@ -18,9 +18,9 @@ let share_key = Option.value ~default:"" context.share_key in
              class="brand-logo" width="28" height="28">
       </a>
       <div class="navbar-item">
-        <a class="button is-primary">
+        <button id="share_btn" class="button is-primary">
           <strong>Partager</strong>
-        </a>
+        </button>
       </div>
     </div>
     <div id="navbarBasicExample" class="navbar-menu">
@@ -40,7 +40,7 @@ let share_key = Option.value ~default:"" context.share_key in
          class="pswp-gallery pswp-gallery--single-column" >
 %   images |> List.iter begin fun image ->
   <a
-      class="pswp-gallery__item item-<%s
+      class="pswp-gallery__item item item-<%s
       let (w, h) = Image.size image in
       if w > h then "horizontal" else "vertical"
     %>"
@@ -74,6 +74,7 @@ let share_key = Option.value ~default:"" context.share_key in
   <div id="photoswipe"></div>
 
   <script src="/static/pts.js" type="module"></script>
+  <script src="/static/album_view_js.bc.js" type="module"></script>
 
   <template id="t_sidebar">
   <div id="sidebar"

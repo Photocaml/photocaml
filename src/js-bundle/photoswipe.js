@@ -2,6 +2,7 @@ import PhotoSwipeLightbox from 'photoswipe/lightbox';
 import PhotoSwipeDeepZoom from 'photoswipe-deep-zoom-plugin';
 import 'photoswipe/style.css';
 import 'tachyons/css/tachyons.min.css';
+import 'bulma/css/bulma.min.css';
 import './main.css';
 
 const gallery = document.getElementById("gallery")
