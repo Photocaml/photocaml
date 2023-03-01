@@ -7,8 +7,8 @@
   "author": "",
   "license": "GNU GPLv3",
   "dependencies": {
+    "@mdi/svg": "^7.1.96",
     "bulma": "^0.9.4",
-    "easymde": "^2.18.0",
     "esbuild": "^0.17.5",
     "photoswipe": "^5.3.4",
     "photoswipe-deep-zoom-plugin": "^1.1.2",
