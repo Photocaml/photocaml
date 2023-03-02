@@ -13,7 +13,7 @@ let share_key = Option.value ~default:"" context.share_key in
 <body data-share-key="<%s share_key %>">
   <nav class="navbar has-shadow" role="navigation" aria-label="main navigation">
     <div class="navbar-brand">
-      <a class="navbar-item" href="/">
+      <a class="navbar-item" href="#">
         <img src="/static/images/aperture.svg"
              class="brand-logo" width="28" height="28">
       </a>
@@ -35,6 +35,10 @@ let share_key = Option.value ~default:"" context.share_key in
       </div>
     </div>
   </nav>
+  <div id="sidebar"
+       class="fixed top-0 bottom-0 right-0 w5-l bg-white">
+       <iframe id="comments_frame" width="100%" height="100%"></iframe>
+  </div>
   <section class="section">
     <div id="gallery"
          class="pswp-gallery pswp-gallery--single-column" >
@@ -72,15 +76,7 @@ let share_key = Option.value ~default:"" context.share_key in
     </div>
   </section>
   <div id="photoswipe"></div>
-
   <script src="/static/pts.js" type="module"></script>
   <script src="/static/album_view_js.bc.js" type="module"></script>
-
-  <template id="t_sidebar">
-  <div id="sidebar"
-       class="fixed top-0 bottom-0 right-0 w5-l bg-white">
-       <iframe id="comments_frame" width="100%" height="100%"></iframe>
-  </div>
-</template>
 </body>
 </html>

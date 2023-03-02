@@ -6,6 +6,7 @@ import 'bulma/css/bulma.min.css';
 import './main.css';
 
 const gallery = document.getElementById("gallery")
+const sidebar = document.getElementById("sidebar")
 
 const options = {
   gallery: '#gallery',
@@ -18,23 +19,23 @@ const options = {
   allowMouseDrag: true, // display dragging cursor at max zoom level
   wheelToZoom: true, // enable wheel-based zoom
   zoom: false, // disable default zoom button
-  paddingFn: (viewportSize, itemData, index) => {
+  getViewportSizeFn: function(options, pswp) {
     return {
-      // check based on slide index
-      top: 0,
-
-      // check based on viewport size
-      bottom: 0,
-
-      // check based on image size
-      left: 0,
-
-      right: 0 //document.documentElement.clientWidth - sidebar.offsetLeft
+      x: sidebar.offsetLeft,
+      y: window.innerHeight
     };
   }
 };
 
 const lightbox = new PhotoSwipeLightbox(options);
+
+let trigger_resize = () => {
+  window.dispatchEvent(new Event('resize'));
+}
+
+sidebar.addEventListener('transitionend', () => {
+  trigger_resize ();
+});
 
 lightbox.on('uiRegister', function() {
   lightbox.pswp.ui.registerElement({
@@ -43,34 +44,11 @@ lightbox.on('uiRegister', function() {
     order: 20,
     isButton: true,
     html: '💬',
-    onClick: (event, el) => {
-      const { pswp }  = lightbox;
-      console.log (pswp)
-      document.body.classList.toggle('sidebar-open');
-      // pswp.refreshSlideContent(pswp.currSlide.index);
-      // const index = pswp.currSlide.index
-      //pswp.destroy()
-    }
+    onClick: _ => document.body.classList.toggle('sidebar-open')
   });
 });
 
-var template = document.querySelector("#t_sidebar");
-var sidebar = false;
-
-
 lightbox.on('change', () => {
-  // photoswipe fully initialized and opening transition is running (if available)
-  if(!sidebar) {
-    console.log ("Creating sidebar")
-    var t_sidebar = document.importNode(template.content, true);
-    var target = document.querySelector(".pswp");
-    target.appendChild(t_sidebar);
-    sidebar = true;
-
-  }
-  // todo: code (state) could probably be improved by storing the "node"
-  // var img_key = document.getElementById('f_image_key');
-  // img_key.value = pswp.currSlide.data.element.dataset.imgKey;
   document.getElementById('comments_frame').src =
     `/comments/form/${pswp.currSlide.data.element.dataset.imgKey}`;
 });
@@ -78,7 +56,6 @@ lightbox.on('change', () => {
 
 lightbox.on('destroy', () => {
   // PhotoSwipe is fully closed, destroy everything
-  sidebar = false
 });
 
 
