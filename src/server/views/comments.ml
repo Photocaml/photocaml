@@ -107,6 +107,9 @@ let comment_template =
               p [ strong ~a:[ a_class [ "username" ] ] [ txt "pouetholder" ] ];
               p ~a:[ a_class [ "comment_text" ] ] [ txt "pouetholder" ];
             ];
+          div
+            ~a:[ a_class [ "media-right" ] ]
+            [ button ~a:[ a_class [ "delete" ] ] [] ];
         ];
     ]
 

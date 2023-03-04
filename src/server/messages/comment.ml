@@ -1,1 +1,2 @@
-type t = { text : string; username : string } [@@deriving yojson]
+type t = { id : int; text : string; username : string; editor : bool }
+[@@deriving yojson]

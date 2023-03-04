@@ -1,0 +1,6 @@
+#comments .delete {
+    display: none;
+}
+#comments .delete.enabled {
+    display: block;
+}

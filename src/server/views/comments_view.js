@@ -2,6 +2,7 @@
 // import 'easymde/dist/easymde.min.css';
 /* TODO DO IT MYSELF */
 import 'bulma/css/bulma.min.css';
+import './comments_view.css';
 
 
 /*

@@ -1,7 +1,16 @@
 open Brr
 
+module DOM_token_list = struct
+  type t = Jv.t
+
+  let add t jv = Jv.call t "add" [| jv |] |> ignore
+end
+
 module El = struct
-  let template_content elt = Jv.get (El.to_jv elt) "content" |> El.of_jv
+  let get_jv elt prop = Jv.get (El.to_jv elt) prop
+  let get elt prop = get_jv elt prop |> El.of_jv
+  let template_content elt = get elt "content"
+  let class_list elt : DOM_token_list.t = get_jv elt "classList"
 
   let clone_node ?(deep = true) elt =
     Jv.call (El.to_jv elt) "cloneNode" [| Jv.of_bool deep |] |> El.of_jv

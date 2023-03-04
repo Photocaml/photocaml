@@ -35,7 +35,7 @@
 
 (rule
  (alias all-js)
- (deps comments_view.js)
+ (deps comments_view.js comments_view.css)
  (targets comments.js comments.css)
  (action
   (run

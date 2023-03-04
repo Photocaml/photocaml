@@ -46,8 +46,9 @@ let post ~config request =
         if authorized then
           let%lwt () = S.update_username ~username @@ S.of_request request in
           let* () =
+            let id = Dream.session_id request in
             Dream.sql request
-              (Comment.insert ~item_key ~body (User.Anonymous username))
+              (Comment.insert ~item_key ~body (User.Anonymous { id; username }))
           in
           Lwt_result.ok @@ Dream.empty `OK
         else Lwt_result.ok @@ Dream.empty `Unauthorized
@@ -66,9 +67,19 @@ let post ~config request =
       log.error (fun log -> log "Caqti error: %a" Caqti_error.pp err);
       Dream.empty `Bad_Request
 
-let messages_of_comments =
-  List.map ~f:(fun { Comment.text; author = Anonymous username } ->
-      { Messages.Comment.text; username })
+let delete request =
+  let id = Dream.param request "comment_id" |> int_of_string in
+  let session_id = Dream.session_id request in
+  match%lwt Dream.sql request (Comment.delete ~id ~session_id) with
+  | Ok () -> Dream.empty `No_Content
+  | _ -> Dream.empty `Unauthorized
+
+let messages_of_comments ~session_id =
+  List.map
+    ~f:(fun { Comment.text; id; author = Anonymous { id = user_id; username } }
+       ->
+      let editor = String.equal session_id user_id in
+      { Messages.Comment.id; text; username; editor })
 
 let list request =
   let item_key = Dream.param request "item_key" in
@@ -81,7 +92,8 @@ let list request =
             ~f:(fun c ->
               log.debug (fun log -> log "Found comment %S" c.Comment.text))
             messages;
-          let messages = messages_of_comments messages in
+          let session_id = Dream.session_id request in
+          let messages = messages_of_comments ~session_id messages in
           Dream.json @@ Messages.Comment.encode_multi messages
       | Error c -> raise @@ Caqti_error.Exn c)
   | Ok false -> Dream.empty `Unauthorized

@@ -34,14 +34,6 @@ let item_key () =
 
 let empty_textarea () = El.set_prop El.Prop.value Jstr.empty form_textarea
 
-let show_comment (comment : Comment.t) =
-  let root = Bindings.El.clone_node comment_template in
-  let username = Bindings.El.select_one_exn ~root ~selector:".username" () in
-  let txt = Bindings.El.select_one_exn ~root ~selector:".comment_text" () in
-  Bindings.El.set_inner_html username comment.username;
-  Bindings.El.set_inner_html txt comment.text;
-  El.append_children comments_container [ root ]
-
 let show_alert message =
   let root = Bindings.El.clone_node alert_template in
   let body = Bindings.El.select_one_exn ~root ~selector:".alert-body" () in
@@ -53,7 +45,7 @@ let show_alert message =
 
 let reset_alerts () = Bindings.El.replace_children alerts_container [||]
 
-let fetch_comments () =
+let rec fetch_comments () =
   let open Fut.Result_syntax in
   Console.log [ "Fetching comments" ];
   let url = Format.sprintf "/api/comments/%s" @@ item_key () in
@@ -65,7 +57,38 @@ let fetch_comments () =
   Bindings.El.replace_children comments_container [||];
   List.iter ~f:show_comment messages
 
-let () = fetch_comments () |> ignore
+and show_comment (comment : Comment.t) =
+  let root = Bindings.El.clone_node comment_template in
+  let username = Bindings.El.select_one_exn ~root ~selector:".username" () in
+  let txt = Bindings.El.select_one_exn ~root ~selector:".comment_text" () in
+  if comment.editor then (
+    let delete = Bindings.El.select_one_exn ~root ~selector:".delete" () in
+    Bindings.(
+      let class_list = El.class_list delete in
+      DOM_token_list.add class_list (Jv.of_string "enabled"));
+    Ev.(
+      listen click (fun _ -> delete_comment comment.id |> ignore)
+      @@ El.as_target delete)
+    |> ignore);
+  Bindings.El.set_inner_html username comment.username;
+  Bindings.El.set_inner_html txt comment.text;
+  El.append_children comments_container [ root ]
+
+and delete_comment id =
+  let open Fut.Result_syntax in
+  Console.log [ "Deleting comment"; id ];
+  let url = Format.sprintf "/api/comment/delete/%i" @@ id in
+  let init = Fetch.Request.init ~method':(Jstr.v "DELETE") () in
+  let+ response = Fetch.url ~init @@ Jstr.v url in
+  if Fetch.Response.ok response then fetch_comments () |> ignore
+  else
+    let message =
+      Format.sprintf "Error: %i %s"
+        (Fetch.Response.status response)
+        (Fetch.Response.status_text response |> Jstr.to_string)
+    in
+    reset_alerts ();
+    show_alert message
 
 let post_comment () =
   let open Bindings in
@@ -105,3 +128,5 @@ let _ =
         reset_alerts ();
         post_comment () |> ignore)
     @@ El.as_target form_submit)
+
+let () = fetch_comments () |> ignore

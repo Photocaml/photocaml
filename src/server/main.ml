@@ -57,6 +57,7 @@ let main (config : Config.t) single () =
                scope "/api" []
                  [
                    post "/comment/post" @@ Comment.post ~config;
+                   delete "/comment/delete/:comment_id" @@ Comment.delete;
                    get "/comments/:item_key" @@ Comment.list;
                  ];
                get "/comments/form/:item_key" @@ Comment.show;

@@ -7,5 +7,3 @@ module Query = struct
       expires_at REAL NOT NULL,
       payload TEXT NOT NULL) |}
 end
-
-type t = { user : User.t; share_key : string option; pseudonym : string option }
