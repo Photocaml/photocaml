@@ -21,6 +21,5 @@
   dream
   fpath
   lwt_ppx
-  memtrace
   mirage-crypto-rng
   uuidm))

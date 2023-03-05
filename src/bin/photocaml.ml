@@ -81,7 +81,4 @@ let subcommands =
   Cmd.group ~default:Serve.term info [ cmd_serve; cmd_scan ]
 
 let main () = exit (Cmd.eval subcommands)
-
-let () =
-  Memtrace.trace_if_requested ();
-  main ()
+let () = main ()

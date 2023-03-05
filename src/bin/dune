@@ -4,7 +4,7 @@
  (promote
   (into ../..))
  (flags -open Std)
- (libraries memtrace std cmdliner server files))
+ (libraries std cmdliner server files))
 
 (alias
  (name photocaml)
