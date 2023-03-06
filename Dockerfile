@@ -13,7 +13,7 @@ RUN sudo apk update && \
 RUN sudo ln -f /usr/bin/opam-2.1 /usr/bin/opam
 RUN opam init --reinit -ni
 COPY photocaml.opam ./
-RUN opam update && opam install . --deps-only --yes
+RUN opam install . --deps-only --yes
 COPY src/ ./src
 COPY www/ ./www
 COPY dune-project ./
