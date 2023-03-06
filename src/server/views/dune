@@ -4,7 +4,7 @@
  (flags -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std dream session templates messages db tyxml))
+ (libraries std dream session templates api messages db tyxml))
 
 (env
  (_

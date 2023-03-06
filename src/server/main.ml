@@ -56,11 +56,11 @@ let main (config : Config.t) single () =
                scope "/share" [] [ get "/:sharing_key" @@ Share.handler ];
                scope "/api" []
                  [
-                   post "/comment/post" @@ Comment.post ~config;
-                   delete "/comment/delete/:comment_id" @@ Comment.delete;
-                   get "/comments/:item_key" @@ Comment.list;
+                   post "/comment/post" @@ Api.Comment.post ~config;
+                   delete "/comment/delete/:comment_id" @@ Api.Comment.delete;
+                   get "/comments/:item_key" @@ Api.Comment.list;
                  ];
-               get "/comments/form/:item_key" @@ Comment.show;
+               get "/comments/form/:item_key" @@ Views.Comments.show;
                get "/comments/form" @@ not_found;
                get "/comments/form/**" @@ not_found;
                get "/**" (fun req -> Views.Album.get_images_handler req);

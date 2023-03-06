@@ -152,3 +152,10 @@ let html request item_key =
        ])
 
 let html_to_string html = Format.asprintf "%a" (Tyxml.Html.pp ()) html
+
+let show request =
+  let item_key = Dream.param request "item_key" in
+  match%lwt Api.Comment.authorized request ~item_key with
+  | Ok true -> Dream.html @@ html_to_string @@ html request item_key
+  | Ok false -> Dream.empty `Unauthorized
+  | Error _ -> Dream.not_found request

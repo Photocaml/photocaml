@@ -98,12 +98,3 @@ let list request =
       | Error c -> raise @@ Caqti_error.Exn c)
   | Ok false -> Dream.empty `Unauthorized
   | Error _ -> Dream.not_found request
-
-let show request =
-  let item_key = Dream.param request "item_key" in
-  match%lwt authorized request ~item_key with
-  | Ok true ->
-      Dream.html @@ Views.Comments.html_to_string
-      @@ Views.Comments.html request item_key
-  | Ok false -> Dream.empty `Unauthorized
-  | Error _ -> Dream.not_found request
