@@ -10,8 +10,8 @@ WORKDIR /tmp/build
 COPY --link --from=node node_modules/ ./node_modules
 RUN sudo apk update && \
     sudo apk add libev-dev openssl-dev sqlite-dev
-COPY photocaml.opam Makefile ./
-RUN make opam-deps
+COPY photocaml.opam ./
+RUN opam install . --deps-only --yes
 COPY src/ ./src
 COPY www/ ./www
 COPY dune-project ./

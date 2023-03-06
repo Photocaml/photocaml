@@ -22,4 +22,6 @@
   fpath
   lwt_ppx
   mirage-crypto-rng
+  ppx_yojson_conv
+  tyxml
   uuidm))
