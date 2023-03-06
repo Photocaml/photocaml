@@ -13,6 +13,7 @@ RUN sudo apk update && \
 RUN sudo ln -f /usr/bin/opam-2.1 /usr/bin/opam
 RUN opam init --reinit -ni
 COPY photocaml.opam ./
+RUN sudo chown -R opam:opam /tmp
 RUN opam install . --deps-only --yes
 COPY src/ ./src
 COPY www/ ./www
