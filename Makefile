@@ -1,17 +1,28 @@
+node-deps:
+	yarn
+
+opam-deps:
+	opam install . --deps-only --yes
+
+release-build:
+	dune build @photocaml --profile=release
+
 build-watch:
-	dune build @all --watch
+	dune build @photocaml --watch
 
-watch:
-	fswatch -o src/server/main.exe -l 2 | xargs -L1 bash -c \
-	"killall main.exe || true; (src/server/main.exe || true) &"
+start:
+	./photocaml.exe --log-level=debug  &
 
-serve:
-	dune build @photocaml && dune exec src/bin/photocaml.exe --\
-		--log-level=debug
-
+serve: start
+	fswatch -o ./photocaml.exe www -l 1 | xargs -L1 bash -c \
+	"killall photocaml.exe || true; \
+	(./photocaml.exe --log-level=debug || true) &"
 
 clean-test-caches:
 	rm -rf db.sqlite cache
 
 run-full-scan-test: clean-test-caches
 	dune exec src/bin/photocaml.exe -- scan
+
+docker-build:
+	docker build .
