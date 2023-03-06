@@ -5,7 +5,7 @@ FROM node:lts-alpine3.17 as node
 COPY package.json yarn.lock ./
 RUN yarn
 
-FROM ocaml/opam:alpine-3.16-ocaml-4.14 as build
+FROM ocaml/opam:alpine-3.17-ocaml-4.14 as build
 WORKDIR /tmp/build
 COPY --link --from=node node_modules/ ./node_modules
 RUN sudo apk update && \
@@ -17,7 +17,7 @@ COPY www/ ./www
 COPY dune-project ./
 RUN opam exec -- dune build -p photocaml
 
-FROM alpine:3.16
+FROM alpine:3.17
 WORKDIR /photocaml
 COPY --link --from=build /tmp/build/photocaml.exe ./
 COPY --link --from=build /tmp/build/www/ ./www/
