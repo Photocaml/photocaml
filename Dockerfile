@@ -11,9 +11,9 @@ COPY --link --from=node node_modules/ ./node_modules
 RUN sudo apk update && \
     sudo apk add libev-dev openssl-dev sqlite-dev
 RUN sudo ln -f /usr/bin/opam-2.1 /usr/bin/opam
-RUN opam init --reinit -ni
+RUN sudo opam init --reinit -ni
 COPY photocaml.opam ./
-RUN opam update && opam install . --deps-only --yes
+RUN sudo opam update && sudo opam install . --deps-only --yes
 COPY src/ ./src
 COPY www/ ./www
 COPY dune-project ./
