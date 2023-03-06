@@ -2,7 +2,33 @@ version: '3'
 
 services:
   photocaml:
-    image: voodoos/photocaml
+    image: voodoos/photocaml:latest
     build: .
     ports:
       - 8000:8000
+
+
+      # environment:
+    #   COMMENTO_ORIGIN: http://comments.u31.fr:8080
+    #   COMMENTO_PORT: 8080
+    #   COMMENTO_POSTGRES: postgres://postgres:postgres@db:5432/commento?sslmode=disable
+    # depends_on:
+    #   - db
+    # networks:
+    #   - db_network
+  # db:
+  #   image: postgres:11.4
+  #   environment:
+  #     POSTGRES_DB: commento
+  #     POSTGRES_USER: postgres
+  #     POSTGRES_PASSWORD: postgres
+    # networks:
+    #   - db_network
+#     volumes:
+#       - postgres_data_volume:/var/lib/postgresql/data
+
+# networks:
+#   db_network:
+
+# volumes:
+#   postgres_data_volume:
