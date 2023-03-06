@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1.4
+
+# Node deps
+FROM node:lts-alpine3.17 as node
+COPY package.json yarn.lock ./
+RUN yarn
+
+FROM ocaml/opam:alpine-3.16-ocaml-4.14 as build
+WORKDIR /tmp/build
+COPY --link --from=node node_modules/ ./node_modules
+RUN sudo apk update && \
+    sudo apk add libev-dev openssl-dev sqlite-dev
+COPY photocaml.opam Makefile ./
+RUN make opam-deps
+COPY src/ ./src
+COPY www/ ./www
+COPY dune-project ./
+RUN opam exec -- dune build -p photocaml
+
+FROM alpine:3.16
+WORKDIR /photocaml
+COPY --link --from=build /tmp/build/photocaml.exe ./
+COPY --link --from=build /tmp/build/www/ ./www/
+
+RUN apk update && \
+    apk add libev-dev openssl-dev sqlite-dev
+
+EXPOSE 8000
+
+ENTRYPOINT ["./photocaml.exe"]
