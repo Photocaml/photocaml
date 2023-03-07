@@ -45,13 +45,15 @@ module Serve = struct
       "Set the listening network interface. Defaults to \"localhost\". Use \
        \"0.0.0.0\" to listen on all interfaces."
     in
-    Arg.(value & opt string "localhost" & info [ "interface" ] ~doc)
+    Arg.(value & opt (some string) None & info [ "interface" ] ~doc)
 
   let port =
     let doc = "Set the listening port. Defaults to 8080" in
-    Arg.(value & opt int 8080 & info [ "port" ] ~doc)
+    Arg.(value & opt (some int) None & info [ "port" ] ~doc)
 
-  let term = Term.(const Server.Main.main $ config $ single $ const ())
+  let term =
+    Term.(
+      const Server.Main.main $ config $ interface $ port $ single $ const ())
 end
 
 let cmd_serve =
