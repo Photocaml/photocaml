@@ -8,6 +8,8 @@ import './main.css';
 const gallery = document.getElementById("gallery")
 const sidebar = document.getElementById("sidebar")
 
+const portrait = () => window.innerHeight > window.innerWidth
+
 const options = {
   gallery: '#gallery',
   appendToEl: document.querySelector('#photoswipe'),
@@ -20,6 +22,12 @@ const options = {
   wheelToZoom: true, // enable wheel-based zoom
   zoom: false, // disable default zoom button
   getViewportSizeFn: function(options, pswp) {
+    if (portrait()) {
+      return {
+        x: window.innerWidth,
+        y: sidebar.offsetTop
+      };
+    }
     return {
       x: sidebar.offsetLeft,
       y: window.innerHeight

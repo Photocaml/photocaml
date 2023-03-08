@@ -1,6 +1,6 @@
 (rule
  (alias all-js)
- (deps photoswipe.js main.css)
+ (deps photoswipe.js main.css sidebar.css)
  (targets pts.js pts.css)
  (action
   (run
