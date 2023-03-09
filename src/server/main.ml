@@ -48,7 +48,8 @@ let main (config : Config.t) interface port single () =
          [
            get "/favicon.ico" @@ not_found;
            get "/static/**" @@ static "www/static";
-           scope "/cache" [ Cache.middleware ] [ get "/**" @@ static "cache" ];
+           scope "/cache" [ Cache.middleware ]
+             [ get "/**" @@ static (Fpath.to_string config.cache_folder) ];
            scope "/" [ sql_sessions ]
              [
                scope "/share" [] [ get "/:sharing_key" @@ Share.handler ];

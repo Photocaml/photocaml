@@ -1,6 +1,5 @@
 include Std_js
 module Utils = Utils
-module Fpath = Fpath
 
 module Caqti_type = struct
   include Caqti_type
@@ -13,4 +12,12 @@ module Caqti_type = struct
       let decode path = Result.return @@ Fpath.v path in
       custom ~encode ~decode string
   end
+end
+
+module Fpath = struct
+  include Fpath
+
+  (* If root in not specified a relative path is made *)
+  let of_segs ?(root = Fpath.v ".") segs =
+    List.fold_left ~init:root ~f:Fpath.add_seg segs |> Fpath.normalize
 end

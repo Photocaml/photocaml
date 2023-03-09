@@ -2,28 +2,31 @@ exception Not_in_library
 
 type t = {
   data_folder : Fpath.t;
-  cache_folder : string;
+  library_folder : Fpath.t;
+  cache_folder : Fpath.t;
   full_image_max_size : int;
   log_level : Dream.log_level;
-  database : string;
+  database : Fpath.t;
 }
 
 let default =
+  let data_folder = Fpath.v "./data" in
   {
-    data_folder = Fpath.v "./data";
-    cache_folder = "cache";
+    data_folder;
+    library_folder = Fpath.v "./library";
+    cache_folder = Fpath.(data_folder / "cache");
     full_image_max_size = 1600;
     log_level = `Warning;
-    database = "db.sqlite";
+    database = Fpath.(data_folder / "db.sqlite");
   }
 
 let cache_file_permissions = 0o640
 let cache_dir_permissions = 0o750
-let make log_level data_folder = { default with log_level; data_folder }
-let database_uri t = Format.sprintf "sqlite3:%s" t.database
+let make log_level library_folder = { default with log_level; library_folder }
+let database_uri t = Format.sprintf "sqlite3:%a" Fpath.pp t.database
 
 let path_in_library ~config path =
-  match Fpath.relativize ~root:config.data_folder path with
+  match Fpath.relativize ~root:config.library_folder path with
   | Some path -> path
   | None -> raise Not_in_library
 

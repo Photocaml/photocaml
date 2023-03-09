@@ -4,25 +4,26 @@ let log = Dream.sub_log "photocaml.cache"
 
 type component = Thumbnail | Full | Tiles
 
-let folder_for ~(config : Config.t) ~(image : Image.t) =
-  Filename.concat config.cache_folder image.key
+let folder_for ?root ~(config : Config.t) (image : Image.t) =
+  let root = Option.value ~default:config.cache_folder root in
+  Fpath.(root / image.key)
 
-let thumbnail_for ~(config : Config.t) ~image =
-  let folder = folder_for ~config ~image in
+let thumbnail_for ?root ~(config : Config.t) image =
+  let folder = folder_for ?root ~config image in
   let name = Format.sprintf "%s_thumbs.jpg" image.source.name in
-  Filename.concat folder name
+  Fpath.(folder / name)
 
-let full_for ~(config : Config.t) ~image =
-  let folder = folder_for ~config ~image in
+let full_for ?root ~(config : Config.t) image =
+  let folder = folder_for ?root ~config image in
   let name = Format.sprintf "%s_full.jpg" image.source.name in
-  Filename.concat folder name
+  Fpath.(folder / name)
 
-let tiles_for ~(config : Config.t) ~image =
-  let folder = folder_for ~config ~image in
+let tiles_for ?root ~(config : Config.t) image =
+  let folder = folder_for ?root ~config image in
   let name = Format.sprintf "%s_files" image.source.name in
-  Filename.concat folder name
+  Fpath.(folder / name)
 
-let full_size ~(config : Config.t) ~image =
+let full_size ~(config : Config.t) image =
   let source_width, source_height = Image.size image in
   let max_dim = max source_width source_height in
   let max_size = config.full_image_max_size in
@@ -34,13 +35,13 @@ let full_size ~(config : Config.t) ~image =
     let factor = float_of_int max_size /. float_of_int source_height in
     (int_of_float (factor *. float_of_int source_width), max_size)
 
-let try_ (type a) ~cache_path ~(make : string -> a Lwt.t)
-    ~(read : string -> a Lwt.t) image =
+let try_ (type a) ~cache_path ~(make : Fpath.t -> a Lwt.t)
+    ~(read : Fpath.t -> a Lwt.t) image =
   let open Lwt.Syntax in
-  let path_in_cache = cache_path ~image in
-  let* file_exists = Lwt_unix.file_exists path_in_cache in
+  let path_in_cache = cache_path image in
+  let* file_exists = Lwt_unix.file_exists @@ Fpath.to_string path_in_cache in
   if not file_exists then (
-    let name = Filename.basename path_in_cache in
+    let name = Fpath.basename path_in_cache in
     log.info (fun log -> log "Creating %S in cache" name);
     make path_in_cache)
   else read path_in_cache

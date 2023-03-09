@@ -4,6 +4,8 @@ open Files
 let body ~(context : Config.Context.t) _request images =
 let config = context.config in
 let share_key = Option.value ~default:"" context.share_key in
+let root = Fpath.v "cache" in
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -48,13 +50,13 @@ let share_key = Option.value ~default:"" context.share_key in
       let (w, h) = Image.size image in
       if w > h then "horizontal" else "vertical"
     %>"
-      href="/<%s Cache.full_for ~config ~image %>"
+      href="/<%s Cache.full_for ~root ~config image |> Fpath.to_string %>"
       target="_blank"
       data-img-key="<%s image.key %>"
-      data-pswp-width="<%i fst @@ Cache.full_size ~config ~image %>"
-      data-pswp-height="<%i snd @@ Cache.full_size ~config ~image %>"
+      data-pswp-width="<%i fst @@ Cache.full_size ~config image %>"
+      data-pswp-height="<%i snd @@ Cache.full_size ~config image %>"
       data-pswp-tile-type="deepzoom"
-      data-pswp-tile-url="/<%s Cache.tiles_for ~config ~image %>/{z}/{x}_{y}.jpg"
+      data-pswp-tile-url="/<%s Cache.tiles_for ~root ~config image |> Fpath.to_string %>/{z}/{x}_{y}.jpg"
       data-pswp-tile-size="254"
       data-pswp-tile-overlap="1"
       data-pswp-max-width="<%i fst @@ Image.size image %>"
@@ -68,7 +70,7 @@ let share_key = Option.value ~default:"" context.share_key in
           let (w, h) = Image.size image in
           if w > h then "horizontal" else "vertical"
         %>"
-        src="/<%s Cache.thumbnail_for ~config ~image %>"
+        src="/<%s Cache.thumbnail_for ~root ~config image |> Fpath.to_string %>"
         loading="lazy"
         alt="Image #1" />
   </a>

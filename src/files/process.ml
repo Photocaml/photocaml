@@ -34,7 +34,7 @@ let magick_resize_command ~size ~source ~dest =
         size;
         "-quality";
         "65";
-        dest;
+        Fpath.to_string dest;
       |] )
   in
   log.debug (fun log -> log "%a" pp_command cmd);
@@ -46,14 +46,14 @@ let vips_dzsave ~source ~dir name =
   (* Format.sprintf "vips dzsave %s %s --tile-size=254 --overlap=1 --suffix=\".jpg[Q=90]\""
      source *)
   (* (Filename.concat dir name); *)
-  let dest = Filename.concat dir name in
+  let dest = Fpath.(dir / name) in
   let source = Format.sprintf "%a[autorotate]" Fpath.pp source in
   ( "",
     [|
       "vips";
       "dzsave";
       source;
-      dest;
+      Fpath.to_string dest;
       "--tile-size=254";
       "--overlap=1";
       "--suffix=.jpg[Q=80]";
@@ -85,16 +85,18 @@ let make_full ~(config : Config.t) (image : Image.t) =
 let make_tiles ~(config : Config.t) (image : Image.t) =
   Cache.try_ ~cache_path:(Cache.tiles_for ~config) image
     ~make:(fun dest ->
-      let dir = Cache.folder_for ~config ~image in
+      let dir = Cache.folder_for ~config image in
       run_with_log
       @@ vips_dzsave ~source:image.source.path ~dir image.source.name)
     ~read:(fun _ -> Lwt.return ())
 
 let image_cache ~(config : Config.t) ~components image =
-  let cache_folder = Cache.folder_for ~config ~image in
-  if not @@ Sys.file_exists cache_folder then (
-    log.debug (fun log -> log "Make cache folder %s" cache_folder);
-    Utils.Path.mkdir_multi ~path:cache_folder Config.cache_dir_permissions);
+  let cache_folder = Cache.folder_for ~config image in
+  if not @@ Sys.file_exists @@ Fpath.to_string cache_folder then (
+    log.debug (fun log -> log "Make cache folder %a" Fpath.pp cache_folder);
+    Utils.Path.mkdir_multi
+      ~path:(Fpath.to_string cache_folder)
+      Config.cache_dir_permissions);
   Lwt_list.iter_p
     (function
       | Cache.Thumbnail -> make_thumb ~config image

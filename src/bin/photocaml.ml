@@ -25,13 +25,15 @@ module Common = struct
     in
     Arg.(value & opt level_conv `Info & info [ "log-level" ] ~doc)
 
-  let data_dir =
+  let library_dir =
     let doc = "Path to the root of the photo library." in
     Arg.(
-      value & opt fpath_dir (Fpath.v "./data/") & info [ "library-root" ] ~doc)
+      value
+      & opt fpath_dir (Fpath.v "./library/")
+      & info [ "library-root" ] ~doc)
 end
 
-let config = Term.(const Config.make $ Common.log_level $ Common.data_dir)
+let config = Term.(const Config.make $ Common.log_level $ Common.library_dir)
 
 module Serve = struct
   let single =

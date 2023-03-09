@@ -69,10 +69,10 @@ let full_scan pool ~(config : Config.t) ?cache ~folder () =
 let offline_scan (config : Config.t) warmup folder =
   Dream.initialize_log ~level:config.log_level ();
   log.info (fun log ->
-      log "Scanning folder %a, data folder is %a" Fpath.pp folder Fpath.pp
-        config.data_folder);
+      log "Scanning folder %a, library folder is %a" Fpath.pp folder Fpath.pp
+        config.library_folder);
   let folder =
-    let root = config.data_folder in
+    let root = config.library_folder in
     if Fpath.is_rooted ~root folder then folder else root
   in
   let cache = if warmup then Some [ Cache.Thumbnail; Full; Tiles ] else None in
