@@ -10,11 +10,11 @@ type t = {
 }
 
 let default =
-  let data_folder = Fpath.v "./data" in
+  let data_folder = Fpath.v "data" in
   {
     data_folder;
-    library_folder = Fpath.v "./library";
-    cache_folder = Fpath.(data_folder / "cache");
+    library_folder = Fpath.v "library";
+    cache_folder = Fpath.v "cache";
     full_image_max_size = 1600;
     log_level = `Warning;
     database = Fpath.(data_folder / "db.sqlite");
