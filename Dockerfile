@@ -24,10 +24,9 @@ FROM alpine:3.17
 WORKDIR /photocaml
 COPY --link --from=build /tmp/build/photocaml.exe ./
 COPY --link --from=build /tmp/build/www/ ./www/
-
 RUN apk update && \
-    apk add libev-dev openssl-dev sqlite-dev
-
-EXPOSE 8000
-
-ENTRYPOINT ["./photocaml.exe"]
+    apk add libev-dev openssl-dev sqlite-dev \
+            exiftool imagemagick vips-tools
+COPY conf/entry-point.sh ./
+RUN chmod a+x entry-point.sh
+ENTRYPOINT ["./entry-point.sh"]

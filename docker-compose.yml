@@ -11,8 +11,11 @@ services:
   photocaml:
     image: voodoos/photocaml:latest
     build: .
-    entrypoint: ./photocaml.exe
-    command: ["--interface", "photocaml"]
-    # ports:
-    #   - 8000:8000
+    volumes:
+      - ./library:/photocaml/library
+      - ./docdata:/photocaml/data
+      - cache:/photocaml/cache
+
+volumes:
+  cache:
 
