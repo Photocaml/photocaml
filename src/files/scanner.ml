@@ -52,7 +52,7 @@ let full_scan pool ~(config : Config.t) ?cache ~folder () =
     Lwt_list.iter_p
       (fun folder ->
         Lwt_pool.use lwt_pool (fun () ->
-            let* () = Album.make ~config pool folder in
+            let* _ = Album.make ~config pool folder in
             Lwt.return ()))
       folders
   in

@@ -90,14 +90,7 @@ let log_error_lwt err = Lwt.return @@ log_error err
 let provision (module Db : Caqti_lwt.CONNECTION) =
   let open Lwt.Syntax in
   log.info (fun log -> log "Provisionning database");
-  let req =
-    Caqti_request.Infix.(Caqti_type.(string ->. unit))
-      {|
-      INSERT INTO shares (key, album_id)
-      SELECT ?, albums.id FROM albums WHERE albums.path_in_library = "Nantes/"
-    |}
-  in
-  Db.exec req "5F17B4B1-F1B5-492A-A788-6058814DC8B1"
+  Lwt_result.return ()
 
 let init (module Db : Caqti_lwt.CONNECTION) =
   let foreign_keys_on =

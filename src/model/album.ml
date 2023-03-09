@@ -31,14 +31,18 @@ module Query = struct
     custom ~encode ~decode rep
 
   let insert =
-    (tup4 string string fpath fpath ->. unit)
+    (tup4 string string fpath fpath ->! int)
     @@ "INSERT INTO albums (name, description, source_path, path_in_library) \
-        VALUES (?,?,?,?)"
+        VALUES (?,?,?,?) RETURNING id"
 
   let select_by_path =
     Caqti_type.(fpath ->? caqti_type)
     @@ "SELECT * FROM albums WHERE path_in_library IS ?"
 end
+
+let insert (module Db : Caqti_lwt.CONNECTION) ~name ~description ~path
+    ~path_in_library =
+  Db.find Query.insert (name, description, path, path_in_library)
 
 let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
   let open Lwt.Syntax in
@@ -50,18 +54,20 @@ let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
       pool
   in
   match album with
-  | Ok (Some t) -> Lwt.return ()
+  | Ok (Some t) ->
+      log.info (fun log -> log "Album already %a in Db" Fpath.pp path);
+      Lwt_result.return ()
   | Ok None ->
       log.info (fun log ->
           log "Creating album %a\nIn library: %a" Fpath.pp path Fpath.pp
             path_in_library);
       let name = Fpath.basename path in
-      let%lwt res =
-        Caqti_lwt.Pool.use
-          (fun (module Db : Caqti_lwt.CONNECTION) ->
-            Db.exec Query.insert (name, description, path, path_in_library))
-          pool
-      in
-      res |> Result.iter_err (fun err -> raise @@ Caqti_error.Exn err);
-      Lwt.return ()
+      Caqti_lwt.Pool.use
+        (fun db ->
+          match%lwt insert db ~name ~description ~path ~path_in_library with
+          | Ok album_id ->
+              let key = Utils.Uuid.new_random_uuid_v4 () in
+              Share.insert db ~key ~album_id
+          | Error err -> raise @@ Caqti_error.Exn err)
+        pool
   | Error err -> raise @@ Caqti_error.Exn err

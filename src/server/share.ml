@@ -12,7 +12,7 @@ let handler (request : Dream.request) =
   let session = Session.of_request request in
   let%lwt () = Session.update_share session ~share_key in
 
-  match%lwt Dream.sql request @@ Model.Share.images ~key:share_key with
+  match%lwt Dream.sql request @@ Model.Image.images_of_share ~key:share_key with
   | Ok images ->
       log.info (fun log ->
           log "Found images: %S"

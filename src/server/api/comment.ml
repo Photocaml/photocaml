@@ -19,7 +19,7 @@ let authorized request ~item_key =
   in
   log.debug (fun log ->
       log "Looking for item %S in share %S" item_key share.key);
-  Dream.sql request (Share.is_image_of_share ~image_key:item_key share)
+  Dream.sql request (Image.is_image_of_share ~image_key:item_key share)
 
 let pp_fields fmt (fields : (string * string) list) =
   let open Format in

@@ -67,7 +67,33 @@ module Query = struct
     (string ->! caqti_type) @@ "SELECT * FROM items WHERE key IS ?"
 
   let select_all = (unit ->* caqti_type) @@ "SELECT * FROM items"
+
+  let images_of_share =
+    (string ->* caqti_type)
+    @@ "SELECT items.* FROM shares\n\
+       \    INNER JOIN images_of_album ON images_of_album.album_id = \
+        shares.album_id\n\
+       \    INNER JOIN items ON items.key = images_of_album.image_key\n\
+       \    WHERE shares.key IS ?"
+
+  let is_image_of_share =
+    (tup2 string string ->! bool)
+    @@ {|
+        SELECT EXISTS(
+          SELECT 1
+            FROM images_of_album
+          INNER JOIN albums ON albums.id = images_of_album.album_id
+          INNER JOIN shares ON shares.album_id = albums.id
+            WHERE images_of_album.image_key IS ?
+              AND shares.key IS ?)|}
 end
+
+let images_of_share (module Db : Caqti_lwt.CONNECTION) ~key =
+  Db.collect_list Query.images_of_share key
+
+let is_image_of_share ~image_key (share : Share.t)
+    (module Db : Caqti_lwt.CONNECTION) =
+  Db.find Query.is_image_of_share (image_key, share.key)
 
 let size t =
   match t.metadata.angle with
