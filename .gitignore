@@ -3,6 +3,7 @@ _opam
 js_of_ocaml
 node_modules
 data
+library
 cache
 photocaml.exe
 
