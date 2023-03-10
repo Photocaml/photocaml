@@ -67,6 +67,8 @@ let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
           match%lwt insert db ~name ~description ~path ~path_in_library with
           | Ok album_id ->
               let key = Utils.Uuid.new_random_uuid_v4 () in
+              log.info (fun log ->
+                  log "New share: %S -> %a" key Fpath.pp path_in_library);
               Share.insert db ~key ~album_id
           | Error err -> raise @@ Caqti_error.Exn err)
         pool

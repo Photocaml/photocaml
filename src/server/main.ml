@@ -20,14 +20,7 @@ let initialize_db_middleware =
     let%lwt () =
       if not !initialized then (
         initialized := true;
-        let%lwt () = Dream.sql request Db.init in
-        let%lwt shares = Dream.sql request Model.Share.get_all in
-        Result.map_or ~default:Lwt.return_unit
-          (fun shares ->
-            List.iter shares ~f:(fun (s : Model.Share.t) ->
-                log.info (fun log -> log "%s" s.key));
-            Lwt.return ())
-          shares)
+        Dream.sql request Db.init)
       else Lwt.return ()
     in
     inner_handler request
