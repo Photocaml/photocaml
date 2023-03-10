@@ -10,9 +10,12 @@ services:
 
   photocaml:
     image: voodoos/photocaml:latest
-    build: .
+    build:
+      context: .
+      args:
+        LOG_LEVEL: error
     volumes:
-      - ./library:/photocaml/library
+      - ./doclib:/photocaml/library
       - ./docdata:/photocaml/data
       - cache:/photocaml/cache
 
