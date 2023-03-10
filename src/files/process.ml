@@ -56,7 +56,9 @@ let vips_dzsave ~source ~dir name =
       Fpath.to_string dest;
       "--tile-size=254";
       "--overlap=1";
-      "--suffix=.jpg[Q=80]";
+      "--centre=true";
+      "--strip=true";
+      "--suffix=.jpg[Q=85]";
     |] )
 
 let get_metadata image = Lwt_process.pread @@ identity_command image

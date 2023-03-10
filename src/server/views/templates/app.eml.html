@@ -63,7 +63,7 @@ let root = Fpath.v "cache" in
       data-pswp-max-height="<%i snd @@ Image.size image %>"
       data-pswp-max-zoom-width="<%i
       int_of_float
-        (float_of_int (max image.metadata.width image.metadata.height) *. 4.) %>"
+        (float_of_int (fst @@ Image.size image) *. 4.) %>"
       data-cropped="true">
       <img
         class="thumb thumb-<%s

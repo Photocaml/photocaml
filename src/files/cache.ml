@@ -30,10 +30,10 @@ let full_size ~(config : Config.t) image =
   if max_size > max_dim then (source_width, source_height)
   else if source_width > source_height then
     let factor = float_of_int max_size /. float_of_int source_width in
-    (max_size, int_of_float (factor *. float_of_int source_height))
+    (max_size, int_of_float (factor *. float_of_int source_height) + 1)
   else
     let factor = float_of_int max_size /. float_of_int source_height in
-    (int_of_float (factor *. float_of_int source_width), max_size)
+    (int_of_float (factor *. float_of_int source_width) + 1, max_size)
 
 let try_ (type a) ~cache_path ~(make : Fpath.t -> a Lwt.t)
     ~(read : Fpath.t -> a Lwt.t) image =
