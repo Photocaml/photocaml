@@ -1,6 +1,8 @@
 open Lwt.Syntax
 open Lwt.Infix
 
+let log = Dream.sub_log "photocaml.server_main"
+
 let try_libev () =
   try Lwt_engine.set (new Lwt_engine.libev () :> Lwt_engine.t)
   with Lwt_sys.Not_available _ ->
@@ -8,17 +10,24 @@ let try_libev () =
         log
           "Current LWT version lacks support for the 'libev' backend. Running \
            this server with the 'select' backend is not recommended due to the \
-           large number of file descriptors used. You should check that lwt is \
+           ge number of file descriptors used. You should check that lwt is \
            built with libev support. See \
            https://github.com/ocsigen/lwt/issues/740")
 
 let initialize_db_middleware =
   let initialized = ref false in
   fun (inner_handler : Dream.handler) request ->
-    let* () =
+    let%lwt () =
       if not !initialized then (
         initialized := true;
-        Dream.sql request Db.init)
+        let%lwt () = Dream.sql request Db.init in
+        let%lwt shares = Dream.sql request Model.Share.get_all in
+        Result.map_or ~default:Lwt.return_unit
+          (fun shares ->
+            List.iter shares ~f:(fun (s : Model.Share.t) ->
+                log.info (fun log -> log "%s" s.key));
+            Lwt.return ())
+          shares)
       else Lwt.return ()
     in
     inner_handler request

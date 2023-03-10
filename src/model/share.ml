@@ -44,6 +44,8 @@ module Query = struct
 
   let find_share =
     (string ->? caqti_type) @@ "SELECT * FROM shares WHERE key IS ?"
+
+  let select_all = (unit ->* caqti_type) @@ "SELECT * FROM shares"
 end
 
 let insert (module Db : Caqti_lwt.CONNECTION) ~key ~album_id =
@@ -52,9 +54,5 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~key ~album_id =
 let of_key (module Db : Caqti_lwt.CONNECTION) ~share_key =
   Db.find_opt Query.find_share share_key
 
-(* let authorized ~share_key ~item_key db =
-   let open Lwt_result.Syntax in
-   let* share = of_key ~share_key db in
-   match share with
-   | Some share -> is_image_of_share ~image_key:item_key share db
-   | None -> Lwt_result.return false *)
+let get_all (module Db : Caqti_lwt.CONNECTION) =
+  Db.collect_list Query.select_all ()
