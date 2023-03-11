@@ -10,7 +10,10 @@ release-build:
 build-watch:
 	dune build @photocaml --watch
 
-start:
+killall:
+	killall photocaml.exe
+
+start: killall
 	./photocaml.exe --log-level=debug  &
 
 serve: start
