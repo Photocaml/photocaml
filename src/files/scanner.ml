@@ -52,8 +52,15 @@ let full_scan pool ~(config : Config.t) ?cache ~folder () =
     Lwt_list.iter_p
       (fun folder ->
         Lwt_pool.use lwt_pool (fun () ->
-            let* _ = Album.make ~config pool folder in
-            Lwt.return ()))
+            let%lwt album = Album.make ~config pool folder in
+            match album with
+            | Ok None | Error _ -> Lwt.return ()
+            | Ok (Some album) ->
+                let key = Utils.Uuid.new_random_uuid_v4 () in
+                log.info (fun log ->
+                    log "New share: %S -> %a" key Fpath.pp album.path_in_library);
+                Caqti_lwt.Pool.use (fun db -> Share.insert db ~key ~album) pool
+                |> Lwt_result.iter (fun () -> Lwt.return ())))
       folders
   in
   (* And then the images *)
@@ -73,6 +80,7 @@ let offline_scan (config : Config.t) warmup folder =
         config.library_folder);
   let folder =
     let root = config.library_folder in
+    (* todo: error out when not in the library folder *)
     if Fpath.is_rooted ~root folder then folder else root
   in
   let cache = if warmup then Some [ Cache.Thumbnail; Full; Tiles ] else None in

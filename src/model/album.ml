@@ -42,7 +42,9 @@ end
 
 let insert (module Db : Caqti_lwt.CONNECTION) ~name ~description ~path
     ~path_in_library =
-  Db.find Query.insert (name, description, path, path_in_library)
+  let open Lwt_result.Syntax in
+  let+ id = Db.find Query.insert (name, description, path, path_in_library) in
+  { id; name; description; source_path = path; path_in_library }
 
 let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
   let open Lwt.Syntax in
@@ -56,7 +58,7 @@ let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
   match album with
   | Ok (Some t) ->
       log.info (fun log -> log "Album already %a in Db" Fpath.pp path);
-      Lwt_result.return ()
+      Lwt_result.return None
   | Ok None ->
       log.info (fun log ->
           log "Creating album %a\nIn library: %a" Fpath.pp path Fpath.pp
@@ -64,12 +66,7 @@ let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
       let name = Fpath.basename path in
       Caqti_lwt.Pool.use
         (fun db ->
-          match%lwt insert db ~name ~description ~path ~path_in_library with
-          | Ok album_id ->
-              let key = Utils.Uuid.new_random_uuid_v4 () in
-              log.info (fun log ->
-                  log "New share: %S -> %a" key Fpath.pp path_in_library);
-              Share.insert db ~key ~album_id
-          | Error err -> raise @@ Caqti_error.Exn err)
+          insert db ~name ~description ~path ~path_in_library
+          |> Lwt_result.map Option.some)
         pool
   | Error err -> raise @@ Caqti_error.Exn err
