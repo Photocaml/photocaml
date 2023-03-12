@@ -12,8 +12,8 @@ services:
     image: voodoos/photocaml:latest
     build:
       context: .
-      args:
-        LOG_LEVEL: error
+    environment:
+      LOG_LEVEL: debug
     volumes:
       - ./doclib:/photocaml/library
       - ./docdata:/photocaml/data
