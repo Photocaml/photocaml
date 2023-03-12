@@ -23,7 +23,8 @@ module Common = struct
           ("info", `Info);
         ]
     in
-    Arg.(value & opt level_conv `Info & info [ "log-level" ] ~doc)
+    let env = Cmd.Env.info "LOG_LEVEL" in
+    Arg.(value & opt level_conv `Warning & info ~env [ "log-level" ] ~doc)
 
   let library_dir =
     let doc = "Path to the root of the photo library." in
@@ -75,7 +76,8 @@ let folder =
 
 let warmup =
   let doc = "Fully warmup the cache by generating full size images and tiles" in
-  Arg.(value & flag & info [ "warmup" ] ~doc)
+  let env = Cmd.Env.info "WARMUP" in
+  Arg.(value & flag & info ~env [ "warmup" ] ~doc)
 
 let scan_t = Term.(const Files.Scanner.offline_scan $ config $ warmup $ folder)
 
