@@ -23,7 +23,7 @@ RUN opam install . --deps-only --yes
 COPY src/ ./src
 COPY www/ ./www
 COPY dune-project ./
-RUN opam exec -- dune build -p photocaml
+RUN opam exec -- dune build @photocaml --profile=release
 
 # Stage 3
 # Custom vips build
