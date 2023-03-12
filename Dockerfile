@@ -60,6 +60,5 @@ COPY --link --from=build /tmp/build/www/ ./www/
 
 # Entry-point
 COPY conf/entry-point.sh ./
-ARG LOG_LEVEL=error
 RUN chmod a+x entry-point.sh
 ENTRYPOINT ["./entry-point.sh"]
