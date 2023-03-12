@@ -1,18 +1,10 @@
 # syntax=docker/dockerfile:1.4
 
 # Stage 1
-# Node deps
-###########
-FROM node:lts-alpine3.17 as node
-COPY package.json yarn.lock ./
-RUN yarn
-
-# Stage 2
 # Photocaml build
 #################
 FROM ocaml/opam:alpine-3.17-ocaml-4.14 as build
 WORKDIR /tmp/build
-COPY --link --from=node node_modules/ ./node_modules
 RUN sudo apk update && \
     sudo apk add libev-dev openssl-dev sqlite-dev
 RUN sudo ln -f /usr/bin/opam-2.1 /usr/bin/opam
@@ -20,12 +12,17 @@ RUN opam init --reinit -ni
 COPY photocaml.opam ./
 RUN sudo chown -R opam:opam /tmp
 RUN opam install . --deps-only --yes
-COPY src/ ./src
-COPY www/ ./www
+# Node dependencies:
+COPY package.json yarn.lock ./
+RUN sudo apk add yarn
+RUN yarn
+# Project build:
 COPY dune-project ./
+COPY --chown=opam:opam src/ ./src
+COPY --chown=opam:opam www/ ./www
 RUN opam exec -- dune build @photocaml --profile=release
 
-# Stage 3
+# Stage 2
 # Custom vips build
 ###################
 FROM alpine:3.17 as vips
@@ -44,7 +41,7 @@ RUN meson compile
 RUN meson install
 RUN rm -rf /vips-dist/include /vips-dist/share
 
-# Stage 4
+# Stage 3
 # Final image
 #############
 FROM alpine:3.17
