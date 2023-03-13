@@ -23,24 +23,22 @@ let run_with_log cmd =
 let identity_command source =
   ("", [| "exiftool"; "-csv"; Fpath.to_string source |])
 
-let magick_resize_command ~size ~source ~dest =
-  let size = Format.sprintf "%ix%i>" size size in
-  let cmd =
-    ( "",
-      [|
-        "convert";
-        Fpath.to_string source;
-        "-resize";
-        size;
-        "-quality";
-        "65";
-        Fpath.to_string dest;
-      |] )
+let vips_resize ~size ~source ~dest =
+  let dest =
+    let open Fpath in
+    Format.sprintf "%a[Q=65,optimize_coding,strip]" Fpath.pp (cwd () // dest)
   in
-  log.debug (fun log -> log "%a" pp_command cmd);
-  cmd
-(* Format.sprintf "magick %s -resize %ix%i\\> %s"
-   source size size dest *)
+  ( "",
+    [|
+      "vipsthumbnail";
+      Fpath.to_string source;
+      "-o";
+      dest;
+      "--size";
+      string_of_int size;
+      "--export-profile";
+      "srgb";
+    |] )
 
 let vips_dzsave ~source ~dir name =
   (* Format.sprintf "vips dzsave %s %s --tile-size=254 --overlap=1 --suffix=\".jpg[Q=90]\""
@@ -72,16 +70,14 @@ let make_thumb ~(config : Config.t) (image : Image.t) =
     ~cache_path:(Cache.thumbnail_for ~config)
     image
     ~make:(fun dest ->
-      run_with_log
-      @@ magick_resize_command ~size:250 ~source:image.source.path ~dest)
+      run_with_log @@ vips_resize ~size:250 ~source:image.source.path ~dest)
     ~read:(fun _ -> Lwt.return ())
 
 let make_full ~(config : Config.t) (image : Image.t) =
   Cache.try_ ~cache_path:(Cache.full_for ~config) image
     ~make:(fun dest ->
       let size = config.full_image_max_size in
-      run_with_log
-      @@ magick_resize_command ~size ~source:image.source.path ~dest)
+      run_with_log @@ vips_resize ~size ~source:image.source.path ~dest)
     ~read:(fun _ -> Lwt.return ())
 
 let make_tiles ~(config : Config.t) (image : Image.t) =

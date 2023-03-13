@@ -1,10 +1,10 @@
 module S = Session
 open Model
 
-let log = Dream.sub_log "photocaml.comment"
+let log = Dream.sub_log "photocaml.api.comment"
 
 let authorized request ~item_key =
-  (* We look for the share key to the session *)
+  (* We look for the share key in the session *)
   let open Lwt_result.Syntax in
   let session = S.of_request request in
   let* share_key =
@@ -15,6 +15,7 @@ let authorized request ~item_key =
   log.debug (fun log -> log "Share key is %S" share_key);
   let* share = Dream.sql request (Share.of_key ~share_key) in
   let* share =
+    log.debug (fun log -> log "Found None");
     Lwt_result.lift @@ Option.to_result `Share_key_does_not_exists share
   in
   log.debug (fun log ->

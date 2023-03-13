@@ -1,4 +1,5 @@
 (* open Model *)
+let log = Dream.sub_log "photocaml.views.comment"
 
 let placeholders =
   [|
@@ -155,7 +156,9 @@ let html_to_string html = Format.asprintf "%a" (Tyxml.Html.pp ()) html
 
 let show request =
   let item_key = Dream.param request "item_key" in
+  log.debug (fun log -> log "Item key is %S" item_key);
   match%lwt Api.Comment.authorized request ~item_key with
   | Ok true -> Dream.html @@ html_to_string @@ html request item_key
   | Ok false -> Dream.empty `Unauthorized
-  | Error _ -> Dream.not_found request
+  | Error (#Caqti_error.call_or_retrieve as err) -> raise @@ Caqti_error.Exn err
+  | Error _ -> Dream.empty `Internal_Server_Error

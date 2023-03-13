@@ -18,6 +18,9 @@ module Fpath = struct
   include Fpath
 
   (* If root in not specified a relative path is made *)
+  (* todo it is wrong, root should be the first segment if not specified *)
   let of_segs ?(root = Fpath.v ".") segs =
     List.fold_left ~init:root ~f:Fpath.add_seg segs |> Fpath.normalize
+
+  let cwd () = Sys.getcwd () |> Fpath.v
 end
