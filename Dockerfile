@@ -28,7 +28,7 @@ RUN opam exec -- dune build @photocaml --profile=release
 FROM alpine:3.17 as vips
 RUN apk add xz gcc g++ cmake pkgconfig meson ninja \
             expat-dev gobject-introspection-dev libgsf-dev libexif-dev\
-            libjpeg-turbo-dev tiff-dev libspng-dev openjpeg-dev
+            libjpeg-turbo-dev tiff-dev libspng-dev openjpeg-dev lcms2-dev
 WORKDIR /vips
 RUN wget https://github.com/libvips/libvips/releases/download/v8.14.1/vips-8.14.1.tar.xz
 COPY conf/vips-8.14.1.tar.xz.sha256sum ./
@@ -50,7 +50,6 @@ FROM alpine:3.17
 COPY --link --from=vips /vips-dist /vips-dist
 WORKDIR /vips-dist
 RUN mv bin/* /usr/bin
-#RUN mv include/* /usr/include
 RUN mv lib/* /usr/lib
 
 # Install photocaml
