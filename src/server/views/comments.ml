@@ -124,8 +124,17 @@ let html request item_key =
   let open Tyxml.Html in
   html
     (head
-       (title (txt "Greeting"))
-       [ link ~rel:[ `Stylesheet ] ~href:"/static/comments.css" () ])
+       (title (txt "Commentaires"))
+       [
+         meta
+           ~a:
+             [
+               a_name "viewport";
+               a_content "width=device-width, initial-scale=1";
+             ]
+           ();
+         link ~rel:[ `Stylesheet ] ~href:"/static/comments.css" ();
+       ])
     (body
        ~a:[ a_user_data "item-key" item_key ]
        [
