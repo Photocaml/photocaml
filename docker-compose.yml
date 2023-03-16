@@ -13,12 +13,11 @@ services:
     build:
       context: .
     environment:
-      LOG_LEVEL: debug
+      LOG_LEVEL: info
     volumes:
-      - ./doclib:/photocaml/library
+      - ./library:/photocaml/library
       - ./docdata:/photocaml/data
       - cache:/photocaml/cache
 
 volumes:
   cache:
-
