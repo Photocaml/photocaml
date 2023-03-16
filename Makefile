@@ -11,7 +11,7 @@ build-watch:
 	dune build @photocaml --watch
 
 killall:
-	killall photocaml.exe
+	killall photocaml.exe || true
 
 start: killall
 	./photocaml.exe --log-level=debug  &
