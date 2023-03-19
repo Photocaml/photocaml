@@ -9,6 +9,7 @@
 [ ] Display pictures' metadata
 [ ] Picture name /  description
 [ ] Videos
+[ ] Database migration
 
 # Refactoring
 [ ] Re-work authentification / authorizations
