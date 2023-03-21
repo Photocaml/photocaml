@@ -17,6 +17,7 @@
 [ ] Use Tyxml for the main index instead of templates
 [ ] Make tedious thing like SQL and HTML more modular
 [ ] Enforce clear separation: implem > utils > std
+[ ] Add mli files when it makes sense
 
 # Others
 [ ] Find a good story for deployment
