@@ -64,6 +64,6 @@ let main (config : Config.t) interface port single () =
                get "/comments/form/:item_key" @@ Views.Comments.show;
                get "/comments/form" @@ not_found;
                get "/comments/form/**" @@ not_found;
-               (* get "/**" (fun req -> Views.Album.get_images_handler req); *)
+               get "/" (fun req -> Views.Home.html req);
              ];
          ])

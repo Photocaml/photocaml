@@ -1,7 +1,7 @@
 open Model
 open Files
 
-let body ~(context : Config.Context.t) _request images =
+let body ~(context : Config.Context.t) ?(title = "") _request images =
 let config = context.config in
 let share_key = Option.value ~default:"" context.share_key in
 let root = Fpath.v "cache" in
@@ -16,10 +16,14 @@ let root = Fpath.v "cache" in
 <body data-share-key="<%s share_key %>">
   <nav class="navbar has-shadow" role="navigation" aria-label="main navigation">
     <div class="navbar-brand">
-      <a class="navbar-item" href="#">
+      <a class="navbar-item" href="/">
         <img src="/static/images/aperture.svg"
              class="brand-logo" width="28" height="28">
       </a>
+      <span class="navbar-right-now"></span>
+
+      <a class="navbar-item navbar-title"><h1 class="title"><%s title %></h1></a>
+      <span class="navbar-right-now"></span>
       <div class="navbar-item">
         <button id="share_btn" class="button is-primary">
           <strong>Partager</strong>

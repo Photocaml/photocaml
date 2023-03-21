@@ -1,6 +1,6 @@
 (library
  (name views)
- (modules album comments)
+ (modules layout_main album comments home)
  (flags -open Std)
  (preprocess
   (pps lwt_ppx))
@@ -35,17 +35,34 @@
 
 (rule
  (alias all-js)
- (deps comments_view.js comments_view.css)
- (targets comments.js comments.css)
+ (deps comments_view.css)
+ (targets comments.css)
  (action
   (run
    yarn
    exec
    --
    esbuild
-   comments_view.js
+   comments_view.css
    "--external:/static/*"
    --bundle
-   ;   --minify
+   --minify
    --tree-shaking=true
-   --outfile=comments.js)))
+   --outfile=comments.css)))
+
+(rule
+ (alias all-js)
+ (deps home.css)
+ (targets _home.css)
+ (action
+  (run
+   yarn
+   exec
+   --
+   esbuild
+   home.css
+   "--external:/static/*"
+   --bundle
+   --minify
+   --tree-shaking=true
+   --outfile=_home.css)))

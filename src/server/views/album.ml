@@ -3,7 +3,7 @@ open Model
 
 let log = Dream.sub_log "photocaml.album_view"
 
-let show_images ~context request images =
+let show_images ~title ~context request images =
   let images =
     List.sort
       ~cmp:(fun i1 i2 -> Fpath.compare i1.Image.source.path i2.source.path)
