@@ -5,22 +5,24 @@ let log = Dream.sub_log "photocaml.api.comment"
 
 let authorized request ~item_key =
   (* We look for the share key in the session *)
-  let open Lwt_result.Syntax in
   let session = S.of_request request in
-  let* share_key =
-    S.get_share session
-    |> Option.to_result `No_key_in_session
-    |> Lwt_result.lift
-  in
-  log.debug (fun log -> log "Share key is %S" share_key);
-  let* share = Dream.sql request (Share.of_key ~share_key) in
-  let* share =
-    log.debug (fun log -> log "Found None");
-    Lwt_result.lift @@ Option.to_result `Share_key_does_not_exists share
-  in
-  log.debug (fun log ->
-      log "Looking for item %S in share %S" item_key share.key);
-  Dream.sql request (Image.is_image_of_share ~image_key:item_key share)
+  let allowed_shares = S.get_shares session |> String.Set.to_list in
+  Lwt_list.exists_s
+    (fun share_key ->
+      log.debug (fun log -> log "Share key is %S" share_key);
+      match%lwt Dream.sql request (Share.of_key ~share_key) with
+      | Ok (Some share) -> (
+          log.debug (fun log ->
+              log "Looking for item %S in share %S (Album = %S) " item_key
+                share.key share.album.name);
+          match%lwt
+            Dream.sql request
+              (Image.is_image_of_share ~image_key:item_key share)
+          with
+          | Ok true -> Lwt.return true
+          | _ -> Lwt.return false)
+      | _ -> Lwt.return false)
+    allowed_shares
 
 let pp_fields fmt (fields : (string * string) list) =
   let open Format in
@@ -43,7 +45,7 @@ let post ~config request =
         log.debug (fun log ->
             log "Post:\nitem_key = %S\nbody = %S\nusername = %S" item_key body
               username);
-        let* authorized = authorized request ~item_key in
+        let%lwt authorized = authorized request ~item_key in
         if authorized then
           let%lwt () = S.update_username ~username @@ S.of_request request in
           let* () =
@@ -84,18 +86,16 @@ let messages_of_comments ~session_id =
 
 let list request =
   let item_key = Dream.param request "item_key" in
-  match%lwt authorized request ~item_key with
-  | Ok true -> (
-      log.debug (fun log -> log "Looking for item %S's comments" item_key);
-      match%lwt Dream.sql request (Comment.for_item ~item_key) with
-      | Ok messages ->
-          List.iter
-            ~f:(fun c ->
-              log.debug (fun log -> log "Found comment %S" c.Comment.text))
-            messages;
-          let session_id = Dream.session_id request in
-          let messages = messages_of_comments ~session_id messages in
-          Dream.json @@ Messages.Comment.encode_multi messages
-      | Error c -> raise @@ Caqti_error.Exn c)
-  | Ok false -> Dream.empty `Unauthorized
-  | Error _ -> Dream.not_found request
+  if%lwt authorized request ~item_key then (
+    log.debug (fun log -> log "Looking for item %S's comments" item_key);
+    match%lwt Dream.sql request (Comment.for_item ~item_key) with
+    | Ok messages ->
+        List.iter
+          ~f:(fun c ->
+            log.debug (fun log -> log "Found comment %S" c.Comment.text))
+          messages;
+        let session_id = Dream.session_id request in
+        let messages = messages_of_comments ~session_id messages in
+        Dream.json @@ Messages.Comment.encode_multi messages
+    | Error c -> raise @@ Caqti_error.Exn c)
+  else Dream.empty `Unauthorized

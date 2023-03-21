@@ -120,6 +120,7 @@ let alert_template =
     ~a:[ a_class [ "message"; "is-danger" ] ]
     [ div ~a:[ a_class [ "alert-body"; "message-body" ] ] [] ]
 
+(* The comments are rendered in an iframe *)
 let html request item_key =
   let open Tyxml.Html in
   html
@@ -166,8 +167,6 @@ let html_to_string html = Format.asprintf "%a" (Tyxml.Html.pp ()) html
 let show request =
   let item_key = Dream.param request "item_key" in
   log.debug (fun log -> log "Item key is %S" item_key);
-  match%lwt Api.Comment.authorized request ~item_key with
-  | Ok true -> Dream.html @@ html_to_string @@ html request item_key
-  | Ok false -> Dream.empty `Unauthorized
-  | Error (#Caqti_error.call_or_retrieve as err) -> raise @@ Caqti_error.Exn err
-  | Error _ -> Dream.empty `Internal_Server_Error
+  if%lwt Api.Comment.authorized request ~item_key then
+    Dream.html @@ html_to_string @@ html request item_key
+  else Dream.empty `Unauthorized

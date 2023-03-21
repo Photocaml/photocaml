@@ -4,9 +4,6 @@ include ContainersLabels
 
 module String = struct
   include String
-  module Map' : Map.S with type key = string = Map.Make (String)
-
-  module Map = struct
-    include Map'
-  end
+  module Map : Map.S with type key = string = Map.Make (String)
+  module Set : Set.S with type elt = string = Set.Make (String)
 end

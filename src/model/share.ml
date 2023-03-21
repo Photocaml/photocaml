@@ -3,7 +3,7 @@ type t = {
   enabled : bool;
   anon_comments_enabled : bool;
   anon_comments_locked : bool;
-  album_id : int; (* todo, all album info here ? lazy ?*)
+  album : Album.t;
 }
 
 module Query = struct
@@ -23,16 +23,22 @@ module Query = struct
         FOREIGN KEY(album_id) REFERENCES albums(id))*)
   let caqti_type =
     let encode
-        { key; enabled; anon_comments_enabled; anon_comments_locked; album_id }
-        =
-      Ok (key, enabled, anon_comments_enabled, (anon_comments_locked, album_id))
+        { key; enabled; anon_comments_enabled; anon_comments_locked; album } =
+      Ok
+        ( (key, enabled, anon_comments_enabled, (anon_comments_locked, album.id)),
+          album )
     in
     let decode
-        (key, enabled, anon_comments_enabled, (anon_comments_locked, album_id))
-        =
-      Ok { key; enabled; anon_comments_enabled; anon_comments_locked; album_id }
+        ( ( key,
+            enabled,
+            anon_comments_enabled,
+            (anon_comments_locked, _album_id) ),
+          album ) =
+      Ok { key; enabled; anon_comments_enabled; anon_comments_locked; album }
     in
-    let rep = tup4 string bool bool (tup2 bool int) in
+    let rep =
+      tup2 (tup4 string bool bool (tup2 bool int)) Album.Query.caqti_type
+    in
     custom ~encode ~decode rep
 
   let insert =
@@ -43,12 +49,11 @@ module Query = struct
     |}
 
   let find_share =
-    (string ->? caqti_type) @@ {|SELECT * FROM shares WHERE shares.key IS ?|}
-
-  (* let select_all =
-     (unit ->* caqti_type)
-     @@ "SELECT * FROM shares\n\
-        \  INNER JOIN albums ON albums.id = shares.album_id" *)
+    (string ->? caqti_type)
+    @@ {|
+    SELECT shares.*, albums.* FROM shares
+    INNER JOIN albums ON albums.id = shares.album_id
+    WHERE shares.key IS ?|}
 end
 
 let insert (module Db : Caqti_lwt.CONNECTION) ~key ~album =
@@ -56,6 +61,3 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~key ~album =
 
 let of_key (module Db : Caqti_lwt.CONNECTION) ~share_key =
   Db.find_opt Query.find_share share_key
-
-(* let get_all (module Db : Caqti_lwt.CONNECTION) =
-   Db.collect_list Query.select_all () *)

@@ -5,9 +5,19 @@ module Field = struct
   let username = "share_username"
 end
 
+type shares = String.Set.t
+
 let of_request request : t = request
-let update_share t ~share_key = Dream.set_session_field t Field.share share_key
-let get_share t = Dream.session_field t Field.share
+
+let get_shares t : shares =
+  match Dream.session_field t Field.share with
+  | None -> String.Set.empty
+  | Some bytes -> Marshal.from_string bytes 0
+
+let add_share t ~share_key =
+  let shares = get_shares t in
+  let shares = String.Set.add share_key shares in
+  Dream.set_session_field t Field.share (Marshal.to_string shares [])
 
 (* Only useful for anonymous users *)
 let update_username t ~username =
