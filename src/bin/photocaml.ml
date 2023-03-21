@@ -55,8 +55,7 @@ module Serve = struct
     Arg.(value & opt (some int) None & info [ "port" ] ~doc)
 
   let term =
-    Term.(
-      const Server.Main.main $ config $ interface $ port $ single $ const ())
+    Term.(const Server.main $ config $ interface $ port $ single $ const ())
 end
 
 let cmd_serve =
