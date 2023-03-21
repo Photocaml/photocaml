@@ -36,14 +36,9 @@ let vips_resize ~size ~source ~dest =
       dest;
       "--size";
       string_of_int size;
-      "--export-profile";
-      "srgb";
     |] )
 
 let vips_dzsave ~source ~dir name =
-  (* Format.sprintf "vips dzsave %s %s --tile-size=254 --overlap=1 --suffix=\".jpg[Q=90]\""
-     source *)
-  (* (Filename.concat dir name); *)
   let dest = Fpath.(dir / name) in
   let source = Format.sprintf "%a[autorotate]" Fpath.pp source in
   ( "",
