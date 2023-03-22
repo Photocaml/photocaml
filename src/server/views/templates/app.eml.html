@@ -1,7 +1,7 @@
 open Model
 open Files
 
-let body ~(context : Config.Context.t) ?(title = "") _request images =
+let body ~(context : Config.Context.t) ?(title = "") ~images_json _request images =
 let config = context.config in
 let share_key = Option.value ~default:"" context.share_key in
 let root = Fpath.v "cache" in
@@ -83,6 +83,7 @@ let root = Fpath.v "cache" in
     </div>
   </section>
   <div id="photoswipe"></div>
+  <script>let images = <%s! images_json %></script>
   <script src="/static/pts.js" type="module"></script>
   <script src="/static/album_view_js.bc.js" type="module"></script>
 </body>

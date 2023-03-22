@@ -1,6 +1,6 @@
 (library
  (name templates)
- (libraries dream model files))
+ (libraries dream model files messages))
 
 (rule
  (targets app.ml)

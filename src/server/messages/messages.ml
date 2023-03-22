@@ -25,3 +25,27 @@ module Comment = struct
   include Comment
   include Make_json_conv (Comment)
 end
+
+module Image = struct
+  module T = struct
+    type t = {
+      key : string;
+      src : string;
+      width : int;
+      height : int;
+      msrc : string;
+      tileType : string;
+      tileUrl : string;
+      tileSize : int;
+      tileOverlap : int;
+      maxWidth : int;
+      maxHeight : int;
+      maxZoomWidth : int;
+      cropped : string;
+    }
+    [@@deriving yojson]
+  end
+
+  include T
+  include Make_json_conv (T)
+end
