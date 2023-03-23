@@ -41,10 +41,19 @@ let navbar ?(additional_menu_items = []) title =
       div ~a:[ a_class [ "navbar-menu" ] ] menu_items;
     ]
 
-let make ~css ~title ?additional_menu_items content =
+let make ~css ?(js = []) ~title ?additional_menu_items ?(body_data = []) content
+    =
   let css_href = Format.sprintf "/static/%s" css in
   let navbar = navbar ?additional_menu_items title in
   let open Tyxml.Html in
+  let js =
+    List.map js ~f:(fun s ->
+        let src = Format.sprintf "/static/%s" s in
+        script ~a:[ a_src src; a_mime_type "module" ] (txt ""))
+  in
+  let body_data =
+    List.map body_data ~f:(fun (name, value) -> a_user_data name value)
+  in
   html
     (head
        (title (txt "Photocaml"))
@@ -58,4 +67,4 @@ let make ~css ~title ?additional_menu_items content =
            ();
          link ~rel:[ `Stylesheet ] ~href:css_href ();
        ])
-    (body (navbar :: content))
+    (body ~a:body_data (navbar :: List.concat [ content; js ]))

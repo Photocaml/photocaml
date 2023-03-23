@@ -1,0 +1,18 @@
+val make :
+  css:string ->
+  ?js:string list ->
+  title:string ->
+  ?additional_menu_items:
+    [< Html_types.div_content_fun > `Div ] Tyxml_html.elt list ->
+  ?body_data:(string * string) list ->
+  [< Html_types.flow5 > `Nav `Script ] Tyxml_html.elt list ->
+  [> Html_types.html ] Tyxml_html.elt
+(** Makes a new layout with given content. A few customization slots are
+    provided:
+
+    - [css] to provide custom css files that will be added to the head
+    - [js] to provide custom script files that will be added to the end of the
+      body
+    - [title] to specify the title in the navbar
+    - [additional_menu_items] to fill the navbar menu (hamburger on mobile)
+    - [body_data] to provide data-attributes for the body tag  *)

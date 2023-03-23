@@ -1,2 +1,10 @@
 @import 'bulma/css/bulma.min.css';
 @import './layout_navbar.css';
+
+
+/* .brand-logo {
+    filter:
+        invert(90%) sepia(12%) saturate(5359.2%)
+        hue-rotate(331deg) brightness(102.6%)
+        contrast(96.1%);
+} */

@@ -13,3 +13,11 @@
 .navbar-title {
     overflow-x: hidden;
 }
+
+.navbar-item .field {
+    margin-bottom: inherit;
+}
+
+.navbar-item .dropdown-menu {
+    min-width: 100%;
+}

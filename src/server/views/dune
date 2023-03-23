@@ -4,7 +4,7 @@
  (flags -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std dream session templates api messages db tyxml))
+ (libraries std dream session files api messages db tyxml))
 
 (env
  (_
@@ -20,8 +20,8 @@
  (libraries std_js brr))
 
 (executable
- (name album_view_js)
- (modules album_view_js)
+ (name album_js)
+ (modules album_js)
  (flags -open Std_js)
  (libraries std_js brr messages bindings)
  (modes js))
@@ -52,7 +52,7 @@
 
 (rule
  (alias all-js)
- (deps home.css)
+ (deps home.css layout_main.css layout_navbar.css)
  (targets _home.css)
  (action
   (run
@@ -66,3 +66,37 @@
    --minify
    --tree-shaking=true
    --outfile=_home.css)))
+
+(rule
+ (alias all-js)
+ (deps album.css  layout_main.css layout_navbar.css)
+ (targets _album.css)
+ (action
+  (run
+   yarn
+   exec
+   --
+   esbuild
+   album.css
+   "--external:/static/*"
+   --bundle
+   --minify
+   --tree-shaking=true
+   --outfile=_album.css)))
+
+(rule
+ (alias all-js)
+ (deps album.js)
+ (targets _album.js)
+ (action
+  (run
+   yarn
+   exec
+   --
+   esbuild
+   album.js
+   "--external:/static/*"
+   --bundle
+   --minify
+   --tree-shaking=true
+   --outfile=_album.js)))
