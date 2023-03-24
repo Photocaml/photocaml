@@ -1,4 +1,4 @@
 (library
- (name components_defs)
+ (name common)
  (flags -open Std_js)
- (libraries std_js components))
+ (libraries std_js messages components))
