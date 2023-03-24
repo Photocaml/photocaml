@@ -7,8 +7,11 @@ module DOM_token_list = struct
 end
 
 module El = struct
+  include El
+
   let get_jv elt prop = Jv.get (El.to_jv elt) prop
   let get elt prop = get_jv elt prop |> El.of_jv
+  let global_jv prop = Jv.get (Window.to_jv G.window) prop
   let template_content elt = get elt "content"
   let class_list elt : DOM_token_list.t = get_jv elt "classList"
 
@@ -43,4 +46,16 @@ module URL_search_params = struct
   let make (form_data : Form_data.t) : t =
     let c = Jv.get Jv.global "URLSearchParams" in
     Jv.new' c [| form_data |]
+end
+
+module Photoswipe = struct
+  module Lightbox = struct
+    type t = Jv.t
+
+    let make options : t =
+      let c = Jv.get Jv.global "PhotoSwipeLightbox" in
+      Jv.new' c [| Brr.El.to_jv options |]
+
+    let init t = Jv.call t "init" [||] |> ignore
+  end
 end
