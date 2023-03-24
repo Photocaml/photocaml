@@ -1,6 +1,6 @@
 open Icons_dropdown
 
-let initialize t ~(callback : choice -> unit) =
+let initialize t ~(callback : choice -> unit Fut.t) =
   let open Brr in
   let selector = Format.sprintf "#drop-%s .icon" t.name in
   let span_icon = Bindings.El.select_one_exn ~selector () in
@@ -21,8 +21,9 @@ let initialize t ~(callback : choice -> unit) =
               let html =
                 Format.sprintf "%a" (Tyxml.Html.pp_elt ()) @@ icon choice
               in
-              Bindings.El.set_inner_html span_icon html;
-              Console.log [ html ];
-              callback choice)
+              let open Fut.Syntax in
+              (let+ () = callback choice in
+               Bindings.El.set_inner_html span_icon html)
+              |> ignore)
           @@ El.as_target el))
     (Jstr.of_string selector) ()

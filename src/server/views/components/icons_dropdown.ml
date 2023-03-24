@@ -8,7 +8,7 @@ let icon choice =
 let html ~id ~default ~dropdown_items =
   let open Tyxml.Html in
   div
-    ~a:[ a_id id; a_class [ "dropdown"; "is-hoverable" ] ]
+    ~a:[ a_id id; a_class [ "dropdown"; "is-hoverable"; "icons-dropdown" ] ]
     [
       div
         ~a:[ a_class [ "field"; "has-addons"; "dropdown-trigger" ] ]
@@ -42,7 +42,8 @@ let html ~id ~default ~dropdown_items =
 
 let dropdown_item ~id ~default (choice : choice) =
   let classes =
-    if String.equal default.id choice.id then [ "is-active" ] else []
+    (* if String.equal default.id choice.id then [ "is-active" ] else [] *)
+    []
   in
   let open Tyxml.Html in
   a

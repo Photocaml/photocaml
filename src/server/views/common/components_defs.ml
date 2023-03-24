@@ -5,7 +5,7 @@ let sort_select =
   let default =
     {
       id = "sort-clock-ascending";
-      icon = "sort-clock-ascending";
+      icon = "sort-clock-ascending-outline";
       alt = "Sort by date ascending";
     }
   in
@@ -17,8 +17,9 @@ let sort_select =
       :: [
            {
              id = "sort-clock-descending";
-             icon = "sort-clock-descending";
+             icon = "sort-clock-descending-outline";
              alt = "Sort by date descending";
            };
+           { id = "shuffle"; icon = "shuffle-variant"; alt = "Shuffle sort" };
          ];
   }
