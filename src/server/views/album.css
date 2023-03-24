@@ -55,20 +55,17 @@ body {
     height: 100%;
 }
 
-/* .thumb-horizontal {
-    width: 250px;
-    height: 125px;
-}
-
-.thumb-vertical {
-    width: 125px;
-    height: 250px;
-} */
-
-
 button.pswp__button--comment-button {
     font-size: 180%;
     position: relative;
     top: 4px;
     right: 7px;
-  }
+}
+
+button.pswp__button--diapo-button {
+filter: invert();
+}
+
+button.pswp__button--comment-button {
+filter: invert();
+}

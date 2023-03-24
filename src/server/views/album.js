@@ -45,9 +45,9 @@ lightbox.on('uiRegister', function() {
   lightbox.pswp.ui.registerElement({
     name: 'comment-button',
     ariaLabel: 'Show comments',
-    order: 20,
+    order: 19,
     isButton: true,
-    html: '💬',
+    html: '<img src="/static/icons/comment-text.svg" width="29" />',
     onClick: _ => document.body.classList.toggle('sidebar-open')
   });
 });
@@ -74,42 +74,22 @@ const _deepZoomPlugin = new PhotoSwipeDeepZoom(lightbox, {
 });
 
 
-function shuffleArray(array) {
-  for (let i = array.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [array[i], array[j]] = [array[j], array[i]];
-  }
-}
-
-
 lightbox.on('uiRegister', function() {
   lightbox.pswp.ui.registerElement({
-    name: 'comment-button',
+    name: 'diapo-button',
     ariaLabel: 'Start slideshow',
-    order: 0,
+    order: 18,
     isButton: true,
-    html: '📽️',
+    html: '<img src="/static/icons/play.svg" width="32" />',
     onClick: (event, el) => {
       const pswp = lightbox.pswp;
 
-      const next = (i, order) => {
-        console.log("Showing slide", order[i])
-        pswp.goTo(order[i]);
-        if (i < order.length) {
-          setTimeout(() => next(i+1, order), 4000)
-        }
-
+      // todo: ugly hack. make it stopable. make it once only
+      const next = () => {
+        pswp.next();
+        setTimeout(() => next(), 4000)
       }
-
-      const start_slideshow = () => {
-        const total = gallery.childNodes.length - 1
-        const order = Array(total).fill().map((x,i)=>i)
-        shuffleArray(order)
-        next(0, order)
-        // order.forEach(i => console.log(i));
-      }
-
-      start_slideshow ()
+      setTimeout(() => next(), 4000)
     }
   });
 });
