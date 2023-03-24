@@ -6,7 +6,7 @@ open Common
 let log = Dream.sub_log "photocaml.album_view"
 
 (** Prepare the image for the client side *)
-let prepare_image ~config (image : Image.t) =
+let prepare_image ~comment_count ~config (image : Image.t) =
   let root = Fpath.v "/cache" in
   let src = Cache.full_for ~root ~config image |> Fpath.to_string in
   let msrc = Cache.thumbnail_for ~root ~config image |> Fpath.to_string in
@@ -35,6 +35,7 @@ let prepare_image ~config (image : Image.t) =
       maxHeight;
       maxZoomWidth;
       thumbCropped = "true";
+      comment_count;
     }
 
 let gallery images =
@@ -65,8 +66,17 @@ let sidebar =
 
 let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
-let html ~share_key ~config ~title images =
-  let images = List.map images ~f:(prepare_image ~config) in
+let html request ~share_key ~config ~title images =
+  let%lwt images =
+    Lwt_list.map_p
+      (fun img ->
+        let%lwt comment_count =
+          Dream.sql request (Comment.count_for_item ~item_key:img.Image.key)
+        in
+        let comment_count = Result.get_or ~default:0 comment_count in
+        Lwt.return @@ prepare_image ~comment_count ~config img)
+      images
+  in
   let images_script =
     let open Tyxml.Html in
     let src =
@@ -100,7 +110,7 @@ let html ~share_key ~config ~title images =
       ~title ~always_visible_navbar_items ~additional_menu_items ~body_data
       [ sidebar; gallery images_html; photoswipe_container; images_script ]
   in
-  Format.asprintf "%a" (Tyxml.Html.pp ()) html
+  Lwt.return @@ Format.asprintf "%a" (Tyxml.Html.pp ()) html
 
 let show_images ~title ~(context : Config.Context.t) request images =
   let images =
@@ -109,4 +119,5 @@ let show_images ~title ~(context : Config.Context.t) request images =
       images
   in
   let share_key = Option.value ~default:"" context.share_key in
-  Dream.html @@ html ~config:context.config ~share_key ~title images
+  let%lwt html = html request ~config:context.config ~share_key ~title images in
+  Dream.html html

@@ -27,6 +27,7 @@ body {
 
 .item {
     display: block;
+    position: relative;
     padding: 2px;
     line-height: 0;
     width: 10rem;
@@ -68,4 +69,10 @@ filter: invert();
 
 button.pswp__button--comment-button {
 filter: invert();
+}
+
+.item .comment-count {
+    position: absolute;
+    right: 0;
+    bottom: 0;
 }

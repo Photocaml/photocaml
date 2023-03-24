@@ -13,6 +13,7 @@ let image_to_html
       maxHeight;
       maxZoomWidth;
       thumbCropped;
+      comment_count;
     } =
   let open Tyxml.Html in
   let direction = if maxWidth > maxHeight then "horizontal" else "vertical" in
@@ -33,13 +34,21 @@ let image_to_html
       a_user_data "pswp-max-zoom-width" @@ string_of_int maxZoomWidth;
     ]
   in
+  let badge =
+    if comment_count > 0 then
+      [
+        span
+          ~a:[ a_class [ "comment-count"; "tag"; "is-white" ] ]
+          [ txt @@ string_of_int comment_count ];
+      ]
+    else []
+  in
   a
     ~a:
       (a_class [ "pswp-gallery__item"; "item"; item_direction ]
       :: a_href src :: a_target "_blank" :: data_attributes)
-    [
-      (* todo: loading="lazy" ! *)
-      img
-        ~a:[ a_class [ "thumb"; thumb_direction ] ]
-        ~src:msrc ~alt:"Thumbnail" ();
-    ]
+    (* todo: loading="lazy" ! *)
+    (img
+       ~a:[ a_class [ "thumb"; thumb_direction ] ]
+       ~src:msrc ~alt:"Thumbnail" ()
+    :: badge)

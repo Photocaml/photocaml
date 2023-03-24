@@ -58,6 +58,10 @@ module Query = struct
   let delete =
     Caqti_type.(tup2 int string ->. unit)
     @@ "DELETE FROM comments WHERE id IS ? AND anon_id IS ?"
+
+  let count_by_item =
+    Caqti_type.(string ->! int)
+    @@ "SELECT COUNT(*) FROM comments WHERE item_key IS ?"
 end
 
 let insert ~item_key ?(parent = None) ~body author
@@ -67,6 +71,9 @@ let insert ~item_key ?(parent = None) ~body author
 
 let for_item ~item_key (module Db : Caqti_lwt.CONNECTION) =
   Db.collect_list Query.select_by_item item_key
+
+let count_for_item ~item_key (module Db : Caqti_lwt.CONNECTION) =
+  Db.find Query.count_by_item item_key
 
 let delete ~id ~session_id (module Db : Caqti_lwt.CONNECTION) =
   Db.exec Query.delete (id, session_id)

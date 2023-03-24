@@ -42,6 +42,7 @@ module Image = struct
       maxHeight : int;
       maxZoomWidth : int;
       thumbCropped : string;
+      comment_count : int;
     }
     [@@deriving yojson]
   end
