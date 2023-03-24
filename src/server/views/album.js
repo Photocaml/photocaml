@@ -94,5 +94,4 @@ lightbox.on('uiRegister', function() {
   });
 });
 
-
-lightbox.init();
+window.lightbox = lightbox;
