@@ -1,0 +1,7 @@
+(library
+ (name bindings)
+ (modules bindings)
+ (flags -open Std_js)
+ (preprocess
+  (pps lwt_ppx))
+ (libraries std_js brr))

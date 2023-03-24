@@ -11,14 +11,6 @@
   (js_of_ocaml
    (compilation_mode whole_program))))
 
-(library
- (name bindings)
- (modules bindings)
- (flags -open Std_js)
- (preprocess
-  (pps lwt_ppx))
- (libraries std_js brr))
-
 (executable
  (name album_js)
  (modules album_js)
