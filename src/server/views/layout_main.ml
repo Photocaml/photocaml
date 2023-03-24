@@ -1,4 +1,5 @@
-let navbar ?(additional_menu_items = []) title =
+let navbar ?(always_visible_navbar_items = []) ?(additional_menu_items = [])
+    title =
   (* Tyxml.Html overrides title *)
   let title_ = title in
   let open Tyxml.Html in
@@ -37,14 +38,18 @@ let navbar ?(additional_menu_items = []) title =
         a_aria "label" [ "main navigation" ];
       ]
     [
-      div ~a:[ a_class [ "navbar-brand" ] ] [ branding; sep; title; sep ];
+      div
+        ~a:[ a_class [ "navbar-brand" ] ]
+        (branding :: sep :: title :: sep :: always_visible_navbar_items);
       div ~a:[ a_class [ "navbar-menu" ] ] menu_items;
     ]
 
-let make ~css ?(js = []) ~title ?additional_menu_items ?(body_data = []) content
-    =
+let make ~css ?(js = []) ~title ?always_visible_navbar_items
+    ?additional_menu_items ?(body_data = []) content =
   let css_href = Format.sprintf "/static/%s" css in
-  let navbar = navbar ?additional_menu_items title in
+  let navbar =
+    navbar ?always_visible_navbar_items ?additional_menu_items title
+  in
   let open Tyxml.Html in
   let js =
     List.map js ~f:(fun s ->
