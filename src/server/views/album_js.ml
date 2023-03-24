@@ -26,3 +26,8 @@ let share_action () =
 let _ =
   Ev.(
     listen click (fun _ -> ignore @@ share_action ()) @@ El.as_target share_btn)
+
+(* Initialize the dropdown handlers *)
+let () =
+  Components.Icons_dropdown_js.initialize Components_defs.sort_select
+    ~callback:(fun { id; _ } -> Console.log [ id ])

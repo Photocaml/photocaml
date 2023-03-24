@@ -108,6 +108,8 @@ let sidebar =
       iframe ~a:[ a_id "comments_frame"; a_style "width:100%; height:100%;" ] [];
     ]
 
+let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
+
 let html ~share_key ~config ~title images =
   let images =
     List.map images ~f:(fun i -> prepare_image ~config i |> image_to_html)
@@ -122,6 +124,7 @@ let html ~share_key ~config ~title images =
             ~a:[ a_id "share_btn"; a_class [ "button"; "is-primary" ] ]
             [ strong [ txt "Partager" ] ];
         ];
+      div ~a:[ a_class [ "navbar-item" ] ] [ sort_button ];
     ]
   in
   let body_data = [ ("share-key", share_key) ] in

@@ -1,0 +1,4 @@
+(library
+ (name components_defs)
+ (flags -open Std_js)
+ (libraries std_js components))

@@ -4,7 +4,7 @@
  (flags -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std dream session files api messages db tyxml))
+ (libraries std dream session files api messages db tyxml components_defs))
 
 (env
  (_
@@ -15,7 +15,7 @@
  (name album_js)
  (modules album_js)
  (flags -open Std_js)
- (libraries std_js brr messages bindings)
+ (libraries std_js brr messages bindings components_defs)
  (modes js))
 
 (executable
@@ -61,7 +61,7 @@
 
 (rule
  (alias all-js)
- (deps album.css  layout_main.css layout_navbar.css)
+ (deps album.css layout_main.css layout_navbar.css)
  (targets _album.css)
  (action
   (run
