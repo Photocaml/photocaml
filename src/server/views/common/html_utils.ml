@@ -30,7 +30,7 @@ let image_to_html
       a_user_data "pswp-tile-url" tileUrl;
       a_user_data "pswp-tile-size" @@ string_of_int tileSize;
       a_user_data "pswp-tile-overlap" @@ string_of_int tileOverlap;
-      a_user_data "pswp-tile-max-zoom-width" @@ string_of_int maxZoomWidth;
+      a_user_data "pswp-max-zoom-width" @@ string_of_int maxZoomWidth;
     ]
   in
   a
