@@ -2,6 +2,7 @@ open Lwt.Syntax
 open Model
 module Cache = Files.Cache
 open Common
+open Html_utils
 
 let log = Dream.sub_log "photocaml.album_view"
 
@@ -40,17 +41,13 @@ let prepare_image ~comment_count ~config (image : Image.t) =
 
 let gallery images =
   let open Tyxml.Html in
-  section
-    ~a:[ a_class [ "section" ] ]
-    [
-      div
-        ~a:
-          [
-            a_id "gallery";
-            a_class [ "pswp-gallery"; "pswp-gallery--single-column" ];
-          ]
-        images;
-    ]
+  div
+    ~a:
+      [
+        a_id "gallery";
+        a_class [ "pswp-gallery"; "pswp-gallery--single-column" ];
+      ]
+    images
 
 let sidebar =
   let open Tyxml.Html in
@@ -66,7 +63,7 @@ let sidebar =
 
 let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
-let html request ~share_key ~config ~title images =
+let html request ~share_key ~config ~title ~all_comments images =
   let%lwt images =
     Lwt_list.map_p
       (fun img ->
@@ -85,7 +82,7 @@ let html request ~share_key ~config ~title images =
     in
     script (txt src)
   in
-  let images_html = List.map images ~f:Common.Html_utils.image_to_html in
+  let images_html = List.map images ~f:Fragment.gallery_item in
   let always_visible_navbar_items =
     let open Tyxml.Html in
     [ div ~a:[ a_class [ "navbar-item" ] ] [ sort_button ] ]
@@ -97,10 +94,25 @@ let html request ~share_key ~config ~title images =
         ~a:[ a_class [ "navbar-item" ] ]
         [
           button
-            ~a:[ a_id "share_btn"; a_class [ "button"; "is-primary" ] ]
+            ~a:[ a_id "share_btn"; a_class [ "button" ] ]
             [ strong [ txt "Partager" ] ];
         ];
     ]
+  in
+  let columns =
+    let comments =
+      List.map all_comments ~f:(fun c ->
+          Comment.to_message c |> Fragment.comment)
+    in
+    Tag.section
+      [
+        Tag.columns
+          [
+            Tag.column ~c:[ "is-four-fifths" ] [ gallery images_html ];
+            Tag.column
+              [ Fragment.panel ~title:"Derniers commentaires" comments ];
+          ];
+      ]
   in
   let body_data = [ ("share-key", share_key) ] in
   let html =
@@ -108,16 +120,19 @@ let html request ~share_key ~config ~title images =
     Layout_main.make ~css:"_album.css"
       ~js:[ "_album.js"; "album_js.bc.js" ]
       ~title ~always_visible_navbar_items ~additional_menu_items ~body_data
-      [ sidebar; gallery images_html; photoswipe_container; images_script ]
+      [ sidebar; columns; photoswipe_container; images_script ]
   in
   Lwt.return @@ Format.asprintf "%a" (Tyxml.Html.pp ()) html
 
-let show_images ~title ~(context : Config.Context.t) request images =
+let show_images ~title ~(context : Config.Context.t) ~all_comments request
+    images =
   let images =
     List.sort
       ~cmp:(fun i1 i2 -> Fpath.compare i1.Image.source.path i2.source.path)
       images
   in
   let share_key = Option.value ~default:"" context.share_key in
-  let%lwt html = html request ~config:context.config ~share_key ~title images in
+  let%lwt html =
+    html request ~config:context.config ~share_key ~title ~all_comments images
+  in
   Dream.html html

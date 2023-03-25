@@ -23,10 +23,21 @@ let handler (request : Dream.request) =
               @@ String.concat ~sep:"; "
                    (List.map ~f:(fun i -> i.Model.Image.source.name) images));
 
+          (* todo: we want to:
+              - fetch all the comments for an "album" or set of shared items
+              - provide to client for static view
+              - client use that to show all comments and specific item comments
+              (- or client still fetched item comments separatly ?)
+              - client also sets a websocket connection to watch for updates of
+                the comments and refetch accordingly *)
+          let%lwt all_comments =
+            Dream.sql request @@ Model.Comment.for_share ~share_key
+          in
+
           (* todo: seems like a bad use of a "context", better store the session itself  *)
           let context = Config.Context.make ~share_key config in
-          Views.Album.show_images ~context ~title:share.album.name request
-            images
+          Views.Album.show_images ~context ~title:share.album.name ~all_comments
+            request images
       | Error err ->
           log.error (fun log -> log "Oups: %a" Caqti_error.pp err);
           Dream.not_found request)
