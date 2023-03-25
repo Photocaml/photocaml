@@ -48,22 +48,23 @@ let main (config : Config.t) interface port single () =
   @@ Dream.(
        router
          [
-           get "/favicon.ico" @@ not_found;
+           get "/favicon.ico" not_found;
            get "/static/**" @@ static "www/static";
            scope "/cache" [ Cache.middleware ]
              [ get "/**" @@ static (Fpath.to_string config.cache_folder) ];
            scope "/" [ sql_sessions ]
              [
-               scope "/share" [] [ get "/:sharing_key" @@ Share.handler ];
+               scope "/share" []
+                 [ get "/:sharing_key" Share.handler; get "/" Views.Home.html ];
                scope "/api" []
                  [
                    post "/comment/post" @@ Api.Comment.post ~config;
-                   delete "/comment/delete/:comment_id" @@ Api.Comment.delete;
-                   get "/comments/:item_key" @@ Api.Comment.list;
+                   delete "/comment/delete/:comment_id" Api.Comment.delete;
+                   get "/comments/:item_key" Api.Comment.list;
                  ];
-               get "/comments/form/:item_key" @@ Views.Comments.show;
-               get "/comments/form" @@ not_found;
-               get "/comments/form/**" @@ not_found;
-               get "/" (fun req -> Views.Home.html req);
+               get "/comments/form/:item_key" Views.Comments.show;
+               get "/comments/form" not_found;
+               get "/comments/form/**" not_found;
+               get "/" Views.Home.html;
              ];
          ])
