@@ -55,7 +55,11 @@ let main (config : Config.t) interface port single () =
            scope "/" [ sql_sessions ]
              [
                scope "/share" []
-                 [ get "/:sharing_key" Share.handler; get "/" Views.Home.html ];
+                 [
+                   get "" Views.Home.html;
+                   get "/" Views.Home.html;
+                   get "/:sharing_key" Share.handler;
+                 ];
                scope "/api" []
                  [
                    post "/comment/post" @@ Api.Comment.post ~config;
