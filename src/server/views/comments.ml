@@ -1,4 +1,5 @@
-(* open Model *)
+open Common.Html_utils
+
 let log = Dream.sub_log "photocaml.views.comment"
 
 let placeholders =
@@ -87,32 +88,7 @@ let write_form request =
       control_group;
     ]
 
-let comment_template =
-  let open Tyxml.Html in
-  div
-    ~a:[ a_class [ "box" ] ]
-    [
-      article
-        ~a:[ a_class [ "media" ] ]
-        [
-          div
-            ~a:[ a_class [ "media-left" ] ]
-            [
-              img ~src:"/static/icons/incognito-circle.svg" ~alt:""
-                ~a:[ a_class [ "image"; "is-32x32" ] ]
-                ();
-            ];
-          div
-            ~a:[ a_class [ "media-content" ] ]
-            [
-              p [ strong ~a:[ a_class [ "username" ] ] [ txt "pouetholder" ] ];
-              p ~a:[ a_class [ "comment_text" ] ] [ txt "pouetholder" ];
-            ];
-          div
-            ~a:[ a_class [ "media-right" ] ]
-            [ button ~a:[ a_class [ "delete" ] ] [] ];
-        ];
-    ]
+let comment_template = Fragment.comment Messages.Comment.dummy
 
 let alert_template =
   let open Tyxml.Html in

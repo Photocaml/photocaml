@@ -1,6 +1,7 @@
 open Brr
 open Bindings
 open Common
+open Html_utils
 
 let body = G.document |> Document.body
 let clipboard = G.navigator |> Brr_io.Clipboard.of_navigator
@@ -50,7 +51,7 @@ let populate_gallery slides =
     let fmt = Format.formatter_of_buffer buf in
     Array.iter slides ~f:(fun (s : Messages.Image.t) ->
         Format.fprintf fmt "%a" (Tyxml_html.pp_elt ())
-        @@ Html_utils.image_to_html s);
+        @@ Fragment.gallery_item s);
     Buffer.contents buf
   in
 
