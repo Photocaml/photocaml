@@ -1,3 +1,5 @@
+let log = Dream.sub_log "model"
+
 type t = {
   id : int;
   item_key : string;
@@ -6,6 +8,11 @@ type t = {
   author : User.id;
   text : string;
 }
+
+let to_message ?session_id
+    { text; id; author = Anonymous { id = user_id; username } } =
+  let editor = Option.map_or ~default:false (String.equal user_id) session_id in
+  { Messages.Comment.id; text; username; editor }
 
 module Query = struct
   open Caqti_type.Std
@@ -55,13 +62,25 @@ module Query = struct
     Caqti_type.(string ->* caqti_type)
     @@ "SELECT * FROM comments WHERE item_key IS ? ORDER BY post_time DESC"
 
-  let delete =
-    Caqti_type.(tup2 int string ->. unit)
-    @@ "DELETE FROM comments WHERE id IS ? AND anon_id IS ?"
-
   let count_by_item =
     Caqti_type.(string ->! int)
     @@ "SELECT COUNT(*) FROM comments WHERE item_key IS ?"
+
+  let select_by_share =
+    Caqti_type.(
+      Caqti_request.param_type Image.Query.images_of_share ->* caqti_type)
+    @@ {|
+      SELECT * FROM comments
+      WHERE item_key IN (
+        SELECT items.key FROM shares
+        INNER JOIN images_of_album ON images_of_album.album_id = shares.album_id
+        INNER JOIN items ON items.key = images_of_album.image_key
+        WHERE shares.key IS ?)
+      ORDER BY post_time DESC |}
+
+  let delete =
+    Caqti_type.(tup2 int string ->. unit)
+    @@ "DELETE FROM comments WHERE id IS ? AND anon_id IS ?"
 end
 
 let insert ~item_key ?(parent = None) ~body author
@@ -71,6 +90,13 @@ let insert ~item_key ?(parent = None) ~body author
 
 let for_item ~item_key (module Db : Caqti_lwt.CONNECTION) =
   Db.collect_list Query.select_by_item item_key
+
+let for_share ~share_key (module Db : Caqti_lwt.CONNECTION) =
+  match%lwt Db.collect_list Query.select_by_share share_key with
+  | Ok l -> Lwt.return l
+  | Error err ->
+      log.error (fun log -> log "%a" Caqti_error.pp err);
+      Lwt.return []
 
 let count_for_item ~item_key (module Db : Caqti_lwt.CONNECTION) =
   Db.find Query.count_by_item item_key

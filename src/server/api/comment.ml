@@ -77,13 +77,6 @@ let delete request =
   | Ok () -> Dream.empty `No_Content
   | _ -> Dream.empty `Unauthorized
 
-let messages_of_comments ~session_id =
-  List.map
-    ~f:(fun { Comment.text; id; author = Anonymous { id = user_id; username } }
-       ->
-      let editor = String.equal session_id user_id in
-      { Messages.Comment.id; text; username; editor })
-
 let list request =
   let item_key = Dream.param request "item_key" in
   if%lwt authorized request ~item_key then (
@@ -95,7 +88,7 @@ let list request =
             log.debug (fun log -> log "Found comment %S" c.Comment.text))
           messages;
         let session_id = Dream.session_id request in
-        let messages = messages_of_comments ~session_id messages in
+        let messages = List.map ~f:(Comment.to_message ~session_id) messages in
         Dream.json @@ Messages.Comment.encode_multi messages
     | Error c -> raise @@ Caqti_error.Exn c)
   else Dream.empty `Unauthorized

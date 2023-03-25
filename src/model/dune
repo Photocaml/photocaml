@@ -3,4 +3,4 @@
  (flags -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std dream config))
+ (libraries std dream config messages))
