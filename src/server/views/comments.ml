@@ -88,7 +88,8 @@ let write_form request =
       control_group;
     ]
 
-let comment_template = Fragment.comment Messages.Comment.dummy
+let comment_template =
+  Fragment.comment { Messages.Comment.dummy with editor = true }
 
 let alert_template =
   let open Tyxml.Html in
