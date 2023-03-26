@@ -26,7 +26,7 @@ module Fragment = struct
     let heading = p ~a:[ a_class [ "panel-heading" ] ] [ txt title_ ] in
     Tag.panel (heading :: l)
 
-  let comment { Messages.Comment.text; username; editor; _ } =
+  let comment ~media_left { Messages.Comment.text; username; editor; _ } =
     let open Tyxml.Html in
     let delete =
       if not editor then []
@@ -42,13 +42,7 @@ module Fragment = struct
       [
         article
           ~a:[ a_class [ "media" ] ]
-          (div
-             ~a:[ a_class [ "media-left" ] ]
-             [
-               img ~src:"/static/icons/incognito-circle.svg" ~alt:""
-                 ~a:[ a_class [ "image"; "is-32x32" ] ]
-                 ();
-             ]
+          (media_left
           :: div
                ~a:[ a_class [ "media-content" ] ]
                [
@@ -57,6 +51,32 @@ module Fragment = struct
                ]
           :: delete);
       ]
+
+  let comment_with_thumbnail ~src =
+    let media_left =
+      let open Tyxml.Html in
+      div
+        ~a:[ a_class [ "media-left" ] ]
+        [
+          img ~src ~alt:""
+            ~a:[ a_class [ "image"; "is-64x64"; "thumb-cropped" ] ]
+            ();
+        ]
+    in
+    comment ~media_left
+
+  let comment =
+    let media_left =
+      let open Tyxml.Html in
+      div
+        ~a:[ a_class [ "media-left" ] ]
+        [
+          img ~src:"/static/icons/incognito-circle.svg" ~alt:""
+            ~a:[ a_class [ "image"; "is-32x32" ] ]
+            ();
+        ]
+    in
+    comment ~media_left
 
   let gallery_item
       {
