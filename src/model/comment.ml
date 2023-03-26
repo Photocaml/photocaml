@@ -2,7 +2,7 @@ let log = Dream.sub_log "model"
 
 type t = {
   id : int;
-  item_key : string;
+  item : Image.t;
   (* parent_comment : int option; todo*)
   post_time : float;
   author : User.id;
@@ -44,13 +44,17 @@ module Query = struct
     custom ~encode ~decode rep
 
   let caqti_type =
-    let encode { id; item_key; post_time; author; text } =
-      Ok (id, item_key, (post_time, author, text))
+    (* todo: this is hacky since the type does not reflect the table content
+       anymore *)
+    let encode { id; item; post_time; author; text } =
+      Ok (id, item.key, (post_time, author, text), item)
     in
-    let decode (id, item_key, (post_time, author, text)) =
-      Ok { id; item_key; post_time; author; text }
+    let decode (id, _item_key, (post_time, author, text), item) =
+      Ok { id; item; post_time; author; text }
     in
-    let rep = tup3 int string (tup3 float caqty_author string) in
+    let rep =
+      tup4 int string (tup3 float caqty_author string) Image.Query.caqti_type
+    in
     custom ~encode ~decode rep
 
   let insert =
@@ -60,7 +64,9 @@ module Query = struct
 
   let select_by_item =
     Caqti_type.(string ->* caqti_type)
-    @@ "SELECT * FROM comments WHERE item_key IS ? ORDER BY post_time DESC"
+    @@ {|SELECT comments.*, items.* FROM comments
+      INNER JOIN items ON items.key = comments.item_key
+      WHERE item_key IS ? ORDER BY post_time DESC |}
 
   let count_by_item =
     Caqti_type.(string ->! int)
@@ -70,7 +76,8 @@ module Query = struct
     Caqti_type.(
       Caqti_request.param_type Image.Query.images_of_share ->* caqti_type)
     @@ {|
-      SELECT * FROM comments
+      SELECT comments.*, items.* FROM comments
+      INNER JOIN items ON items.key = comments.item_key
       WHERE item_key IN (
         SELECT items.key FROM shares
         INNER JOIN images_of_album ON images_of_album.album_id = shares.album_id
