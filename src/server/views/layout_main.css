@@ -9,3 +9,8 @@
         hue-rotate(331deg) brightness(102.6%)
         contrast(96.1%);
 } */
+
+.thumb-cropped {
+    object-fit: cover;
+    border-radius: 6px;
+}
