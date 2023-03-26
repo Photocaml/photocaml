@@ -102,7 +102,11 @@ let html request ~share_key ~config ~title ~all_comments images =
   let columns =
     let comments =
       List.map all_comments ~f:(fun c ->
-          Comment.to_message c |> Fragment.comment)
+          let src =
+            Cache.thumbnail_for ~root:(Fpath.v "/cache") ~config c.Comment.item
+            |> Fpath.to_string
+          in
+          Comment.to_message c |> Fragment.comment_with_thumbnail ~src)
     in
     Tag.section
       [
