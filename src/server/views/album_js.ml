@@ -54,7 +54,6 @@ let populate_gallery slides =
         @@ Fragment.gallery_item s);
     Buffer.contents buf
   in
-
   (* that's very hackish *)
   El.set_inner_html gallery_container html
 

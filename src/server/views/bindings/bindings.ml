@@ -57,5 +57,31 @@ module Photoswipe = struct
       Jv.new' c [| Brr.El.to_jv options |]
 
     let init t = Jv.call t "init" [||] |> ignore
+
+    module Event = struct
+      type pointer = { type_ : string; original_event : Ev.Pointer.t Ev.t }
+
+      let pointer_of_jv t =
+        let open Jv in
+        {
+          type_ = get t "type" |> to_string;
+          original_event = get t "originalEvent" |> Ev.of_jv;
+        }
+
+      type _ t =
+        | Change : (unit -> unit) t
+        | Pointer_down : (pointer -> unit) t
+    end
+
+    let on t (type a) (event : a Event.t) (f : a) =
+      match event with
+      | Change ->
+          let _ = f () in
+          let ev = Jv.of_string "change" in
+          Jv.call t "on" [| ev; Jv.repr f |] |> ignore
+      | Pointer_down ->
+          let f' pe = f @@ Event.pointer_of_jv pe in
+          let ev = Jv.of_string "pointerDown" in
+          Jv.call t "on" [| ev; Jv.repr f' |] |> ignore
   end
 end
