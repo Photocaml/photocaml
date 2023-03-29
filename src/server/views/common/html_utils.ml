@@ -125,7 +125,8 @@ module Fragment = struct
     in
     a
       ~a:
-        (a_class [ "pswp-gallery__item"; "item"; item_direction ]
+        (a_id (Format.sprintf "thumb-%s" key)
+        :: a_class [ "pswp-gallery__item"; "item"; item_direction ]
         :: a_href src :: a_target "_blank" :: data_attributes)
       (* todo: loading="lazy" ! *)
       (img

@@ -57,7 +57,27 @@ let populate_gallery slides =
   (* that's very hackish *)
   El.set_inner_html gallery_container html
 
-let () = Photoswipe.Lightbox.init ps_lightbox
+let set_fragment ?(fragment = Jstr.v "") () =
+  let uri = Window.get_location G.window |> Uri.with_uri ~fragment in
+  let history = Window.history G.window in
+  Result.iter (fun uri -> Window.History.replace_state ~uri history) uri
+
+let () =
+  let open Photoswipe in
+  Lightbox.on Content_activate
+    ~f:(fun content ->
+      let key =
+        let open Option in
+        Slide.(Content.data content |> Data.element)
+        >>= El.at (Jstr.v "data-img-key")
+      in
+      Option.iter (fun fragment -> set_fragment ~fragment ()) key)
+    ps_lightbox;
+  Lightbox.on Destroy ~f:set_fragment ps_lightbox
+
+let () =
+  Console.log [ "init" ];
+  Photoswipe.Lightbox.init ps_lightbox
 
 (* Initialize the dropdown handlers *)
 let () =
@@ -78,3 +98,32 @@ let () =
       @@
       (populate_gallery slides;
        Photoswipe.Lightbox.init ps_lightbox))
+
+(* Open image if in fragment on load *)
+let _ =
+  let open Ev in
+  listen dom_content_loaded
+    (fun _ ->
+      let fragment =
+        Window.get_location G.window |> Uri.fragment |> Jstr.to_string
+      in
+      let () =
+        if not (String.is_empty fragment) then
+          let selector = Format.sprintf "#thumb-%s" fragment in
+          let thumb = El.select_one_exn ~selector () in
+          El.scroll_into_view thumb
+      in
+      let res =
+        Array.find_idx initial_slides_data ~f:(fun img ->
+            String.equal img.Messages.Image.key fragment)
+      in
+      Option.iter
+        (fun (id, _) ->
+          Console.log [ (id, fragment) ];
+          Photoswipe.Lightbox.load_and_open ps_lightbox id gallery_container)
+        res)
+    (Window.as_target G.window)
+
+let _ =
+  let w = G.window |> Window.to_jv in
+  Jv.set w "lgb" ps_lightbox
