@@ -10,6 +10,7 @@ module Tag = struct
     let a = a_class (List.rev_append base_classes classes) :: a in
     div ~a
 
+  let box ?c ?a l = div_with_classes [ "box" ] ?classes:c ?a l
   let columns ?c ?a l = div_with_classes [ "columns" ] ?classes:c ?a l
   let column ?c ?a l = div_with_classes [ "column" ] ?classes:c ?a l
   let panel ?c ?a l = div_with_classes [ "panel" ] ?classes:c ?a l
@@ -20,6 +21,11 @@ module Tag = struct
 end
 
 module Fragment = struct
+  let icon ~name ?(alt = name) size =
+    let open Tyxml.Html in
+    let src = Format.sprintf "/static/icons/%s.svg" name in
+    span ~a:[ a_class [ "icon" ] ] [ img ~src ~alt ~a:[ a_width size ] () ]
+
   let panel ~title ?c ?a l =
     let title_ = title in
     let open Tyxml.Html in
