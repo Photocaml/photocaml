@@ -3,127 +3,132 @@ open Bindings
 open Common
 open Html_utils
 
-let body = G.document |> Document.body
-let clipboard = G.navigator |> Brr_io.Clipboard.of_navigator
-let share_btn = El.select_one_exn ~selector:"#share_btn" ()
+module On_load () = struct
+  let body = G.document |> Document.body
+  let clipboard = G.navigator |> Brr_io.Clipboard.of_navigator
+  let share_btn = El.select_one_exn ~selector:"#share_btn" ()
 
-let share_key =
-  El.at (Jstr.v "data-share-key") body |> Option.get_exn_or "" |> Jstr.to_string
+  let share_key =
+    El.at (Jstr.v "data-share-key") body
+    |> Option.get_exn_or "" |> Jstr.to_string
 
-let on_url_copied () =
-  Bindings.El.set_inner_html share_btn "<strong>Lien copié !</strong>";
-  El.set_at (Jstr.v "disabled") (Some (Jstr.v "true")) share_btn
+  let on_url_copied () =
+    Bindings.El.set_inner_html share_btn "<strong>Lien copié !</strong>";
+    El.set_at (Jstr.v "disabled") (Some (Jstr.v "true")) share_btn
 
-let share_action () =
-  let base =
-    let w = Jv.get Jv.global "window" in
-    let l = Jv.get w "location" in
-    Jv.get l "origin" |> Jv.to_string
-  in
-  (* todo: centralize url handling *)
-  let url = Format.sprintf "%s/share/%s" base share_key in
-  let open Fut.Result_syntax in
-  let+ () = Brr_io.Clipboard.write_text clipboard @@ Jstr.v url in
-  on_url_copied ()
+  let share_action () =
+    let base =
+      let w = Jv.get Jv.global "window" in
+      let l = Jv.get w "location" in
+      Jv.get l "origin" |> Jv.to_string
+    in
+    (* todo: centralize url handling *)
+    let url = Format.sprintf "%s/share/%s" base share_key in
+    let open Fut.Result_syntax in
+    let+ () = Brr_io.Clipboard.write_text clipboard @@ Jstr.v url in
+    on_url_copied ()
 
-let _ =
-  Ev.(
-    listen click (fun _ -> ignore @@ share_action ()) @@ El.as_target share_btn)
+  let _ =
+    Ev.(
+      listen click (fun _ -> ignore @@ share_action ())
+      @@ El.as_target share_btn)
 
-(* ******************** *
- * SLIDES MANIPULATIONS *
- * ******************** *)
+  (* ******************** *
+   * SLIDES MANIPULATIONS *
+   * ******************** *)
 
-(* todo: move all the photoswipe logic from album.js here with proper bindings !
+  (* todo: move all the photoswipe logic from album.js here with proper bindings !
 *)
-let ps_lightbox = El.global_jv "lightbox"
-let gallery_container = El.select_one_exn ~selector:"#gallery" ()
+  let ps_lightbox = El.global_jv "lightbox"
+  let gallery_container = El.select_one_exn ~selector:"#gallery" ()
 
-let initial_slides_data =
-  (* todo: that seems a bit too much^^ *)
-  El.global_jv "slides_data" |> Jv.to_jstr |> Base64.decode |> Result.get_exn
-  |> Base64.data_utf_8_to_jstr |> Result.get_exn |> Jstr.to_string
-  |> Messages.Image.decode_multi_exn |> Array.of_list
+  let initial_slides_data =
+    (* todo: that seems a bit too much^^ *)
+    El.global_jv "slides_data" |> Jv.to_jstr |> Base64.decode |> Result.get_exn
+    |> Base64.data_utf_8_to_jstr |> Result.get_exn |> Jstr.to_string
+    |> Messages.Image.decode_multi_exn |> Array.of_list
 
-let populate_gallery slides =
-  let html =
-    let buf = Buffer.create 16 in
-    let fmt = Format.formatter_of_buffer buf in
-    Array.iter slides ~f:(fun (s : Messages.Image.t) ->
-        Format.fprintf fmt "%a" (Tyxml_html.pp_elt ())
-        @@ Fragment.gallery_item s);
-    Buffer.contents buf
-  in
-  (* that's very hackish *)
-  El.set_inner_html gallery_container html
+  let populate_gallery slides =
+    let html =
+      let buf = Buffer.create 16 in
+      let fmt = Format.formatter_of_buffer buf in
+      Array.iter slides ~f:(fun (s : Messages.Image.t) ->
+          Format.fprintf fmt "%a" (Tyxml_html.pp_elt ())
+          @@ Fragment.gallery_item s);
+      Buffer.contents buf
+    in
+    (* that's very hackish *)
+    El.set_inner_html gallery_container html
 
-let set_fragment ?(fragment = Jstr.v "") () =
-  let uri = Window.get_location G.window |> Uri.with_uri ~fragment in
-  let history = Window.history G.window in
-  Result.iter (fun uri -> Window.History.replace_state ~uri history) uri
+  let set_fragment ?(fragment = Jstr.v "") () =
+    let uri = Window.get_location G.window |> Uri.with_uri ~fragment in
+    let history = Window.history G.window in
+    Result.iter (fun uri -> Window.History.replace_state ~uri history) uri
 
-let () =
-  let open Photoswipe in
-  Lightbox.on Content_activate
-    ~f:(fun content ->
-      let key =
-        let open Option in
-        Slide.(Content.data content |> Data.element)
-        >>= El.at (Jstr.v "data-img-key")
-      in
-      Option.iter (fun fragment -> set_fragment ~fragment ()) key)
-    ps_lightbox;
-  Lightbox.on Destroy ~f:set_fragment ps_lightbox
+  let () =
+    let open Photoswipe in
+    Lightbox.on Content_activate
+      ~f:(fun content ->
+        let key =
+          let open Option in
+          Slide.(Content.data content |> Data.element)
+          >>= El.at (Jstr.v "data-img-key")
+        in
+        Option.iter (fun fragment -> set_fragment ~fragment ()) key)
+      ps_lightbox;
+    Lightbox.on Destroy ~f:set_fragment ps_lightbox
 
-let () =
-  Console.log [ "init" ];
-  Photoswipe.Lightbox.init ps_lightbox
+  (* Initialize the dropdown handlers *)
+  let () =
+    let random_state = Random.State.make_self_init () in
+    Components.Icons_dropdown_js.initialize Components_defs.sort_select
+      ~callback:(fun { id; _ } ->
+        let slides =
+          match id with
+          | "sort-clock-ascending" -> initial_slides_data
+          | "sort-clock-descending" -> Array.rev initial_slides_data
+          | "shuffle" ->
+              let copy = Array.copy initial_slides_data in
+              Array.shuffle_with random_state copy;
+              copy
+          | _ -> assert false
+        in
+        Fut.return
+        @@
+        (populate_gallery slides;
+         Photoswipe.Lightbox.init ps_lightbox))
 
-(* Initialize the dropdown handlers *)
-let () =
-  let random_state = Random.State.make_self_init () in
-  Components.Icons_dropdown_js.initialize Components_defs.sort_select
-    ~callback:(fun { id; _ } ->
-      let slides =
-        match id with
-        | "sort-clock-ascending" -> initial_slides_data
-        | "sort-clock-descending" -> Array.rev initial_slides_data
-        | "shuffle" ->
-            let copy = Array.copy initial_slides_data in
-            Array.shuffle_with random_state copy;
-            copy
-        | _ -> assert false
-      in
-      Fut.return
-      @@
-      (populate_gallery slides;
-       Photoswipe.Lightbox.init ps_lightbox))
+  let () =
+    Console.log [ "init photoswipe" ];
+    Photoswipe.Lightbox.init ps_lightbox
+
+  (* Open the item indicated in the url *)
+  let () =
+    let fragment =
+      Window.get_location G.window |> Uri.fragment |> Jstr.to_string
+    in
+    let () =
+      if not (String.is_empty fragment) then
+        let selector = Format.sprintf "#thumb-%s" fragment in
+        let thumb = El.select_one_exn ~selector () in
+        El.scroll_into_view thumb
+    in
+    let res =
+      Array.find_idx initial_slides_data ~f:(fun img ->
+          String.equal img.Messages.Image.key fragment)
+    in
+    Option.iter
+      (fun (id, _) ->
+        Console.log [ (id, fragment) ];
+        Photoswipe.Lightbox.load_and_open ps_lightbox id gallery_container)
+      res
+end
 
 (* Open image if in fragment on load *)
 let _ =
   let open Ev in
   listen dom_content_loaded
     (fun _ ->
-      let fragment =
-        Window.get_location G.window |> Uri.fragment |> Jstr.to_string
-      in
-      let () =
-        if not (String.is_empty fragment) then
-          let selector = Format.sprintf "#thumb-%s" fragment in
-          let thumb = El.select_one_exn ~selector () in
-          El.scroll_into_view thumb
-      in
-      let res =
-        Array.find_idx initial_slides_data ~f:(fun img ->
-            String.equal img.Messages.Image.key fragment)
-      in
-      Option.iter
-        (fun (id, _) ->
-          Console.log [ (id, fragment) ];
-          Photoswipe.Lightbox.load_and_open ps_lightbox id gallery_container)
-        res)
+      let module _ = On_load () in
+      ())
     (Window.as_target G.window)
-
-let _ =
-  let w = G.window |> Window.to_jv in
-  Jv.set w "lgb" ps_lightbox
