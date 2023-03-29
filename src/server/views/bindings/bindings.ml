@@ -29,6 +29,22 @@ module El = struct
     El.find_first_by_selector ?root (Jstr.v selector) |> Option.get_exn_or msg
 end
 
+module Uri = struct
+  include Uri
+
+  let set_fragment t fragment =
+    let t = to_jv t in
+    Jv.set t "hash" @@ Jv.of_string fragment
+end
+
+module Window = struct
+  include Window
+
+  let get_location t =
+    let t = to_jv t in
+    Jv.get t "location" |> Uri.of_jv
+end
+
 module Form_data = struct
   type t = Jv.t
 
@@ -49,6 +65,29 @@ module URL_search_params = struct
 end
 
 module Photoswipe = struct
+  module Slide = struct
+    module Data = struct
+      type t = Jv.t
+
+      let of_jv t = t
+
+      let element t =
+        let open Option in
+        Jv.find t "element" >|= El.of_jv
+    end
+
+    module Content = struct
+      type t = Jv.t
+
+      let of_jv t = t
+      let data t = Jv.get t "data" |> Data.of_jv
+
+      let element t =
+        let open Option in
+        Jv.find t "element" >|= El.of_jv
+    end
+  end
+
   module Lightbox = struct
     type t = Jv.t
 
@@ -58,30 +97,41 @@ module Photoswipe = struct
 
     let init t = Jv.call t "init" [||] |> ignore
 
+    let load_and_open t idx gallery =
+      let options = Jv.obj [| ("gallery", El.to_jv gallery) |] in
+      Jv.call t "loadAndOpen" [| Jv.of_int idx; options |] |> ignore
+
     module Event = struct
       type pointer = { type_ : string; original_event : Ev.Pointer.t Ev.t }
 
-      let pointer_of_jv t =
-        let open Jv in
-        {
-          type_ = get t "type" |> to_string;
-          original_event = get t "originalEvent" |> Ev.of_jv;
-        }
+      let pointer_of_jv t : Ev.Pointer.t Ev.t =
+        Jv.get t "originalEvent" |> Ev.of_jv
+
+      let content_of_jv t : Slide.Content.t =
+        Jv.get t "content" |> Slide.Content.of_jv
 
       type _ t =
-        | Change : (unit -> unit) t
-        | Pointer_down : (pointer -> unit) t
+        | Change
+        | Destroy : unit t
+        | Content_activate : Slide.Content.t t
+        | Pointer_down : Ev.Pointer.t Ev.t t
     end
 
-    let on t (type a) (event : a Event.t) (f : a) =
+    let on (type a) (event : a Event.t) ~(f : a -> unit) t =
+      let unit_callback event f =
+        let ev = Jv.of_string event in
+        Jv.call t "on" [| ev; Jv.repr f |] |> ignore
+      in
       match event with
-      | Change ->
-          let _ = f () in
-          let ev = Jv.of_string "change" in
-          Jv.call t "on" [| ev; Jv.repr f |] |> ignore
+      | Change -> unit_callback "change" f
+      | Destroy -> unit_callback "destroy" f
       | Pointer_down ->
           let f' pe = f @@ Event.pointer_of_jv pe in
           let ev = Jv.of_string "pointerDown" in
+          Jv.call t "on" [| ev; Jv.repr f' |] |> ignore
+      | Content_activate ->
+          let f' pe = f @@ Event.content_of_jv pe in
+          let ev = Jv.of_string "contentActivate" in
           Jv.call t "on" [| ev; Jv.repr f' |] |> ignore
   end
 end
