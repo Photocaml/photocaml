@@ -1,4 +1,5 @@
 open Lwt.Syntax
+module S = Session
 open Model
 module Cache = Files.Cache
 open Common
@@ -49,21 +50,13 @@ let gallery images =
       ]
     images
 
-let sidebar =
-  let open Tyxml.Html in
-  div
-    ~a:
-      [
-        a_id "sidebar";
-        a_class [ "fixed"; "top-0"; "bottom-0"; "right-0"; "w5-l"; "bg-white" ];
-      ]
-    [
-      iframe ~a:[ a_id "comments_frame"; a_style "width:100%; height:100%;" ] [];
-    ]
-
 let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
 let html request ~share_key ~config ~title ~all_comments images =
+  let csrf_token = Dream.csrf_token request in
+  let username =
+    Option.value ~default:"" @@ S.(get_username @@ of_request request)
+  in
   let%lwt images =
     Lwt_list.map_p
       (fun img ->
@@ -124,7 +117,12 @@ let html request ~share_key ~config ~title ~all_comments images =
     Layout_main.make ~css:"_album.css"
       ~js:[ "_album.js"; "album_js.bc.js" ]
       ~title ~always_visible_navbar_items ~additional_menu_items ~body_data
-      [ sidebar; columns; photoswipe_container; images_script ]
+      [
+        Sidebar.html ~csrf_token ~username;
+        columns;
+        photoswipe_container;
+        images_script;
+      ]
   in
   Lwt.return @@ Format.asprintf "%a" (Tyxml.Html.pp ()) html
 

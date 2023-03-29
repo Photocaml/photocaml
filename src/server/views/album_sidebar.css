@@ -9,12 +9,18 @@
 #sidebar {
     position: fixed;
     overflow-y: auto;
+    padding: 1rem;
     top: 0;
     bottom: 0;
     right: calc(var(--sidebar-h-width) * -1);
     width: var(--sidebar-h-width);
     height: 100%;
     z-index:99999998;
+    background-color: #000c;
+}
+
+#sidebar .box {
+    height: 100%;
 }
 
 .pswp {

@@ -10,6 +10,7 @@ const options = {
   gallery: '#gallery',
   appendToEl: document.querySelector('#photoswipe'),
   children: 'a',
+  counter: false,
   pswpModule: () => import('/static/photoswipe.esm.min.js'),
 
   // Recommended PhotoSwipe options for this plugin
@@ -51,17 +52,6 @@ lightbox.on('uiRegister', function() {
     onClick: _ => document.body.classList.toggle('sidebar-open')
   });
 });
-
-lightbox.on('change', () => {
-  document.getElementById('comments_frame').src =
-    `/comments/form/${pswp.currSlide.data.element.dataset.imgKey}`;
-});
-
-
-lightbox.on('destroy', () => {
-  // PhotoSwipe is fully closed, destroy everything
-});
-
 
 lightbox.on('closingAnimationStart', () => {
   document.body.classList.remove('sidebar-open');

@@ -1,6 +1,6 @@
 (library
  (name views)
- (modules layout_main album comments home)
+ (modules layout_main album comments home sidebar)
  (flags -open Std)
  (preprocess
   (pps lwt_ppx))
@@ -13,7 +13,7 @@
 
 (executable
  (name album_js)
- (modules album_js)
+ (modules album_js sidebar_js)
  (flags -open Std_js)
  (libraries std_js brr messages bindings common)
  (modes js))
@@ -61,7 +61,12 @@
 
 (rule
  (alias all-js)
- (deps album.css layout_main.css layout_navbar.css components/components.css)
+ (deps
+  album.css
+  album_sidebar.css
+  layout_main.css
+  layout_navbar.css
+  components/components.css)
  (targets _album.css)
  (action
   (run

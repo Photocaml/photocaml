@@ -130,5 +130,6 @@ let _ =
   listen dom_content_loaded
     (fun _ ->
       let module _ = On_load () in
+      let module _ = Sidebar_js.On_load () in
       ())
     (Window.as_target G.window)
