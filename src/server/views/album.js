@@ -48,7 +48,7 @@ lightbox.on('uiRegister', function() {
     ariaLabel: 'Show comments',
     order: 19,
     isButton: true,
-    html: '<img src="/static/icons/comment-text.svg" width="29" />',
+    html: '<img src="/static/icons/page-next.svg" width="29" />',
     onClick: _ => document.body.classList.toggle('sidebar-open')
   });
 });
