@@ -3,6 +3,76 @@ open Bindings
 open Common
 open Html_utils
 
+module Comments_source (S : sig
+  val share_key : string
+end) =
+struct
+  module Comment = Messages.Comment
+
+  let comments = ref @@ Fut.ok []
+  let subscribers = ref @@ []
+
+  let subscribe ~(f : Comment.t list -> unit) =
+    (* todo: careful, this can only grow... *)
+    subscribers := f :: !subscribers
+
+  let fetch_comments () =
+    let open Brr_io in
+    let open Fut.Result_syntax in
+    Console.log [ "Fetching comments" ];
+    let url = Format.sprintf "/api/share/%s/comments" S.share_key in
+    let result =
+      let* response = Fetch.url @@ Jstr.v url in
+      let+ json = Fetch.Response.as_body response |> Fetch.Body.text in
+      let coms = json |> Jstr.to_string |> Comment.decode_multi_exn in
+      List.iter !subscribers ~f:(fun f -> f coms);
+      coms
+    in
+    comments := result;
+    !comments
+
+  let with_comment_refresh f =
+    let open Fut.Result_syntax in
+    let open Brr_io.Fetch in
+    let+ res = f in
+    if Response.ok res then ignore @@ fetch_comments ();
+    res
+
+  let post_comment form_data =
+    let open Brr_io in
+    let open Fut.Result_syntax in
+    let url = Jstr.v "/api/comment/post" in
+
+    let body = Fetch.Body.of_uri_params form_data in
+    let init =
+      Fetch.Request.init ~body ~method':(Jstr.v "POST")
+        ~headers:
+          (Fetch.Headers.of_assoc
+             [
+               ( Jstr.v "Content-Type",
+                 Jstr.v "application/x-www-form-urlencoded" );
+             ])
+        ()
+    in
+    with_comment_refresh @@ Fetch.url ~init url
+
+  let delete_comment id =
+    let open Brr_io in
+    let open Fut.Result_syntax in
+    let url = Format.sprintf "/api/comment/delete/%i" @@ id in
+    let init = Fetch.Request.init ~method':(Jstr.v "DELETE") () in
+    with_comment_refresh @@ Fetch.url ~init @@ Jstr.v url
+
+  let filter_for_item ?(comments = !comments) key =
+    let open Fut.Result_syntax in
+    let+ comments = comments in
+    List.filter comments ~f:(fun { Comment.item_key; _ } ->
+        String.equal item_key key)
+
+  let of_item key = filter_for_item key
+  let () = ignore @@ fetch_comments ()
+end
+
 module On_load () = struct
   let body = G.document |> Document.body
   let clipboard = G.navigator |> Brr_io.Clipboard.of_navigator
@@ -65,19 +135,6 @@ module On_load () = struct
     let history = Window.history G.window in
     Result.iter (fun uri -> Window.History.replace_state ~uri history) uri
 
-  let () =
-    let open Photoswipe in
-    Lightbox.on Content_activate
-      ~f:(fun content ->
-        let key =
-          let open Option in
-          Slide.(Content.data content |> Data.element)
-          >>= El.at (Jstr.v "data-img-key")
-        in
-        Option.iter (fun fragment -> set_fragment ~fragment ()) key)
-      ps_lightbox;
-    Lightbox.on Destroy ~f:set_fragment ps_lightbox
-
   (* Initialize the dropdown handlers *)
   let () =
     let random_state = Random.State.make_self_init () in
@@ -97,9 +154,40 @@ module On_load () = struct
         @@
         (populate_gallery slides;
          Photoswipe.Lightbox.init ps_lightbox))
+end
+
+module Main () = struct
+  include On_load ()
+
+  module Comments = Comments_source (struct
+    let share_key = share_key
+  end)
+
+  module Sidebar = Sidebar_js.On_load (Comments)
+
+  let on_content_activate () =
+    let open Photoswipe in
+    Lightbox.on Content_activate
+      ~f:(fun content ->
+        let key =
+          let open Option in
+          Slide.(Content.data content |> Data.element)
+          >>= El.at (Jstr.v "data-img-key")
+        in
+        let open Fut.Result_syntax in
+        Option.iter
+          (fun fragment ->
+            (* todo "set_item should fetch comment"*)
+            ignore @@ Sidebar.change_current_item (Jstr.to_string fragment);
+            (* ignore @@ set_comments_for_item (Jstr.to_string fragment); *)
+            set_fragment ~fragment ())
+          key)
+      ps_lightbox;
+    Lightbox.on Destroy ~f:set_fragment ps_lightbox
 
   let () =
     Console.log [ "init photoswipe" ];
+    on_content_activate ();
     Photoswipe.Lightbox.init ps_lightbox
 
   (* Open the item indicated in the url *)
@@ -129,7 +217,6 @@ let _ =
   let open Ev in
   listen dom_content_loaded
     (fun _ ->
-      let module _ = On_load () in
-      let module _ = Sidebar_js.On_load () in
+      let module M = Main () in
       ())
     (Window.as_target G.window)

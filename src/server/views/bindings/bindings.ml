@@ -15,6 +15,11 @@ module El = struct
   let template_content elt = get elt "content"
   let class_list elt : DOM_token_list.t = get_jv elt "classList"
 
+  let user_data elt key =
+    let open Option in
+    let key = Format.sprintf "data-%s" key in
+    El.at (Jstr.v key) elt >|= Jstr.to_string
+
   let clone_node ?(deep = true) elt =
     Jv.call (El.to_jv elt) "cloneNode" [| Jv.of_bool deep |] |> El.of_jv
 

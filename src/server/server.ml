@@ -64,6 +64,7 @@ let main (config : Config.t) interface port single () =
                  [
                    post "/comment/post" @@ Api.Comment.post ~config;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
+                   get "/share/:share_key/comments" Api.Comment.of_share;
                    get "/comments/:item_key" Api.Comment.list;
                  ];
                get "/comments/form/:item_key" Views.Comments.show;

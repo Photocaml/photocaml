@@ -10,9 +10,9 @@ type t = {
 }
 
 let to_message ?session_id
-    { text; id; author = Anonymous { id = user_id; username } } =
+    { text; id; item; author = Anonymous { id = user_id; username } } =
   let editor = Option.map_or ~default:false (String.equal user_id) session_id in
-  { Messages.Comment.id; text; username; editor }
+  { Messages.Comment.id; item_key = item.key; text; username; editor }
 
 module Query = struct
   open Caqti_type.Std
@@ -99,11 +99,7 @@ let for_item ~item_key (module Db : Caqti_lwt.CONNECTION) =
   Db.collect_list Query.select_by_item item_key
 
 let for_share ~share_key (module Db : Caqti_lwt.CONNECTION) =
-  match%lwt Db.collect_list Query.select_by_share share_key with
-  | Ok l -> Lwt.return l
-  | Error err ->
-      log.error (fun log -> log "%a" Caqti_error.pp err);
-      Lwt.return []
+  Db.collect_list Query.select_by_share share_key
 
 let count_for_item ~item_key (module Db : Caqti_lwt.CONNECTION) =
   Db.find Query.count_by_item item_key

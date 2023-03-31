@@ -83,12 +83,20 @@ let list request =
     log.debug (fun log -> log "Looking for item %S's comments" item_key);
     match%lwt Dream.sql request (Comment.for_item ~item_key) with
     | Ok messages ->
-        List.iter
-          ~f:(fun c ->
-            log.debug (fun log -> log "Found comment %S" c.Comment.text))
-          messages;
         let session_id = Dream.session_id request in
         let messages = List.map ~f:(Comment.to_message ~session_id) messages in
         Dream.json @@ Messages.Comment.encode_multi messages
     | Error c -> raise @@ Caqti_error.Exn c)
+  else Dream.empty `Unauthorized
+
+let of_share request =
+  let share_key = Dream.param request "share_key" in
+  let session = S.of_request request in
+  if S.get_shares session |> String.Set.mem share_key then
+    match%lwt Dream.sql request (Comment.for_share ~share_key) with
+    | Ok messages ->
+        let session_id = Dream.session_id request in
+        let messages = List.map ~f:(Comment.to_message ~session_id) messages in
+        Dream.json @@ Messages.Comment.encode_multi messages
+    | Error _ -> Dream.empty `Internal_Server_Error
   else Dream.empty `Unauthorized

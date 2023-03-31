@@ -10,6 +10,7 @@ module Tag = struct
     let a = a_class (List.rev_append base_classes classes) :: a in
     div ~a
 
+  let block ?c ?a l = div_with_classes [ "block" ] ?classes:c ?a l
   let box ?c ?a l = div_with_classes [ "box" ] ?classes:c ?a l
   let columns ?c ?a l = div_with_classes [ "columns" ] ?classes:c ?a l
   let column ?c ?a l = div_with_classes [ "column" ] ?classes:c ?a l
@@ -32,7 +33,7 @@ module Fragment = struct
     let heading = p ~a:[ a_class [ "panel-heading" ] ] [ txt title_ ] in
     Tag.panel (heading :: l)
 
-  let comment ~media_left { Messages.Comment.text; username; editor; _ } =
+  let comment ~media_left { Messages.Comment.id; text; username; editor; _ } =
     let open Tyxml.Html in
     let delete =
       if not editor then []
@@ -40,7 +41,15 @@ module Fragment = struct
         [
           div
             ~a:[ a_class [ "media-right" ] ]
-            [ button ~a:[ a_class [ "delete" ] ] [] ];
+            [
+              button
+                ~a:
+                  [
+                    a_class [ "delete" ];
+                    a_user_data "delete-id" (string_of_int id);
+                  ]
+                [];
+            ];
         ]
     in
     div
