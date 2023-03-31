@@ -10,11 +10,15 @@ struct
   module Comment = Messages.Comment
 
   let comments = ref @@ Fut.ok []
-  let subscribers = ref @@ []
+  let subscribers = ref []
 
   let subscribe ~(f : Comment.t list -> unit) =
     (* todo: careful, this can only grow... *)
-    subscribers := f :: !subscribers
+    subscribers := f :: !subscribers;
+    ignore
+      (let open Fut.Result_syntax in
+      let+ comments = !comments in
+      f comments)
 
   let fetch_comments () =
     let open Brr_io in
@@ -25,10 +29,12 @@ struct
       let* response = Fetch.url @@ Jstr.v url in
       let+ json = Fetch.Response.as_body response |> Fetch.Body.text in
       let coms = json |> Jstr.to_string |> Comment.decode_multi_exn in
-      List.iter !subscribers ~f:(fun f -> f coms);
       coms
     in
     comments := result;
+    ignore
+      (let+ coms = result in
+       List.iter !subscribers ~f:(fun f -> f coms));
     !comments
 
   let with_comment_refresh f =

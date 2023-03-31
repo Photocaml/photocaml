@@ -47,19 +47,19 @@ struct
 
   let show_comments coms =
     let open Option in
-    match !current_item_key with
-    | None -> failwith "no current item selected"
-    | Some current_item_key ->
-        let item_comments =
-          List.filter coms ~f:(fun { Messages.Comment.item_key; _ } ->
-              String.equal item_key current_item_key)
-        in
-        let html = List.map ~f:Fragment.comment item_comments in
-        let html =
-          Format.sprintf "%a" (Tyxml.Html.pp_elt ()) (Tyxml.Html.div html)
-        in
-        El.set_inner_html comments html;
-        bind_delete_buttons ~root:comments
+    let for_item item =
+      let item_comments =
+        List.filter coms ~f:(fun { Messages.Comment.item_key; _ } ->
+            String.equal item_key item)
+      in
+      let html = List.map ~f:Fragment.comment item_comments in
+      let html =
+        Format.sprintf "%a" (Tyxml.Html.pp_elt ()) (Tyxml.Html.div html)
+      in
+      El.set_inner_html comments html;
+      bind_delete_buttons ~root:comments
+    in
+    Option.iter for_item !current_item_key
 
   let set_comments_for_item item_key =
     let open Fut.Result_syntax in
