@@ -4,9 +4,12 @@
     - [ ] Display pictures' metadata
     - [ ] Picture name /  description
     - [ ] Picture upload
-    - [ ] Websocket for push updates of comments ?
+    - [ ] Websocket for push updates of comments
     - [ ] Videos
     - [-] Change sort order
+        - [x] Date-based
+        - [x] Random
+        - [ ] By comment count
     - [x] Diaporama in sort order
 - Accounts and roles
     - [ ] User accounts
@@ -14,6 +17,9 @@
     - [ ] Reply-to comments
     - [ ] Check which comments are new
     - [ ] Notification / mails
+- Administration
+    - [ ] Admin interface
+    - [ ] Album creation / edition
 - File management
     - [ ] Remove missing files from db when scanning
     - [ ] Detect moved files when scanning
@@ -21,7 +27,8 @@
 - DB
     - [ ] Database migration
 - Fallbacks
-    - [ ] Degraded but usable pages in noscript mode
+    - [-] Degraded but usable pages in noscript mode...
+    - [ ] ...including posting comments ?
     - [ ] A way to export a static version of an album
 
 # Unsatisfactory / need refactoring
