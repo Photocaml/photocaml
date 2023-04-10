@@ -3,4 +3,4 @@
  (flags -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std dream session messages model rights))
+ (libraries std dream session messages model))
