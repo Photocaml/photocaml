@@ -19,6 +19,7 @@ let find field t = String.Map.find_opt field t.exif
 let iso = find "ISO"
 let width t = find "width" t |> Option.get_exn_or "no width" |> int_of_string
 let height t = find "height" t |> Option.get_exn_or "no height" |> int_of_string
+let date_time_original t = find "DateTimeOriginal" t
 
 let orientation_ exif =
   let raw =

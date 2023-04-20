@@ -130,7 +130,14 @@ let show_images ~title ~(context : Config.Context.t) ~all_comments request
     images =
   let images =
     List.sort
-      ~cmp:(fun i1 i2 -> Fpath.compare i1.Image.source.path i2.source.path)
+      ~cmp:(fun i1 i2 ->
+        (* is that sort function cursed ? *)
+        match
+          ( Metadata.date_time_original i1.Image.metadata,
+            Metadata.date_time_original i2.Image.metadata )
+        with
+        | Some date, Some date' -> String.compare date date'
+        | _, _ -> Fpath.compare i1.Image.source.path i2.source.path)
       images
   in
   let share_key = Option.value ~default:"" context.share_key in
