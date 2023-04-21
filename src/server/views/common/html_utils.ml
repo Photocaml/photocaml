@@ -67,15 +67,20 @@ module Fragment = struct
           :: delete);
       ]
 
-  let comment_with_thumbnail ~src =
+  let comment_with_thumbnail ~key ~src =
     let media_left =
       let open Tyxml.Html in
+      let anchor = Format.sprintf "#%s" key in
       div
         ~a:[ a_class [ "media-left" ] ]
         [
-          img ~src ~alt:""
-            ~a:[ a_class [ "image"; "is-64x64"; "thumb-cropped" ] ]
-            ();
+          a
+            ~a:[ a_href anchor ]
+            [
+              img ~src ~alt:""
+                ~a:[ a_class [ "image"; "is-64x64"; "thumb-cropped" ] ]
+                ();
+            ];
         ]
     in
     comment ~media_left

@@ -94,12 +94,13 @@ let html request ~share_key ~config ~title ~all_comments images =
   in
   let columns =
     let comments =
-      List.map all_comments ~f:(fun c ->
+      List.map all_comments ~f:(fun (c : Comment.t) ->
+          let key = c.item.key in
           let src =
-            Cache.thumbnail_for ~root:(Fpath.v "/cache") ~config c.Comment.item
+            Cache.thumbnail_for ~root:(Fpath.v "/cache") ~config c.item
             |> Fpath.to_string
           in
-          Comment.to_message c |> Fragment.comment_with_thumbnail ~src)
+          Comment.to_message c |> Fragment.comment_with_thumbnail ~key ~src)
     in
     Tag.section
       [

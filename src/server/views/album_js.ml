@@ -124,6 +124,8 @@ module On_load () = struct
     |> Base64.data_utf_8_to_jstr |> Result.get_exn |> Jstr.to_string
     |> Messages.Image.decode_multi_exn |> Array.of_list
 
+  let current_slides_data = ref initial_slides_data
+
   let populate_gallery slides =
     let html =
       let buf = Buffer.create 16 in
@@ -156,6 +158,7 @@ module On_load () = struct
               copy
           | _ -> assert false
         in
+        current_slides_data := slides;
         Fut.return
         @@
         (populate_gallery slides;
@@ -171,6 +174,7 @@ module Main () = struct
 
   module Sidebar = Sidebar_js.On_load (Comments)
 
+  (* When slide change *)
   let on_content_activate () =
     let open Photoswipe in
     Lightbox.on Content_activate
@@ -191,38 +195,52 @@ module Main () = struct
       ps_lightbox;
     Lightbox.on Destroy ~f:set_fragment ps_lightbox
 
+  let open_item key =
+    Array.find_idx !current_slides_data ~f:(fun img ->
+        String.equal img.Messages.Image.key key)
+    |> Option.iter (fun (id, _) ->
+           Console.log [ (id, key) ];
+           Photoswipe.Lightbox.load_and_open ps_lightbox id gallery_container)
+
+  let scroll_to_item key =
+    let selector = Format.sprintf "#thumb-%s" key in
+    let thumb = El.select_one_exn ~selector () in
+    El.scroll_into_view thumb
+
+  let open_item_in_fragment () =
+    (* Only if nothing is already being shown *)
+    if
+      (not (Photoswipe.Lightbox.should_open ps_lightbox))
+      && Option.is_none (Photoswipe.Lightbox.pswp ps_lightbox)
+    then
+      let fragment =
+        Window.get_location G.window |> Uri.fragment |> Jstr.to_string
+      in
+      if not (String.is_empty fragment) then (
+        scroll_to_item fragment;
+        open_item fragment)
+
+  (* Watch url changes to open correct items *)
+  let on_popstate () =
+    let open Ev in
+    Ev.listen Brr.Window.History.Ev.popstate
+      (fun _ -> open_item_in_fragment ())
+      (Window.as_target G.window)
+
+  (* Start listening to events and initialize photoswipe *)
   let () =
-    Console.log [ "init photoswipe" ];
     on_content_activate ();
+    ignore @@ on_popstate ();
     Photoswipe.Lightbox.init ps_lightbox
 
-  (* Open the item indicated in the url *)
-  let () =
-    let fragment =
-      Window.get_location G.window |> Uri.fragment |> Jstr.to_string
-    in
-    let () =
-      if not (String.is_empty fragment) then
-        let selector = Format.sprintf "#thumb-%s" fragment in
-        let thumb = El.select_one_exn ~selector () in
-        El.scroll_into_view thumb
-    in
-    let res =
-      Array.find_idx initial_slides_data ~f:(fun img ->
-          String.equal img.Messages.Image.key fragment)
-    in
-    Option.iter
-      (fun (id, _) ->
-        Console.log [ (id, fragment) ];
-        Photoswipe.Lightbox.load_and_open ps_lightbox id gallery_container)
-      res
+  (* Open the item indicated in the url when loading the page *)
+  let () = open_item_in_fragment ()
 end
 
-(* Open image if in fragment on load *)
 let _ =
   let open Ev in
   listen dom_content_loaded
     (fun _ ->
-      let module M = Main () in
+      let module _ = Main () in
       ())
     (Window.as_target G.window)

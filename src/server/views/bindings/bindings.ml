@@ -70,7 +70,11 @@ module URL_search_params = struct
 end
 
 module Photoswipe = struct
+  type t = Jv.t
+
   module Slide = struct
+    type t = Jv.t
+
     module Data = struct
       type t = Jv.t
 
@@ -94,6 +98,7 @@ module Photoswipe = struct
   end
 
   module Lightbox = struct
+    type pswp = t
     type t = Jv.t
 
     let make options : t =
@@ -101,6 +106,8 @@ module Photoswipe = struct
       Jv.new' c [| Brr.El.to_jv options |]
 
     let init t = Jv.call t "init" [||] |> ignore
+    let pswp t : pswp option = Jv.find t "pswp"
+    let should_open t = Jv.get t "shouldOpen" |> Jv.to_bool
 
     let load_and_open t idx gallery =
       let options = Jv.obj [| ("gallery", El.to_jv gallery) |] in
@@ -139,4 +146,6 @@ module Photoswipe = struct
           let ev = Jv.of_string "contentActivate" in
           Jv.call t "on" [| ev; Jv.repr f' |] |> ignore
   end
+
+  let current_slide t : Slide.t = Jv.get t "currSlide"
 end

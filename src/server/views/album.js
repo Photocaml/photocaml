@@ -13,6 +13,8 @@ const options = {
   counter: false,
   pswpModule: () => import('/static/photoswipe.esm.min.js'),
 
+  returnFocus: false,
+
   // Recommended PhotoSwipe options for this plugin
   allowPanToNext: false, // prevent swiping to the next slide when image is zoomed
   allowMouseDrag: true, // display dragging cursor at max zoom level
