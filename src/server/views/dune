@@ -15,7 +15,7 @@
  (name album_js)
  (modules album_js sidebar_js)
  (flags -open Std_js)
- (libraries std_js brr messages bindings common)
+ (libraries std_js brr utils messages bindings common)
  (modes js))
 
 (executable

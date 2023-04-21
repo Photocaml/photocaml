@@ -59,6 +59,7 @@ let main (config : Config.t) interface port single () =
                    get "" Views.Home.html;
                    get "/" Views.Home.html;
                    get "/:sharing_key" Share.handler;
+                   get "/:sharing_key/:item_key" Share.handler;
                  ];
                scope "/api" []
                  [
