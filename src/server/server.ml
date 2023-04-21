@@ -39,7 +39,7 @@ let main (config : Config.t) interface port single () =
   Dream.initialize_log ~level:config.log_level ();
   try_libev ();
   Dream.run ?interface ?port ~adjust_terminal:false ~stop:(Lwt_mvar.take stop)
-  @@ Dream.logger
+  @@ Dream.logger @@ Dream_encoding.compress
   @@ (fun inner_handler request ->
        Dream.set_field request Config.field config;
        inner_handler request)

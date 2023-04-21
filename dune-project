@@ -19,6 +19,7 @@
   containers
   conf-libev ; Required for Lwt
   dream
+  dream-encoding
   fpath
   lwt_ppx
   mirage-crypto-rng

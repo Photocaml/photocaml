@@ -15,6 +15,7 @@ depends: [
   "containers"
   "conf-libev"
   "dream"
+  "dream-encoding"
   "fpath"
   "lwt_ppx"
   "mirage-crypto-rng"
