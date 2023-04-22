@@ -1,6 +1,7 @@
 exception Not_in_library
 
 type t = {
+  base_url : string;
   data_folder : Fpath.t;
   library_folder : Fpath.t;
   cache_folder : Fpath.t;
@@ -12,6 +13,7 @@ type t = {
 let default =
   let data_folder = Fpath.v "data" in
   {
+    base_url = "https://www.example.com";
     data_folder;
     library_folder = Fpath.v "library";
     cache_folder = Fpath.v "cache";

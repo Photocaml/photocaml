@@ -54,8 +54,18 @@ module Serve = struct
     let doc = "Set the listening port. Defaults to 8080" in
     Arg.(value & opt (some int) None & info [ "port" ] ~doc)
 
+  let base_url =
+    let doc =
+      "Indicates the based url used to access the server. This url should not \
+       end with a trailing slash. For example \"https://photos.example.org\""
+    in
+    let env = Cmd.Env.info "BASE_URL" in
+    Arg.(value & opt (some string) None & info [ "base-url" ] ~env ~doc)
+
   let term =
-    Term.(const Server.main $ config $ interface $ port $ single $ const ())
+    Term.(
+      const Server.main $ config $ interface $ port $ base_url $ single
+      $ const ())
 end
 
 let cmd_serve =
