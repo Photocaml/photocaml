@@ -207,6 +207,10 @@ module Main () = struct
     let thumb = El.select_one_exn ~selector () in
     El.scroll_into_view thumb
 
+  let scroll_to_and_open_item key =
+    scroll_to_item key;
+    open_item key
+
   let open_item_in_url () =
     (* Only if nothing is already being shown *)
     if
@@ -214,23 +218,32 @@ module Main () = struct
         (not (should_open ps_lightbox)) && Option.is_none (pswp ps_lightbox))
     then
       let key = Window.get_location G.window |> Utils.Routing.get_item_key in
-      Option.iter
-        (fun key ->
-          scroll_to_item key;
-          open_item key)
-        key
+      Option.iter scroll_to_and_open_item key
 
-  (* Watch url changes to open correct items *)
-  let on_popstate () =
-    let open Ev in
-    Ev.listen Brr.Window.History.Ev.popstate
-      (fun _ -> open_item_in_url ())
-      (Window.as_target G.window)
+  (* We need to intercept links that dynamically open images *)
+  let on_item_link_click () =
+    let set_listener el () =
+      let open Ev in
+      listen click (fun event ->
+          El.at (Jstr.v "data-item-key") el
+          |> Option.iter (fun key ->
+                 Ev.prevent_default event;
+                 let new_key = Jstr.to_string key in
+                 Console.log [ new_key ];
+                 set_item_key_uri ~new_key ();
+                 open_item_in_url ()))
+      @@ El.as_target el
+      |> ignore
+    in
+
+    Brr.El.fold_find_by_selector set_listener
+      (Jstr.of_string "a[data-link-type=\"item\"]")
+      ()
 
   (* Start listening to events and initialize photoswipe *)
   let () =
     on_content_activate ();
-    ignore @@ on_popstate ();
+    on_item_link_click ();
     Photoswipe.Lightbox.init ps_lightbox
 
   (* Open the item indicated in the url when loading the page *)

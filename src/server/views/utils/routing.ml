@@ -17,8 +17,9 @@ let get_item_key uri = of_uri uri |> get_item_key
 
 let rec replace_item_key ~new_key acc = function
   | [] -> acc
-  | "share" :: share_key :: _item_key :: tl ->
-      List.concat [ List.rev tl; [ new_key; share_key; "share" ]; acc ]
+  | [ "share"; share_key ] | [ "share"; share_key; _ ] ->
+      let tl = share_key :: "share" :: acc in
+      if String.is_empty new_key then tl else new_key :: tl
   | hd :: tl -> replace_item_key ~new_key (hd :: acc) tl
 
 let replace_item_key ~new_key uri =
