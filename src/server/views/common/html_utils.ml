@@ -19,6 +19,12 @@ module Tag = struct
   let section ?c ?a l =
     let a = with_classes [ "section" ] ?classes:c ?a () in
     section ~a l
+
+  module Meta = struct
+    let og ~name content =
+      let property = Format.sprintf "og:%s" name in
+      meta ~a:[ a_property property; a_content content ] ()
+  end
 end
 
 module Fragment = struct

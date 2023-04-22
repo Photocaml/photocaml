@@ -44,8 +44,10 @@ let navbar ?(always_visible_navbar_items = []) ?(additional_menu_items = [])
       div ~a:[ a_class [ "navbar-menu" ] ] menu_items;
     ]
 
-let make ~css ?(js = []) ~title ?always_visible_navbar_items
-    ?additional_menu_items ?(body_data = []) content =
+let make ~css ?(js = []) ~title
+    ?(additional_meta_items : Html_types.head_content_fun Tyxml_html.elt list =
+      []) ?always_visible_navbar_items ?additional_menu_items ?(body_data = [])
+    content =
   let css_href = Format.sprintf "/static/%s" css in
   let navbar =
     navbar ?always_visible_navbar_items ?additional_menu_items title
@@ -59,17 +61,14 @@ let make ~css ?(js = []) ~title ?always_visible_navbar_items
   let body_data =
     List.map body_data ~f:(fun (name, value) -> a_user_data name value)
   in
+  let meta =
+    meta
+      ~a:[ a_name "viewport"; a_content "width=device-width, initial-scale=1" ]
+      ()
+    :: additional_meta_items
+  in
   html
     (head
        (title (txt "Photocaml"))
-       [
-         meta
-           ~a:
-             [
-               a_name "viewport";
-               a_content "width=device-width, initial-scale=1";
-             ]
-           ();
-         link ~rel:[ `Stylesheet ] ~href:css_href ();
-       ])
+       (link ~rel:[ `Stylesheet ] ~href:css_href () :: meta))
     (body ~a:body_data (navbar :: List.concat [ content; js ]))

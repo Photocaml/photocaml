@@ -5,6 +5,7 @@ let log = Dream.sub_log "photocaml.share"
 let handler (request : Dream.request) =
   let config = Config.from_req request in
   let share_key = Dream.param request "sharing_key" in
+  let item_key = Option.wrap (Dream.param request) "item_key" in
 
   let open Lwt_result.Syntax in
   match%lwt Dream.sql request (Model.Share.of_key ~share_key) with
@@ -40,8 +41,8 @@ let handler (request : Dream.request) =
 
           (* todo: seems like a bad use of a "context", better store the session itself  *)
           let context = Config.Context.make ~share_key config in
-          Views.Album.show_images ~context ~title:share.album.name ~all_comments
-            request images
+          Views.Album.show_images ~context ?item_key ~title:share.album.name
+            ~all_comments request images
       | Error err ->
           log.error (fun log -> log "Oups: %a" Caqti_error.pp err);
           Dream.not_found request)

@@ -52,17 +52,21 @@ let gallery images =
 
 let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
-let html request ~share_key ~config ~title ~all_comments images =
+let html request ~share_key ?item_key ~config ~title ~all_comments images =
   let csrf_token = Dream.csrf_token request in
   let username =
     Option.value ~default:"" @@ S.(get_username @@ of_request request)
   in
+  let current_item = ref None in
   let%lwt images =
     Lwt_list.map_p
-      (fun img ->
+      (fun (img : Image.t) ->
         let%lwt comment_count =
-          Dream.sql request (Comment.count_for_item ~item_key:img.Image.key)
+          Dream.sql request (Comment.count_for_item ~item_key:img.key)
         in
+        Option.iter
+          (fun key -> if String.equal img.key key then current_item := Some img)
+          item_key;
         let comment_count = Result.get_or ~default:0 comment_count in
         Lwt.return @@ prepare_image ~comment_count ~config img)
       images
@@ -113,11 +117,23 @@ let html request ~share_key ~config ~title ~all_comments images =
       ]
   in
   let body_data = [ ("share-key", share_key) ] in
+  let additional_meta_items =
+    match !current_item with
+    | Some item ->
+        let src =
+          Cache.thumbnail_for ~root:(Fpath.v "/cache") ~config item
+          |> Fpath.segs |> Dream.to_path
+        in
+        let src = Format.sprintf "%s%s" config.base_url src in
+        [ Html_utils.Tag.Meta.og ~name:"image" src ]
+    | None -> []
+  in
   let html =
     let photoswipe_container = Tyxml.Html.(div ~a:[ a_id "photoswipe" ] []) in
     Layout_main.make ~css:"_album.css"
       ~js:[ "_album.js"; "album_js.bc.js" ]
-      ~title ~always_visible_navbar_items ~additional_menu_items ~body_data
+      ~title ~additional_meta_items ~always_visible_navbar_items
+      ~additional_menu_items ~body_data
       [
         Sidebar.html ~csrf_token ~username;
         columns;
@@ -127,8 +143,8 @@ let html request ~share_key ~config ~title ~all_comments images =
   in
   Lwt.return @@ Format.asprintf "%a" (Tyxml.Html.pp ()) html
 
-let show_images ~title ~(context : Config.Context.t) ~all_comments request
-    images =
+let show_images ~title ~(context : Config.Context.t) ?item_key ~all_comments
+    request images =
   let images =
     List.sort
       ~cmp:(fun i1 i2 ->
@@ -143,6 +159,7 @@ let show_images ~title ~(context : Config.Context.t) ~all_comments request
   in
   let share_key = Option.value ~default:"" context.share_key in
   let%lwt html =
-    html request ~config:context.config ~share_key ~title ~all_comments images
+    html request ~config:context.config ~share_key ?item_key ~title
+      ~all_comments images
   in
   Dream.html html
