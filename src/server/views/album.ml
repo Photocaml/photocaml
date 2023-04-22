@@ -125,7 +125,8 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
           |> Fpath.segs |> Dream.to_path
         in
         let src = Format.sprintf "%s%s" config.base_url src in
-        [ Html_utils.Tag.Meta.og ~name:"image" src ]
+        let width, height = Cache.thumb_size ~config item in
+        Html_utils.Tag.Meta.og_image ~src ~width ~height
     | None -> []
   in
   let html =

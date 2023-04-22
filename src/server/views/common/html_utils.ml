@@ -24,6 +24,13 @@ module Tag = struct
     let og ~name content =
       let property = Format.sprintf "og:%s" name in
       meta ~a:[ a_property property; a_content content ] ()
+
+    let og_image ~src ~height ~width =
+      [
+        og ~name:"image" src;
+        og ~name:"image:width" (string_of_int width);
+        og ~name:"image:height" (string_of_int height);
+      ]
   end
 end
 

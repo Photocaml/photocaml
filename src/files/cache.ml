@@ -23,10 +23,23 @@ let tiles_for ?root ~(config : Config.t) image =
   let name = Format.sprintf "%s_files" image.source.name in
   Fpath.(folder / name)
 
+(* todo: factor these in utils *)
 let full_size ~(config : Config.t) image =
   let source_width, source_height = Image.size image in
   let max_dim = max source_width source_height in
   let max_size = config.full_image_max_size in
+  if max_size > max_dim then (source_width, source_height)
+  else if source_width > source_height then
+    let factor = float_of_int max_size /. float_of_int source_width in
+    (max_size, int_of_float (factor *. float_of_int source_height) + 1)
+  else
+    let factor = float_of_int max_size /. float_of_int source_height in
+    (int_of_float (factor *. float_of_int source_width) + 1, max_size)
+
+let thumb_size ~(config : Config.t) image =
+  let source_width, source_height = Image.size image in
+  let max_dim = max source_width source_height in
+  let max_size = config.thumb_max_size in
   if max_size > max_dim then (source_width, source_height)
   else if source_width > source_height then
     let factor = float_of_int max_size /. float_of_int source_width in

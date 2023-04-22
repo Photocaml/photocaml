@@ -65,7 +65,8 @@ let make_thumb ~(config : Config.t) (image : Image.t) =
     ~cache_path:(Cache.thumbnail_for ~config)
     image
     ~make:(fun dest ->
-      run_with_log @@ vips_resize ~size:250 ~source:image.source.path ~dest)
+      let size = config.thumb_max_size in
+      run_with_log @@ vips_resize ~size ~source:image.source.path ~dest)
     ~read:(fun _ -> Lwt.return ())
 
 let make_full ~(config : Config.t) (image : Image.t) =

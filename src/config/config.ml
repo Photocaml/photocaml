@@ -6,6 +6,7 @@ type t = {
   library_folder : Fpath.t;
   cache_folder : Fpath.t;
   full_image_max_size : int;
+  thumb_max_size : int;
   log_level : Dream.log_level;
   database : Fpath.t;
 }
@@ -18,6 +19,7 @@ let default =
     library_folder = Fpath.v "library";
     cache_folder = Fpath.v "cache";
     full_image_max_size = 1600;
+    thumb_max_size = 250;
     log_level = `Warning;
     database = Fpath.(data_folder / "db.sqlite");
   }
