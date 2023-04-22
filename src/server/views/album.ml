@@ -121,11 +121,11 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
     match !current_item with
     | Some item ->
         let src =
-          Cache.thumbnail_for ~root:(Fpath.v "/cache") ~config item
+          Cache.full_for ~root:(Fpath.v "/cache") ~config item
           |> Fpath.segs |> Dream.to_path
         in
         let src = Format.sprintf "%s%s" config.base_url src in
-        let width, height = Cache.thumb_size ~config item in
+        let width, height = Cache.full_size ~config item in
         Html_utils.Tag.Meta.og_image ~src ~width ~height
     | None -> []
   in
