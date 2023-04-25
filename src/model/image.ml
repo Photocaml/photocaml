@@ -12,10 +12,7 @@ type source = {
 type t = { key : string; source : source; metadata : Metadata.t }
 type images = t list
 
-module Query = struct
-  open Caqti_type.Std
-  open Caqti_request.Infix
-
+module Schema = struct
   let table =
     {| CREATE TABLE items (
       key VARCHAR(255) UNIQUE PRIMARY KEY,
@@ -26,6 +23,31 @@ module Query = struct
       st_mtime FLOAT,
       st_ctime FLOAT,
       metadata BLOB) |}
+
+  let table_v2 =
+    {| CREATE TABLE items_v2 (
+      id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
+      key VARCHAR(255) UNIQUE,
+      name VARCHAR(255),
+      source_path VARCHAR(255),
+      path_in_library VARCHAR(255),
+      st_size INT,
+      st_mtime FLOAT,
+      st_ctime FLOAT,
+      metadata BLOB) |}
+
+  let move_to_v2 = {| INSERT INTO items_v2 SELECT * FROM items; |}
+
+  let remove_v1 =
+    {| DROP TABLE items;
+      ALTER TABLE items_v2 RENAME TO items |}
+
+  let migrations = [| [| [ table ] |] |]
+end
+
+module Query = struct
+  open Caqti_type.Std
+  open Caqti_request.Infix
 
   let caqti_type =
     let encode

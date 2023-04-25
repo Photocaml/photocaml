@@ -8,10 +8,7 @@ type t = {
   path_in_library : Fpath.t;
 }
 
-module Query = struct
-  open Caqti_type.Std
-  open Caqti_request.Infix
-
+module Schema = struct
   let table =
     {| CREATE TABLE albums (
       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
@@ -19,6 +16,13 @@ module Query = struct
       description TEXT,
       source_path VARCHAR(255),
       path_in_library VARCHAR(255)) |}
+
+  let migrations = [| [| [ table ] |] |]
+end
+
+module Query = struct
+  open Caqti_type.Std
+  open Caqti_request.Infix
 
   let caqti_type =
     let encode { id; name; description; source_path; path_in_library } =

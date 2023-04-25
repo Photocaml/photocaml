@@ -1,38 +1,9 @@
-let log = Dream.sub_log "photocaml.database"
+module Schema = Model.Schema
+
+let log = Dream.sub_log "database"
 
 open Lwt_result.Syntax
 open Lwt.Infix
-
-module Schema = struct
-  open Caqti_request.Infix
-  open Caqti_type.Std
-
-  let oneshot = false
-  let version = 1
-
-  let migrate_queries =
-    let mk_query sql = (unit ->. unit) ~oneshot sql in
-    [|
-      List.map ~f:mk_query
-        [
-          {| CREATE TABLE migration
-              (id INT NOT NULL PRIMARY KEY CHECK(id = 0),
-               schema_version INT ) |};
-          Format.sprintf {| INSERT INTO migration VALUES ( 0, %i ) |} version;
-          Model.Session.Query.table;
-          Model.Image.Query.table;
-          Model.Album.Query.table;
-          Model.Images_of_album.Query.table;
-          Model.Share.Query.table;
-          Model.Comment.Query.table;
-        ];
-    |]
-
-  let () = assert (version = Array.length migrate_queries)
-
-  let schema_version_query =
-    (unit ->! int) @@ {| SELECT schema_version FROM migration LIMIT 1 |}
-end
 
 let count_tables =
   Caqti_request.Infix.(Caqti_type.(unit ->! int))
@@ -45,19 +16,24 @@ let get_schema_version (module Db : Caqti_lwt.CONNECTION) =
     num_tables = 0
   in
   if not is_empty then
-    let+ version = Db.find Schema.schema_version_query () in
+    let+ version = Db.find Schema.Q.current_version () in
     version
   else Lwt.return (Ok 0)
 
 let migrate_to (module Db : Caqti_lwt.CONNECTION) i =
   log.info (fun log -> log "Migrating to schema version %i" (i + 1));
+  let mk_query s = Caqti_request.Infix.(Caqti_type.(unit ->. unit)) s in
   try%lwt
+    let migration = Schema.migrations.(i) |> Array.to_list in
     (* We stop the iteration at the first error *)
     Lwt_list.iter_s
-      (fun q ->
-        Db.exec q ()
-        |> Lwt_result.iter_error (fun err -> raise @@ Caqti_error.Exn err))
-      Schema.migrate_queries.(i)
+      (fun stage ->
+        Lwt_list.iter_s
+          (fun q ->
+            Db.exec (mk_query q) ()
+            |> Lwt_result.iter_error (fun err -> raise @@ Caqti_error.Exn err))
+          stage)
+      migration
     |> Lwt_result.ok
   with Caqti_error.Exn err -> Lwt_result.fail err
 

@@ -6,10 +6,7 @@ type t = {
   album : Album.t;
 }
 
-module Query = struct
-  open Caqti_type.Std
-  open Caqti_request.Infix
-
+module Schema = struct
   let table =
     {|
     CREATE TABLE shares (
@@ -18,6 +15,13 @@ module Query = struct
       anon_comments_enabled BOOLEAN DEFAULT true,
       anon_comments_locked BOOLEAN DEFAULT false,
       album_id INT) |}
+
+  let migrations = [| [| [ table ] |] |]
+end
+
+module Query = struct
+  open Caqti_type.Std
+  open Caqti_request.Infix
 
   (* todo: harder to provision with this: but we should use it
         FOREIGN KEY(album_id) REFERENCES albums(id))*)

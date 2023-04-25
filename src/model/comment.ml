@@ -14,10 +14,7 @@ let to_message ?session_id
   let editor = Option.map_or ~default:false (String.equal user_id) session_id in
   { Messages.Comment.id; item_key = item.key; text; username; editor }
 
-module Query = struct
-  open Caqti_type.Std
-  open Caqti_request.Infix
-
+module Schema = struct
   let table =
     {| CREATE TABLE comments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -28,6 +25,13 @@ module Query = struct
       anon_name VARCHAR(255),
       text BLOB,
       FOREIGN KEY(item_key) REFERENCES items(key)) |}
+
+  let migrations = [| [| [ table ] |] |]
+end
+
+module Query = struct
+  open Caqti_type.Std
+  open Caqti_request.Infix
 
   let caqty_author =
     let open User in
