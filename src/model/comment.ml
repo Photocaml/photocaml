@@ -26,7 +26,10 @@ module Schema = struct
       text BLOB,
       FOREIGN KEY(item_key) REFERENCES items(key)) |}
 
-  let migrations = [| [| [ table ] |] |]
+  let add_foreign_key_index =
+    {| CREATE INDEX comments_item_key_index ON comments(item_key) |}
+
+  let migrations = [| [| [ table ] |]; [| [ add_foreign_key_index ] |] |]
 end
 
 module Query = struct
@@ -84,8 +87,8 @@ module Query = struct
       INNER JOIN items ON items.key = comments.item_key
       WHERE item_key IN (
         SELECT items.key FROM shares
-        INNER JOIN images_of_album ON images_of_album.album_id = shares.album_id
-        INNER JOIN items ON items.key = images_of_album.image_key
+        INNER JOIN items_of_album ON items_of_album.album_id = shares.album_id
+        INNER JOIN items ON items.key = items_of_album.item_key
         WHERE shares.key IS ?)
       ORDER BY post_time DESC |}
 

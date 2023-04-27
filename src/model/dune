@@ -2,5 +2,5 @@
  (name model)
  (flags -open Std)
  (preprocess
-  (pps lwt_ppx))
+  (pps lwt_ppx ppx_yojson_conv))
  (libraries std dream config messages))

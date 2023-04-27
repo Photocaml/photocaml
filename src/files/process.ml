@@ -54,6 +54,12 @@ let vips_dzsave ~source ~dir name =
       "--suffix=.jpg[Q=85]";
     |] )
 
+let backup_db_sqlite3 file =
+  let path = Fpath.to_string file in
+  let query = Format.sprintf ".backup '%s.bak'" path in
+  let cmd = ("", [| "sqlite3"; path; query |]) in
+  run_with_log cmd
+
 let get_metadata image = Lwt_process.pread @@ identity_command image
 
 let get_metadata source =
@@ -103,3 +109,5 @@ let source pool ~(config : Config.t) ?(cache = [ Cache.Thumbnail ]) source =
   let%lwt image = Image.make ~config pool ~get_metadata source in
   let%lwt () = image_cache ~config ~components:cache image in
   Lwt.return image
+
+let () = Db.backup_db_sqlite3_forward := backup_db_sqlite3

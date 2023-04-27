@@ -9,6 +9,22 @@ let count_tables =
   Caqti_request.Infix.(Caqti_type.(unit ->! int))
   @@ {|SELECT count(*) FROM sqlite_master WHERE type = 'table';|}
 
+let foreign_keys on_off =
+  let on_off = match on_off with `ON -> "ON" | `OFF -> "OFF" in
+  Caqti_request.Infix.(Caqti_type.Std.(unit ->. unit))
+  @@ Format.sprintf "PRAGMA foreign_keys = %s" on_off
+
+let set_foreign (module Db : Caqti_lwt.CONNECTION) on_off =
+  match Caqti_driver_info.dialect_tag Db.driver_info with
+  | `Sqlite -> Db.exec (foreign_keys `OFF) ()
+  | _ -> Lwt.return (Ok ())
+
+let with_foreign_keys_off db f x =
+  let%lwt _ = set_foreign db `Off in
+  let%lwt result = f x in
+  let%lwt _ = set_foreign db `On in
+  Lwt.return result
+
 let get_schema_version (module Db : Caqti_lwt.CONNECTION) =
   let* is_empty =
     let+ num_tables = Db.find count_tables () in
@@ -37,10 +53,15 @@ let migrate_to (module Db : Caqti_lwt.CONNECTION) i =
     |> Lwt_result.ok
   with Caqti_error.Exn err -> Lwt_result.fail err
 
+let backup_db_sqlite3_forward : (Fpath.t -> unit Lwt.t) ref =
+  ref (fun _ -> failwith "Unitialized forward declaration")
+
+let backup_db ~file = !backup_db_sqlite3_forward file
+
 (* todo error handling is quite bad here should
    [ ] Precisely log errors
    [x] use a transaction to keep the db in a working state *)
-let initialize_or_migrate_db (module Db : Caqti_lwt.CONNECTION) =
+let initialize_or_migrate_db ~file (module Db : Caqti_lwt.CONNECTION) =
   (let* version = get_schema_version (module Db) in
    log.info (fun log ->
        log "Expected/Current schema version %i/%i" Schema.version version);
@@ -51,7 +72,11 @@ let initialize_or_migrate_db (module Db : Caqti_lwt.CONNECTION) =
      else Lwt_result.return true
    in
    if version = Schema.version then Lwt.return (Ok false)
-   else Db.with_transaction (apply_migration version))
+   else
+     let%lwt () = backup_db ~file in
+     with_foreign_keys_off
+       (module Db)
+       Db.with_transaction (apply_migration version))
   |> Lwt_result.map_error (fun err ->
          log.error (fun log ->
              log "An error occurred while migrating the database %a"
@@ -68,18 +93,10 @@ let provision (module Db : Caqti_lwt.CONNECTION) =
   log.info (fun log -> log "Provisionning database");
   Lwt_result.return ()
 
-let init (module Db : Caqti_lwt.CONNECTION) =
-  let foreign_keys_on =
-    Caqti_request.Infix.(Caqti_type.Std.(unit ->. unit))
-      "PRAGMA foreign_keys = ON"
-  in
-  let%lwt _ =
-    match Caqti_driver_info.dialect_tag Db.driver_info with
-    | `Sqlite -> Db.exec foreign_keys_on ()
-    | _ -> Lwt.return (Ok ())
-  in
+let init ~file (module Db : Caqti_lwt.CONNECTION) =
+  let%lwt _ = set_foreign (module Db) `On in
   let db = (module Db : Caqti_lwt.CONNECTION) in
-  initialize_or_migrate_db db >>= function
+  initialize_or_migrate_db ~file db >>= function
   | Ok happenned -> Lwt.return ()
   | Error err -> Lwt.fail (Caqti_error.Exn err)
 

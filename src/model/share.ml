@@ -1,4 +1,5 @@
 type t = {
+  id : int option;
   key : string;
   enabled : bool;
   anon_comments_enabled : bool;
@@ -16,7 +17,23 @@ module Schema = struct
       anon_comments_locked BOOLEAN DEFAULT false,
       album_id INT) |}
 
-  let migrations = [| [| [ table ] |] |]
+  let table_v2 =
+    {|
+    CREATE TABLE shares_v2 (
+      id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
+      key VARCHAR(255) UNIQUE,
+      enabled BOOLEAN DEFAULT true,
+      anon_comments_enabled BOOLEAN DEFAULT true,
+      anon_comments_locked BOOLEAN DEFAULT false,
+      album_id INT) |}
+
+  let copy = {| INSERT INTO shares_v2 SELECT rowid, * FROM shares |}
+
+  let to_v2 =
+    Migration_utils.alter_table ~table_name:"shares"
+      ~temp_table_name:"shares_v2" ~temp_table:table_v2 ~copy ()
+
+  let migrations = [| [| [ table ] |]; [| to_v2 |] |]
 end
 
 module Query = struct
@@ -27,21 +44,28 @@ module Query = struct
         FOREIGN KEY(album_id) REFERENCES albums(id))*)
   let caqti_type =
     let encode
-        { key; enabled; anon_comments_enabled; anon_comments_locked; album } =
+        { id; key; enabled; anon_comments_enabled; anon_comments_locked; album }
+        =
       Ok
-        ( (key, enabled, anon_comments_enabled, (anon_comments_locked, album.id)),
+        ( ( (id, key),
+            enabled,
+            anon_comments_enabled,
+            (anon_comments_locked, album.id) ),
           album )
     in
     let decode
-        ( ( key,
+        ( ( (id, key),
             enabled,
             anon_comments_enabled,
             (anon_comments_locked, _album_id) ),
           album ) =
-      Ok { key; enabled; anon_comments_enabled; anon_comments_locked; album }
+      Ok
+        { id; key; enabled; anon_comments_enabled; anon_comments_locked; album }
     in
     let rep =
-      tup2 (tup4 string bool bool (tup2 bool int)) Album.Query.caqti_type
+      tup2
+        (tup4 (tup2 (option int) string) bool bool (tup2 bool int))
+        Album.Query.caqti_type
     in
     custom ~encode ~decode rep
 

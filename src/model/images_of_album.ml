@@ -10,7 +10,34 @@ module Schema = struct
       FOREIGN KEY(album_id) REFERENCES albums(id)
       FOREIGN KEY(image_key) REFERENCES items(key)) |}
 
-  let migrations = [| [| [ table ] |] |]
+  let table_v2 =
+    {| CREATE TABLE images_of_album_v2 (
+      album_id INTEGER,
+      item_key VARCHAR(255),
+      FOREIGN KEY(album_id) REFERENCES albums(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+      FOREIGN KEY(item_key) REFERENCES items(key)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE) |}
+
+  let copy = {| INSERT INTO images_of_album_v2 SELECT * FROM images_of_album |}
+
+  let to_v2 =
+    Migration_utils.alter_table ~table_name:"images_of_album"
+      ~new_name:"items_of_album" ~temp_table_name:"images_of_album_v2"
+      ~temp_table:table_v2 ~copy ()
+
+  let add_foreign_key_indexes =
+    [
+      {| CREATE INDEX items_of_album_album_id_index
+        ON items_of_album(album_id) |};
+      {| CREATE INDEX items_of_album_item_key_index
+        ON items_of_album(item_key) |};
+    ]
+
+  let migrations =
+    [| [| [ table ] |]; [| List.append to_v2 add_foreign_key_indexes |] |]
 end
 
 module Query = struct
@@ -24,11 +51,11 @@ module Query = struct
     custom ~encode ~decode rep
 
   let insert =
-    (caqti_type ->. unit) @@ "INSERT INTO images_of_album VALUES (?,?)"
+    (caqti_type ->. unit) @@ "INSERT INTO items_of_album VALUES (?,?)"
 
   let images_of_album =
     (int ->* string)
-    @@ "SELECT image_key FROM images_of_album WHERE album_id IS ?"
+    @@ "SELECT item_key FROM items_of_album WHERE album_id IS ?"
 end
 
 let for_album album (module Db : Caqti_lwt.CONNECTION) =

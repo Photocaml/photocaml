@@ -14,13 +14,13 @@ let try_libev () =
            built with libev support. See \
            https://github.com/ocsigen/lwt/issues/740")
 
-let initialize_db_middleware =
+let initialize_db_middleware ~file =
   let initialized = ref false in
   fun (inner_handler : Dream.handler) request ->
     let%lwt () =
       if not !initialized then (
         initialized := true;
-        Dream.sql request Db.init)
+        Dream.sql request (Db.init ~file))
       else Lwt.return ()
     in
     inner_handler request
@@ -49,7 +49,8 @@ let main (config : Config.t) interface port base_url single () =
        Dream.set_field request Config.field config;
        inner_handler request)
   @@ Dream.sql_pool (Config.database_uri config)
-  @@ initialize_db_middleware @@ single_middleware
+  @@ initialize_db_middleware ~file:config.database
+  @@ single_middleware
   @@ Dream.(
        router
          [

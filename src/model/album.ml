@@ -17,7 +17,7 @@ module Schema = struct
       source_path VARCHAR(255),
       path_in_library VARCHAR(255)) |}
 
-  let migrations = [| [| [ table ] |] |]
+  let migrations = [| [| [ table ] |]; [||] |]
 end
 
 module Query = struct

@@ -44,7 +44,7 @@ struct
             merge_migrations acc T.Schema.migrations)
           tl
 
-  let version = 1
+  let version = 2
   let () = assert (Array.length migrations = version)
 end
 
@@ -55,10 +55,14 @@ module Migration = struct
         (id INT NOT NULL PRIMARY KEY CHECK(id = 0),
          schema_version INT ) |}
 
-    let update_version i =
-      Format.sprintf {| INSERT INTO migration VALUES ( 0, %i ) |} i
+    let version_1 = {| INSERT INTO migration VALUES ( 0, 1 ) |}
 
-    let migrations = [| [| [ table; update_version 1 ] |] |]
+    let update_version i =
+      Format.sprintf {| UPDATE migration SET schema_version = %i WHERE id = 0 |}
+        i
+
+    let migrations =
+      [| [| [ table; version_1 ] |]; [| [ update_version 2 ] |] |]
   end
 
   module Q = struct
@@ -80,6 +84,7 @@ module T = Make (struct
       (module Images_of_album);
       (module Share);
       (module Comment);
+      (module Tag);
     ]
 end)
 
