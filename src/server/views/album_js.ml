@@ -197,7 +197,11 @@ module Main () = struct
     [
       Ev.listen Ev.pointermove on_move ev_target;
       (* We also "wake" on click for cases like user mashing the left/right arrows *)
-      Ev.listen Ev.pointerdown on_move ev_target;
+      Ev.listen Ev.pointerdown
+        (fun event ->
+          let type_ = Ev.as_type event |> Ev.Pointer.type' |> Jstr.to_string in
+          if not (String.equal type_ "touch") then on_move event)
+        ev_target;
     ]
 
   let show_hide_ui ?target () =
