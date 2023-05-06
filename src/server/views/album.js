@@ -63,7 +63,6 @@ lightbox.on('uiRegister', function() {
     isButton: true,
     html: '<img src="/static/icons/fullscreen.svg" width="29" />',
     onClick: e => {
-      console.log(e.target.src);
       if(!document.fullscreenElement) {
         // FIXME: the icon should also change when fullscreen
         // is already on when launching the viewer
