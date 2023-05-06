@@ -14,6 +14,7 @@ const options = {
   pswpModule: () => import('/static/photoswipe.esm.min.js'),
 
   returnFocus: false,
+  bgOpacity: 0.94,
 
   // Recommended PhotoSwipe options for this plugin
   allowPanToNext: false, // prevent swiping to the next slide when image is zoomed
