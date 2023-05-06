@@ -47,11 +47,36 @@ sidebar.addEventListener('transitionend', () => {
 lightbox.on('uiRegister', function() {
   lightbox.pswp.ui.registerElement({
     name: 'comment-button',
-    ariaLabel: 'Show comments',
-    order: 19,
+    ariaLabel: 'Show sidebar',
+    order: 18,
     isButton: true,
     html: '<img src="/static/icons/page-next.svg" width="29" />',
     onClick: _ => document.body.classList.toggle('sidebar-open')
+  });
+});
+
+lightbox.on('uiRegister', function() {
+  lightbox.pswp.ui.registerElement({
+    name: 'comment-button',
+    ariaLabel: 'Toggle Fullscreen',
+    order: 19,
+    isButton: true,
+    html: '<img src="/static/icons/fullscreen.svg" width="29" />',
+    onClick: e => {
+      console.log(e.target.src);
+      if(!document.fullscreenElement) {
+        // FIXME: the icon should also change when fullscreen
+        // is already on when launching the viewer
+        e.target.src = '/static/icons/fullscreen-exit.svg';
+        document.documentElement.requestFullscreen()
+      }
+      else {
+        // FIXME: the icon should also change when fullscreen
+        // without clicking the button
+        e.target.src = '/static/icons/fullscreen.svg';
+        document.exitFullscreen()
+      }
+    }
   });
 });
 
@@ -70,7 +95,7 @@ lightbox.on('uiRegister', function() {
   lightbox.pswp.ui.registerElement({
     name: 'diapo-button',
     ariaLabel: 'Start slideshow',
-    order: 18,
+    order: 17,
     isButton: true,
     html: '<img src="/static/icons/play.svg" width="32" />',
     onClick: (event, el) => {
