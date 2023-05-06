@@ -3,7 +3,13 @@ open Brr
 module DOM_token_list = struct
   type t = Jv.t
 
-  let add t jv = Jv.call t "add" [| jv |] |> ignore
+  let add t classes =
+    let classes = Array.map ~f:Jv.of_string classes in
+    Jv.call t "add" classes |> ignore
+
+  let remove t classes =
+    let classes = Array.map ~f:Jv.of_string classes in
+    Jv.call t "remove" classes |> ignore
 end
 
 module El = struct
@@ -123,6 +129,8 @@ module Photoswipe = struct
         Jv.get t "content" |> Slide.Content.of_jv
 
       type _ t =
+        | Bind_events : unit t
+            (** When photoswipe binds DOM events (such as pointer events, wheel, etc)*)
         | Change
         | Destroy : unit t
         | Content_activate : Slide.Content.t t
@@ -135,6 +143,7 @@ module Photoswipe = struct
         Jv.call t "on" [| ev; Jv.repr f |] |> ignore
       in
       match event with
+      | Bind_events -> unit_callback "bindEvents" f
       | Change -> unit_callback "change" f
       | Destroy -> unit_callback "destroy" f
       | Pointer_down ->

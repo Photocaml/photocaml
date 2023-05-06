@@ -176,6 +176,46 @@ module Main () = struct
 
   module Sidebar = Sidebar_js.On_load (Comments)
 
+  (* On mouse stops/move *)
+  let watch_mouse ?target ~on_stop ~on_move () =
+    let ev_target =
+      Option.get_lazy (fun () -> Document.as_target G.document) target
+    in
+    let stopped = ref false in
+    let timer = ref (-1) in
+    let on_move event =
+      G.stop_timer !timer;
+      if !stopped then begin
+        on_move event;
+        stopped := false
+      end;
+      timer :=
+        G.set_timeout ~ms:1500 (fun () ->
+            stopped := true;
+            on_stop event)
+    in
+    [
+      Ev.listen Ev.pointermove on_move ev_target;
+      (* We also "wake" on click for cases like user mashing the left/right arrows *)
+      Ev.listen Ev.pointerdown on_move ev_target;
+    ]
+
+  let show_hide_ui ?target () =
+    let ps_lightbox =
+      El.find_first_by_selector (Jstr.of_string ".pswp")
+      |> Option.get_exn_or "No pswp instance"
+    in
+    let classes = El.class_list ps_lightbox in
+    let on_stop _ = DOM_token_list.remove classes [| "pswp--ui-visible" |] in
+    let on_move _ = DOM_token_list.add classes [| "pswp--ui-visible" |] in
+    ignore
+    @@ watch_mouse ~target:(El.as_target ps_lightbox) ~on_stop ~on_move ()
+
+  (* When photoswipes binds its events *)
+  let on_bind_events () =
+    let open Photoswipe in
+    Lightbox.on Bind_events ~f:show_hide_ui ps_lightbox
+
   (* When slide change *)
   let on_content_activate () =
     let open Photoswipe in
@@ -244,6 +284,7 @@ module Main () = struct
   let () =
     on_content_activate ();
     on_item_link_click ();
+    on_bind_events ();
     Photoswipe.Lightbox.init ps_lightbox
 
   (* Open the item indicated in the url when loading the page *)

@@ -65,7 +65,7 @@ and show_comment (comment : Comment.t) =
     let delete = Bindings.El.select_one_exn ~root ~selector:".delete" () in
     Bindings.(
       let class_list = El.class_list delete in
-      DOM_token_list.add class_list (Jv.of_string "enabled"));
+      DOM_token_list.add class_list [| "enabled" |]);
     Ev.(
       listen click (fun _ -> delete_comment comment.id |> ignore)
       @@ El.as_target delete)
