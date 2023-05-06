@@ -22,6 +22,7 @@ let prepare_image ~comment_count ~config (image : Image.t) =
     Format.sprintf "%a/{z}/{x}_{y}.jpg" Fpath.pp
     @@ Cache.tiles_for ~root ~config image
   in
+
   Messages.Image.
     {
       key = image.key;
@@ -154,7 +155,12 @@ let show_images ~title ~(context : Config.Context.t) ?item_key ~all_comments
           ( Metadata.date_time_original i1.Image.metadata,
             Metadata.date_time_original i2.Image.metadata )
         with
-        | Some date, Some date' -> String.compare date date'
+        | Some date, Some date' ->
+            let date_cmp = String.compare date date' in
+            (* In very fast bursts images can have the same timestamp *)
+            if date_cmp = 0 then
+              Fpath.compare i1.Image.source.path i2.source.path
+            else date_cmp
         | _, _ -> Fpath.compare i1.Image.source.path i2.source.path)
       images
   in
