@@ -178,6 +178,10 @@ module Main () = struct
 
   (* On mouse stops/move *)
   let watch_mouse ?target ~on_stop ~on_move () =
+    let is_touch event =
+      let type_ = Ev.as_type event |> Ev.Pointer.type' |> Jstr.to_string in
+      String.equal type_ "touch"
+    in
     let ev_target =
       Option.get_lazy (fun () -> Document.as_target G.document) target
     in
@@ -194,14 +198,11 @@ module Main () = struct
             stopped := true;
             on_stop event)
     in
+    let on_move event = if not (is_touch event) then on_move event in
     [
       Ev.listen Ev.pointermove on_move ev_target;
       (* We also "wake" on click for cases like user mashing the left/right arrows *)
-      Ev.listen Ev.pointerdown
-        (fun event ->
-          let type_ = Ev.as_type event |> Ev.Pointer.type' |> Jstr.to_string in
-          if not (String.equal type_ "touch") then on_move event)
-        ev_target;
+      Ev.listen Ev.pointerdown on_move ev_target;
     ]
 
   let show_hide_ui ?target () =
