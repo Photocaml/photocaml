@@ -37,9 +37,11 @@ let split_values values =
   let to_string acc = String.of_list @@ List.rev acc in
   let rec group acc = function
     | ',' :: tl -> to_string acc :: group [] tl
-    | '"' :: tl ->
-        let v, tl = quoted [] tl in
-        to_string v :: group [] tl
+    | '"' :: tl -> begin
+        match quoted [] tl with
+        | v, [] -> [ to_string v ]
+        | v, tl -> to_string v :: group [] tl
+      end
     | c :: tl -> group (c :: acc) tl
     | [] -> [ to_string acc ]
   and quoted acc = function
@@ -69,7 +71,13 @@ let parse s =
               String.Map.add h v acc)
         with Invalid_argument s ->
           log.error (fun log ->
-              log "Failed to parse metadata.\nInput: %s\nParsed: %s" raw_values
+              log
+                "Failed to parse metadata.\n\
+                 Headers (%i): %s\n\
+                 Input: %s\n\
+                 Parsed (%i): %s" (List.length headers)
+                (String.concat ~sep:"++" headers)
+                raw_values (List.length values)
               @@ String.concat ~sep:"++" values);
           raise (Invalid_argument s))
     | _ -> assert false
