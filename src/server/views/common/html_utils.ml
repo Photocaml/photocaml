@@ -171,4 +171,7 @@ module Fragment = struct
          ~a:[ a_class [ "thumb"; thumb_direction ] ]
          ~src:msrc ~alt:"Thumbnail" ()
       :: badge)
+
+  let make_images_lazy str =
+    String.replace ~which:`All ~sub:"alt=" ~by:"loading=\"lazy\" alt=" str
 end
