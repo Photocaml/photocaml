@@ -10,6 +10,10 @@
         contrast(96.1%);
 } */
 
+html {
+    overflow: hidden;
+}
+
 .thumb-cropped {
     object-fit: cover;
     border-radius: 6px;
