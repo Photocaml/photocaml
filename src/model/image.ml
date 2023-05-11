@@ -115,7 +115,7 @@ module Query = struct
     @@ {|
         SELECT EXISTS(
           SELECT 1
-            FROM images_of_album
+            FROM items_of_album
           INNER JOIN albums ON albums.id = items_of_album.album_id
           INNER JOIN shares ON shares.album_id = albums.id
             WHERE items_of_album.item_key IS ?
