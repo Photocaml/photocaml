@@ -133,7 +133,7 @@ module On_load () = struct
       Array.iter slides ~f:(fun (s : Messages.Image.t) ->
           Format.fprintf fmt "%a" (Tyxml_html.pp_elt ())
           @@ Fragment.gallery_item s);
-      Buffer.contents buf |> Fragment.make_images_lazy
+      Buffer.contents buf
     in
     (* that's very hackish *)
     El.set_inner_html gallery_container html

@@ -143,8 +143,7 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
         images_script;
       ]
   in
-  Lwt.return
-  @@ (Format.asprintf "%a" (Tyxml.Html.pp ()) html |> Fragment.make_images_lazy)
+  Lwt.return @@ Format.asprintf "%a" (Tyxml.Html.pp ()) html
 
 let show_images ~title ~(context : Config.Context.t) ?item_key ~all_comments
     request images =

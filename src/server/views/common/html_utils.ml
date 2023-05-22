@@ -166,12 +166,8 @@ module Fragment = struct
         (a_id (Format.sprintf "thumb-%s" key)
         :: a_class [ "pswp-gallery__item"; "item"; item_direction ]
         :: a_href src :: a_target "_blank" :: data_attributes)
-      (* todo: loading="lazy" ! *)
       (img
-         ~a:[ a_class [ "thumb"; thumb_direction ] ]
+         ~a:[ a_class [ "thumb"; thumb_direction ]; a_loading `Lazy ]
          ~src:msrc ~alt:"Thumbnail" ()
       :: badge)
-
-  let make_images_lazy str =
-    String.replace ~which:`All ~sub:"alt=" ~by:"loading=\"lazy\" alt=" str
 end
