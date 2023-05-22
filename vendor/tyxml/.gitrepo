@@ -1,0 +1,12 @@
+; DO NOT EDIT (unless you know what you are doing)
+;
+; This subdirectory is a git "subrepo", and this file is maintained by the
+; git-subrepo command. See https://github.com/ingydotnet/git-subrepo#readme
+;
+[subrepo]
+	remote = git@github.com:voodoos/tyxml.git
+	branch = master
+	commit = b94bc3e1a53524d11eb4eee1c3cb6646233e7e32
+	parent = adfc3485475ca93d7c983ce9fce29177f262531f
+	method = merge
+	cmdver = 0.4.5
