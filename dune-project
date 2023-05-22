@@ -18,7 +18,7 @@
   cmdliner
   containers
   conf-libev ; Required for Lwt
-  dream
+  (dream (= "1.0.0~alpha5"))
   dream-encoding
   fpath
   lwt_ppx
