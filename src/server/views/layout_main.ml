@@ -56,7 +56,7 @@ let make ~css ?(js = []) ~title
   let js =
     List.map js ~f:(fun s ->
         let src = Format.sprintf "/static/%s" s in
-        script ~a:[ a_src src; a_mime_type "module" ] (txt ""))
+        script ~a:[ a_src src; a_script_type `Module ] (txt ""))
   in
   let body_data =
     List.map body_data ~f:(fun (name, value) -> a_user_data name value)
