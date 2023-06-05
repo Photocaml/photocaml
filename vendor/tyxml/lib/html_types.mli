@@ -1755,6 +1755,7 @@ type iframe_attrib =
     | `Width
     | `Height
     | `Referrerpolicy
+    | `Loading
   ]
 
 type object__content = [ | flow5 | `Param ]

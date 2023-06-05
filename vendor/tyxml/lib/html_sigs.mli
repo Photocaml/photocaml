@@ -386,7 +386,7 @@ module type T = sig
   [@@reflect.attribute "sizes" ["img"]]
 
   val a_loading : Html_types.loading wrap -> [> | `Loading] attrib
-  [@@reflect.attribute "loading" ["img"]]
+  [@@reflect.attribute "loading" ["img";"iframe"]]
   (** @see <https://developer.mozilla.org/en-US/docs/Web/HTML/Element/img#loading> [loading] indicates how the browser should load the image. *)
 
 
