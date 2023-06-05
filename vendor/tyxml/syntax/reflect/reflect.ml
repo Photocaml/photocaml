@@ -56,12 +56,12 @@ module FunTyp = struct
   let contains_elt t =
     let iterate = object
       inherit Ast_traverse.iter as super
-    
+
       method! core_type = function
       | [%type: [%t? _] elt] -> raise Found
       | ty -> super#core_type ty
     end in
-    
+
     try iterate#core_type t ; false
     with Found -> true
 
