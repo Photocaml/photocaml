@@ -6,7 +6,7 @@
 [subrepo]
 	remote = git@github.com:voodoos/tyxml.git
 	branch = add-loading-attr
-	commit = d68917132717232b6204f8ae1da2688791addfcb
-	parent = 29cb3b3907e2953dcf4f23e9afd1bb1d1c36e85b
+	commit = 6d246280e5942628d9cc229fe6edcb072c98f31f
+	parent = d27cbc00ae78ebbb3deafed605d847ba28b9988e
 	method = merge
 	cmdver = 0.4.5
