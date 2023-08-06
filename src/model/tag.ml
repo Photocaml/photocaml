@@ -1,3 +1,5 @@
+open Ppx_yojson_conv_lib.Yojson_conv.Primitives
+
 type script_result = { name : string; score : float; box : float list }
 [@@deriving yojson]
 
