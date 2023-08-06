@@ -84,7 +84,7 @@ let offline_scan (config : Config.t) warmup folder =
     if Fpath.is_rooted ~root folder then folder else root
   in
   let cache = if warmup then Some [ Cache.Thumbnail; Full; Tiles ] else None in
-  let pool = Db.connect_single ~uri:(Config.database_uri config) in
+  let pool = Db.connect_pool config in
   Lwt_main.run
   @@ let* _ =
        Caqti_lwt.Pool.use

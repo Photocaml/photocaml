@@ -7,6 +7,8 @@ type t = {
   album : Album.t;
 }
 
+let print fmt t = Format.fprintf fmt "%s\t%s" t.key t.album.name
+
 module Schema = struct
   let table =
     {|
@@ -76,6 +78,12 @@ module Query = struct
       VALUES (?, ?)
     |}
 
+  let list =
+    (unit ->* caqti_type)
+    @@ {|
+    SELECT shares.*, albums.* FROM shares
+    INNER JOIN albums ON albums.id = shares.album_id |}
+
   let find_share =
     (string ->? caqti_type)
     @@ {|
@@ -83,6 +91,8 @@ module Query = struct
     INNER JOIN albums ON albums.id = shares.album_id
     WHERE shares.key IS ?|}
 end
+
+let list (module Db : Caqti_lwt.CONNECTION) () = Db.collect_list Query.list ()
 
 let insert (module Db : Caqti_lwt.CONNECTION) ~key ~album =
   Db.exec Query.insert (key, album.Album.id)

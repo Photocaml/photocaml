@@ -66,45 +66,69 @@ module Serve = struct
     Term.(
       const Server.main $ config $ interface $ port $ base_url $ single
       $ const ())
+
+  let cmd =
+    let info =
+      let doc = "start a photocaml server" in
+      Cmd.info "serve" ~doc
+    in
+    Cmd.v info term
 end
 
-let cmd_serve =
-  let info =
-    let doc = "start a photocaml server" in
-    Cmd.info "serve" ~doc
-  in
-  Cmd.v info Serve.term
-
-let folder =
-  let env =
-    let doc = "a precise folder to scan" in
-    Cmd.Env.info "DIR" ~doc
-  in
-  let doc = "The folder to scan. It must be a subfoldder of the library" in
-  Arg.(value & pos 0 fpath_dir (Fpath.v "./") & info [] ~env ~docv:"DIR" ~doc)
-
-let warmup =
-  let doc = "Fully warmup the cache by generating full size images and tiles" in
-  let env = Cmd.Env.info "WARMUP" in
-  Arg.(value & flag & info ~env [ "warmup" ] ~doc)
-
-let scan_t = Term.(const Files.Scanner.offline_scan $ config $ warmup $ folder)
-
-let cmd_scan =
-  let info =
-    let doc =
-      "perform a full scan of the data directory and rebuild the cache"
+module Scan = struct
+  let folder =
+    let env =
+      let doc = "a precise folder to scan" in
+      Cmd.Env.info "DIR" ~doc
     in
-    Cmd.info "scan" ~doc
-  in
-  Cmd.v info scan_t
+    let doc = "The folder to scan. It must be a subfoldder of the library" in
+    Arg.(value & pos 0 fpath_dir (Fpath.v "./") & info [] ~env ~docv:"DIR" ~doc)
+
+  let warmup =
+    let doc =
+      "Fully warmup the cache by generating full size images and tiles"
+    in
+    let env = Cmd.Env.info "WARMUP" in
+    Arg.(value & flag & info ~env [ "warmup" ] ~doc)
+
+  let term = Term.(const Files.Scanner.offline_scan $ config $ warmup $ folder)
+
+  let cmd =
+    let info =
+      let doc =
+        "perform a full scan of the data directory and rebuild the cache"
+      in
+      Cmd.info "scan" ~doc
+    in
+    Cmd.v info term
+end
+
+module Db = struct
+  module List_shares = struct
+    let term = Term.(const Cli_db.list_shares $ config)
+
+    let cmd =
+      let info =
+        let doc = "list all the shares and their keys" in
+        Cmd.info "list-shares" ~doc
+      in
+      Cmd.v info term
+  end
+
+  let subcommands =
+    let info =
+      let doc = "db management utilities" in
+      Cmd.info "db" ~doc
+    in
+    Cmd.group info [ List_shares.cmd ]
+end
 
 let subcommands =
   let info =
     let doc = "a tile-enabled photo sharing server" in
     Cmd.info "photocaml" ~doc
   in
-  Cmd.group ~default:Serve.term info [ cmd_serve; cmd_scan ]
+  Cmd.group ~default:Serve.term info [ Serve.cmd; Scan.cmd; Db.subcommands ]
 
 let main () = exit (Cmd.eval subcommands)
 let () = main ()

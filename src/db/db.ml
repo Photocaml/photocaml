@@ -100,11 +100,17 @@ let init ~file (module Db : Caqti_lwt.CONNECTION) =
   | Ok happenned -> Lwt.return ()
   | Error err -> Lwt.fail (Caqti_error.Exn err)
 
-let connect_single ~uri =
-  let parsed_uri = Uri.of_string uri in
+let connect_pool config =
+  let parsed_uri = Uri.of_string (Config.database_uri config) in
   match Caqti_lwt.connect_pool ~max_size:100 parsed_uri with
   | Ok pool -> pool
   | Error err ->
       log.error (fun log ->
           log "Failed to establish database connection: %a" Caqti_error.pp err);
       raise @@ Caqti_error.Exn err
+
+let connect_single config =
+  let parsed_uri = Uri.of_string (Config.database_uri config) in
+  match%lwt Caqti_lwt.connect parsed_uri with
+  | Ok db -> Lwt.return db
+  | Error _ -> failwith "todo error handling"
