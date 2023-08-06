@@ -2,8 +2,7 @@ val make :
   css:string ->
   ?js:string list ->
   title:string ->
-    ?additional_meta_items:
-       Html_types.head_content_fun Tyxml_html.elt list ->
+  ?additional_meta_items:Html_types.head_content_fun Tyxml_html.elt list ->
   ?always_visible_navbar_items:
     [< Html_types.div_content_fun > `Div `A `Span ] Tyxml.Html.elt list ->
   ?additional_menu_items:

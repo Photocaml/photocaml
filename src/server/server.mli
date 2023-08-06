@@ -12,5 +12,12 @@
       under the hood.
     *)
 
-val main : Config.t -> string option -> int option -> string option -> bool -> unit -> unit
+val main :
+  Config.t ->
+  string option ->
+  int option ->
+  string option ->
+  bool ->
+  unit ->
+  unit
 (** Start the server *)
