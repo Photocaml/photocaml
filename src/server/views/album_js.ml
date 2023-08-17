@@ -1,3 +1,4 @@
+module B64 = Base64
 open Brr
 open Bindings
 open Common
@@ -119,10 +120,8 @@ module On_load () = struct
   let gallery_container = El.select_one_exn ~selector:"#gallery" ()
 
   let initial_slides_data =
-    (* todo: that seems a bit too much^^ *)
-    El.global_jv "slides_data" |> Jv.to_jstr |> Base64.decode |> Result.get_exn
-    |> Base64.data_utf_8_to_jstr |> Result.get_exn |> Jstr.to_string
-    |> Messages.Image.decode_multi_exn |> Array.of_list
+    El.global_jv "slides_data" |> Jv.to_string
+    |> Messages.Image.Marshal.decode_multiple_exn |> Array.of_list
 
   let current_slides_data = ref initial_slides_data
 

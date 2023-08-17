@@ -23,9 +23,26 @@ struct
   let decode_multi_exn s = s |> Yojson.Safe.from_string |> list_of_yojson
 end
 
+module Marshal (T : sig
+  type t
+end) =
+struct
+  let encode (t : T.t) = Marshal.to_string t [] |> Base64.encode_string
+
+  let decode_exn s : T.t =
+    Base64.decode_exn s |> fun s -> Marshal.from_string s 0
+
+  let encode_multiple (t : T.t list) =
+    Marshal.to_string t [] |> Base64.encode_string
+
+  let decode_multiple_exn s : T.t list =
+    Base64.decode_exn s |> fun s -> Marshal.from_string s 0
+end
+
 module Comment = struct
   include Comment
   include Make_json_conv (Comment)
+  module Marshal = Marshal (Comment)
 end
 
 module Image = struct
@@ -51,4 +68,5 @@ module Image = struct
 
   include T
   include Make_json_conv (T)
+  module Marshal = Marshal (T)
 end

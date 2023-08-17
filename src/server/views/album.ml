@@ -76,7 +76,7 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
     let open Tyxml.Html in
     let src =
       Format.sprintf "window.slides_data = '%s'"
-      @@ (Messages.Image.encode_multi images |> Base64.encode_string)
+      @@ Messages.Image.Marshal.encode_multiple images
     in
     script (txt src)
   in
