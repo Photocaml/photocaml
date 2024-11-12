@@ -1,0 +1,12 @@
+; DO NOT EDIT (unless you know what you are doing)
+;
+; This subdirectory is a git "subrepo", and this file is maintained by the
+; git-subrepo command. See https://github.com/ingydotnet/git-subrepo#readme
+;
+[subrepo]
+	remote = git@github.com:Khady/ocaml-argon2.git
+	branch = master
+	commit = aae11ba892521323f83fc94ec2b1b8ff645d1220
+	parent = 06f028755630f0e68a52cbc9a9b968641d1d9155
+	method = merge
+	cmdver = 0.4.5
