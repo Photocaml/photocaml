@@ -49,7 +49,11 @@ module Schema = struct
     Migration_utils.alter_table ~table_name:"items" ~temp_table_name:"items_v2"
       ~temp_table:table_v2 ~copy ()
 
-  let migrations = [| [| [ table ] |]; [| to_v2 |] |]
+  let migrations =
+    Int_map.(
+      empty
+      |> add 0 Migration.Builder.(empty >> table)
+      |> add 1 Migration.Builder.(empty >>* to_v2))
 end
 
 module Query = struct
@@ -173,7 +177,7 @@ let add_image_to_album (module Db : Caqti_lwt.CONNECTION) image =
           log "Not found album %S" @@ Fpath.to_string album_path_in_library);
       Lwt_result.return ()
 
-let make ~config ~get_metadata pool source =
+let make ~(config : Config.t) ~get_metadata pool source =
   let open Lwt.Syntax in
   let* img =
     Caqti_lwt_unix.Pool.use
@@ -188,7 +192,7 @@ let make ~config ~get_metadata pool source =
   | Ok None ->
       log.debug (fun log -> log "Image not yet in db\n");
       let* metadata = get_metadata source.path in
-      let key = Utils.Uuid.new_random_uuid_v4 () in
+      let key = Utils.Uuid.new_random_uuid_v4 ~seeded:config.deterministic () in
       let img = { id = None; key; source; metadata } in
       let%lwt res =
         Caqti_lwt_unix.Pool.use

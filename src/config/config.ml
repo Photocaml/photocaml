@@ -9,6 +9,7 @@ type t = {
   thumb_max_size : int;
   log_level : Dream.log_level;
   database : Fpath.t;
+  deterministic : bool;
 }
 
 let default =
@@ -22,6 +23,7 @@ let default =
     thumb_max_size = 250;
     log_level = `Warning;
     database = Fpath.(data_folder / "db.sqlite");
+    deterministic = false;
   }
 
 let cache_file_permissions = 0o640

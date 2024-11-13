@@ -1,10 +1,6 @@
-type migration = string list array
-(** A migration is an array of stages and each stage is composed of a list of
-  actions that will be performed together and before the next stage. *)
-
 module type Table = sig
   module Schema : sig
-    val migrations : migration array
+    val migrations : Migration.t Int_map.t
   end
 end
 
@@ -12,43 +8,30 @@ module Make (Tables : sig
   val tables : (module Table) list
 end) =
 struct
-  let merge_migrations mig_1 mig_2 =
-    try
-      Array.map2
-        ~f:(fun m1 m2 ->
-          match (m1, m2) with
-          | [||], (_ as m) | (_ as m), [||] -> m
-          | m1, m2 -> (
-              try
-                Array.map2
-                  ~f:(fun stage_1 stage_2 -> List.append stage_1 stage_2)
-                  m1 m2
-              with Invalid_argument _ ->
-                failwith
-                  "Each migrated table should have the same number of \
-                   migration stages."))
-        mig_1 mig_2
-    with Invalid_argument _ ->
-      failwith
-        "Migrations arrays should cover the same number of versions for every \
-         table ."
+  let add_migration ~(to_ : string list Migration.Staged.t) (m : Migration.t) =
+    Migration.Staged.fold
+      (fun stage query acc ->
+        let current_stage = Migration.Staged.get_or stage acc ~default:[] in
+        Migration.Staged.add stage (query :: current_stage) acc)
+      m to_
 
-  let migrations : migration array =
-    match Tables.tables with
-    | [] -> [||]
-    | [ (module T) ] -> T.Schema.migrations
-    | (module T) :: tl ->
-        let init = T.Schema.migrations in
-        List.fold_left ~init
-          ~f:(fun acc (module T : Table) ->
-            merge_migrations acc T.Schema.migrations)
-          tl
+  let migrations : string list Migration.Staged.t Int_map.t =
+    List.fold_left ~init:Int_map.empty Tables.tables
+      ~f:(fun acc (module T : Table) ->
+        Int_map.fold
+          (fun version migration acc ->
+            let current_migration =
+              Int_map.get_or version acc ~default:Migration.Staged.empty
+            in
+            let migration = add_migration migration ~to_:current_migration in
+            Int_map.add version migration acc)
+          T.Schema.migrations acc)
 
   let version = 2
-  let () = assert (Array.length migrations = version)
+  let () = assert (Int_map.cardinal migrations = version)
 end
 
-module Migration = struct
+module Migration_table = struct
   module Schema = struct
     let table =
       {| CREATE TABLE migration
@@ -62,7 +45,10 @@ module Migration = struct
         i
 
     let migrations =
-      [| [| [ table; version_1 ] |]; [| [ update_version 2 ] |] |]
+      Int_map.(
+        empty
+        |> add 0 Migration.Builder.(empty >> table >> version_1)
+        |> add 1 Migration.Builder.(empty >> update_version 2))
   end
 
   module Q = struct
@@ -77,7 +63,7 @@ end
 module T = Make (struct
   let tables : (module Table) list =
     [
-      (module Migration);
+      (module Migration_table);
       (module Session);
       (module Image);
       (module Album);
@@ -89,4 +75,4 @@ module T = Make (struct
 end)
 
 include T
-module Q = Migration.Q
+module Q = Migration_table.Q

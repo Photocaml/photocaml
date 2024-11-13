@@ -36,11 +36,17 @@ let get_schema_version (module Db : Caqti_lwt.CONNECTION) =
     version
   else Lwt.return (Ok 0)
 
-let migrate_to (module Db : Caqti_lwt.CONNECTION) i =
+let migrate_from (module Db : Caqti_lwt.CONNECTION) i =
   log.info (fun log -> log "Migrating to schema version %i" (i + 1));
   let mk_query s = Caqti_request.Infix.(Caqti_type.(unit ->. unit)) s in
   try%lwt
-    let migration = Schema.migrations.(i) |> Array.to_list in
+    let migration =
+      Int_map.get i Schema.migrations
+      |> Option.get_exn_or (Format.sprintf "No migration for version %i" i)
+    in
+    let migration =
+      Model.Migration.Staged.bindings migration |> List.map ~f:snd
+    in
     (* We stop the iteration at the first error *)
     Lwt_list.iter_s
       (fun stage ->
@@ -67,7 +73,7 @@ let initialize_or_migrate_db ~file (module Db : Caqti_lwt.CONNECTION) =
        log "Expected/Current schema version %i/%i" Schema.version version);
    let rec apply_migration i () =
      if i < Schema.version then
-       let* () = migrate_to (module Db) i in
+       let* () = migrate_from (module Db) i in
        apply_migration (i + 1) ()
      else Lwt_result.return true
    in

@@ -17,7 +17,7 @@ module Schema = struct
       source_path VARCHAR(255),
       path_in_library VARCHAR(255)) |}
 
-  let migrations = [| [| [ table ] |]; [||] |]
+  let migrations = Int_map.(empty |> add 0 Migration.Builder.(empty >> table))
 end
 
 module Query = struct

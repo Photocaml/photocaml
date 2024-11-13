@@ -37,7 +37,10 @@ module Schema = struct
     ]
 
   let migrations =
-    [| [| [ table ] |]; [| List.append to_v2 add_foreign_key_indexes |] |]
+    Int_map.(
+      empty
+      |> add 0 Migration.Builder.(empty >> table)
+      |> add 1 Migration.Builder.(empty >>* to_v2 >>* add_foreign_key_indexes))
 end
 
 module Query = struct

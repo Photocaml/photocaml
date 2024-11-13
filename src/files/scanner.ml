@@ -56,7 +56,9 @@ let full_scan pool ~(config : Config.t) ?cache ~folder () =
             match album with
             | Ok None | Error _ -> Lwt.return ()
             | Ok (Some album) ->
-                let key = Utils.Uuid.new_random_uuid_v4 () in
+                let key =
+                  Utils.Uuid.new_random_uuid_v4 ~seeded:config.deterministic ()
+                in
                 log.info (fun log ->
                     log "New share: %S -> %a" key Fpath.pp album.path_in_library);
                 Caqti_lwt_unix.Pool.use (fun db -> Share.insert db ~key ~album) pool
@@ -73,7 +75,8 @@ let full_scan pool ~(config : Config.t) ?cache ~folder () =
   in
   Lwt.return @@ Result.flatten_l l
 
-let offline_scan (config : Config.t) warmup folder =
+let offline_scan (config : Config.t) warmup deterministic folder =
+  let config = { config with deterministic} in
   Dream.initialize_log ~level:config.log_level ();
   log.info (fun log ->
       log "Scanning folder %a, library folder is %a" Fpath.pp folder Fpath.pp

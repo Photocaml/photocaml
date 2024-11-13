@@ -29,7 +29,11 @@ module Schema = struct
   let add_foreign_key_index =
     {| CREATE INDEX comments_item_key_index ON comments(item_key) |}
 
-  let migrations = [| [| [ table ] |]; [| [ add_foreign_key_index ] |] |]
+  let migrations =
+    Int_map.(
+      empty
+      |> add 0 Migration.Builder.(empty >> table)
+      |> add 1 Migration.Builder.(empty >> add_foreign_key_index))
 end
 
 module Query = struct

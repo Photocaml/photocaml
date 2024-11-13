@@ -46,7 +46,11 @@ module Schema = struct
     ]
 
   let migrations =
-    [| [| [] |]; [| tags_table :: tags_of_items :: add_foreign_key_indexes |] |]
+    Int_map.(
+      empty
+      |> add 1
+           Migration.Builder.(
+             empty >> tags_table >> tags_of_items >>* add_foreign_key_indexes))
 end
 
 module Query = struct

@@ -35,7 +35,11 @@ module Schema = struct
     Migration_utils.alter_table ~table_name:"shares"
       ~temp_table_name:"shares_v2" ~temp_table:table_v2 ~copy ()
 
-  let migrations = [| [| [ table ] |]; [| to_v2 |] |]
+  let migrations =
+    Int_map.(
+      empty
+      |> add 0 Migration.Builder.(empty >> table)
+      |> add 1 Migration.Builder.(empty >>* to_v2))
 end
 
 module Query = struct

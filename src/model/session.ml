@@ -7,5 +7,5 @@ module Schema = struct
       expires_at REAL NOT NULL,
       payload TEXT NOT NULL) |}
 
-  let migrations = [| [| [ table ] |]; [||] |]
+  let migrations = Int_map.(empty |> add 0 Migration.Builder.(empty >> table))
 end

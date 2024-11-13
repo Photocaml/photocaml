@@ -91,7 +91,14 @@ module Scan = struct
     let env = Cmd.Env.info "WARMUP" in
     Arg.(value & flag & info ~env [ "warmup" ] ~doc)
 
-  let term = Term.(const Files.Scanner.offline_scan $ config $ warmup $ folder)
+  let deterministic =
+    let doc =
+      "Fix the seed for random processes such as uuid generation. This is useful for testing purposes but should NEVER be used in production."
+    in
+    Arg.(value & flag & info [ "deterministic" ] ~doc)
+
+
+  let term = Term.(const Files.Scanner.offline_scan $ config $ warmup $ deterministic $ folder)
 
   let cmd =
     let info =
