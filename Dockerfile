@@ -11,6 +11,7 @@ RUN sudo ln -f /usr/bin/opam-2.1 /usr/bin/opam
 RUN opam init --reinit -ni
 COPY photocaml.opam ./
 RUN sudo chown -R opam:opam /tmp
+RUN opam update
 RUN opam install . --deps-only --yes
 # Node dependencies:
 COPY package.json yarn.lock ./
