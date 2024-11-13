@@ -82,9 +82,7 @@ module Query = struct
       in
       Ok position
     in
-    let rep =
-      t4 (option float) (option float) (option float) (option float)
-    in
+    let rep = t4 (option float) (option float) (option float) (option float) in
     custom ~encode ~decode rep
 
   let for_item =

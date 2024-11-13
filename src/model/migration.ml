@@ -28,8 +28,8 @@ module Builder = struct
   let ( >> ) t query =
     let stage = Stage.N (last_stage t + 1) in
     Staged.add stage query t
-  let ( >>* ) t queries = List.fold_left ~f:( >> ) ~init:t queries
 
+  let ( >>* ) t queries = List.fold_left ~f:( >> ) ~init:t queries
   let ( >= ) t query stage = Staged.add stage query t
   let empty = Staged.empty
 end

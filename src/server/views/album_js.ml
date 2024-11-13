@@ -18,8 +18,8 @@ struct
     subscribers := f :: !subscribers;
     ignore
       (let open Fut.Result_syntax in
-      let+ comments = !comments in
-      f comments)
+       let+ comments = !comments in
+       f comments)
 
   let fetch_comments () =
     let open Brr_io in
