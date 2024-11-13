@@ -3,7 +3,7 @@
 # Stage 1
 # Photocaml build
 #################
-FROM ocaml/opam:alpine-3.17-ocaml-4.14 as build
+FROM ocaml/opam:alpine-3.20-ocaml-5.2 as build
 WORKDIR /tmp/build
 RUN sudo apk update && \
     sudo apk add libev-dev openssl-dev sqlite-dev
