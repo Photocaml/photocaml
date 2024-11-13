@@ -6,12 +6,11 @@
 FROM ocaml/opam:alpine-3.20-ocaml-5.2 as build
 WORKDIR /tmp/build
 RUN sudo apk update && \
-    sudo apk add libev-dev openssl-dev sqlite-dev
+    sudo apk add libev-dev openssl-dev sqlite-dev argon2-dev
 RUN sudo ln -f /usr/bin/opam-2.1 /usr/bin/opam
 RUN opam init --reinit -ni
 COPY photocaml.opam ./
 RUN sudo chown -R opam:opam /tmp
-RUN opam update
 RUN opam install . --deps-only --yes
 # Node dependencies:
 COPY package.json yarn.lock ./
