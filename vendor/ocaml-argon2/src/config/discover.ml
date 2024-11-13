@@ -23,7 +23,9 @@ let () =
             | None -> default
             | Some deps -> deps)
       in
-
-      ([ "-ccopt"; "-Wl,--no-as-needed" ]) 
-      @ concat_map (fun flag -> [ "-cclib"; flag ]) conf.libs
+      let wl =
+        if String.equal "macosx" @@ C.ocaml_config_var_exn c "system" then []
+        else [ "-ccopt"; "-Wl,--no-as-needed" ]
+      in
+      wl @ concat_map (fun flag -> [ "-cclib"; flag ]) conf.libs
       |> C.Flags.write_sexp "flags.sexp")

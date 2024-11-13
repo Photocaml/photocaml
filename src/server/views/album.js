@@ -111,47 +111,46 @@ lightbox.on('uiRegister', function() {
   });
 });
 
+// lightbox.on('uiRegister', function() {
+//   lightbox.pswp.ui.registerElement({
+//     name: 'diapo-button',
+//     ariaLabel: 'Start slideshow',
+//     order: 17,
+//     isButton: true,
+//     html: '<img src="/static/icons/play.svg" width="32" />',
+//     onClick: (event, el) => {
+//       const pswp = lightbox.pswp;
 
-lightbox.on('uiRegister', function() {
-  lightbox.pswp.ui.registerElement({
-    name: 'diapo-button',
-    ariaLabel: 'Start slideshow',
-    order: 17,
-    isButton: true,
-    html: '<img src="/static/icons/play.svg" width="32" />',
-    onClick: (event, el) => {
-      const pswp = lightbox.pswp;
+//       // todo: ugly hack. make it stopable. make it once only
+//       const next = () => {
+//         pswp.next();
 
-      // todo: ugly hack. make it stopable. make it once only
-      const next = () => {
-        pswp.next();
+//         // pswp.currSlide.zoomTo(
+//         //   0.5, // slide zoom level, 1 - original image size
+//         //   { x: pswp.currSlide.pan, y: 0 }, // zoom center point
+//         //   0, // transition duration, can be 0
+//         //   false // wether pan/zoom bounds should be ignored
+//         // );
+//         const rl = pswp.currSlide.currZoomLevel;
+//         pswp.currSlide.zoomTo(
+//           1.5*rl, // slide zoom level, 1 - original image size
+//           { x: pswp.currSlide.primaryImageWidth / 2, y: pswp.currSlide.primaryImageHeight / 2 }, // zoom center point
+//           0, // transition duration, can be 0
+//           false // wether pan/zoom bounds should be ignored
+//         );
+//         setTimeout(() =>
+//         pswp.currSlide.zoomTo(
+//           rl, // slide zoom level, 1 - original image size
+//           { x: pswp.currSlide.primaryImageWidth / 2, y: pswp.currSlide.primaryImageHeight / 2 }, // zoom center point
+//           5000, // transition duration, can be 0
+//           false // wether pan/zoom bounds should be ignored
+//         ), 500);
 
-        // pswp.currSlide.zoomTo(
-        //   0.5, // slide zoom level, 1 - original image size
-        //   { x: pswp.currSlide.pan, y: 0 }, // zoom center point
-        //   0, // transition duration, can be 0
-        //   false // wether pan/zoom bounds should be ignored
-        // );
-        const rl = pswp.currSlide.currZoomLevel;
-        pswp.currSlide.zoomTo(
-          1.5*rl, // slide zoom level, 1 - original image size
-          { x: pswp.currSlide.primaryImageWidth / 2, y: pswp.currSlide.primaryImageHeight / 2 }, // zoom center point
-          0, // transition duration, can be 0
-          false // wether pan/zoom bounds should be ignored
-        );
-        setTimeout(() =>
-        pswp.currSlide.zoomTo(
-          rl, // slide zoom level, 1 - original image size
-          { x: pswp.currSlide.primaryImageWidth / 2, y: pswp.currSlide.primaryImageHeight / 2 }, // zoom center point
-          5000, // transition duration, can be 0
-          false // wether pan/zoom bounds should be ignored
-        ), 500);
-
-        setTimeout(() => next(), 6000)
-      }
-      setTimeout(() => next(), 4000)
-    }
-  });
-});
+//         setTimeout(() => next(), 6000)
+//       }
+//       setTimeout(() => next(), 4000)
+//     }
+//   });
+// });
 
 window.lightbox = lightbox;

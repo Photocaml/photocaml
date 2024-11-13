@@ -43,7 +43,9 @@ module Query = struct
   let caqty_author =
     let open User in
     let encode author =
-      match author with Anonymous { id; username } -> Ok (true, id, username)
+      match author with
+      | Anonymous { id; username } -> Ok (true, id, username)
+      | Registered { id; username; _ } -> Ok (false, Int.to_string id, username)
     in
     let decode (anonymous, id, username) =
       let author =

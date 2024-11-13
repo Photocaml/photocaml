@@ -6,4 +6,4 @@
 (library
  (name std)
  (modules :standard \ std_js)
- (libraries std_js fpath dream mirage-crypto-rng uuidm))
+ (libraries std_js fpath dream mirage-crypto-rng uuidm argon2))

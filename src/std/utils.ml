@@ -21,3 +21,11 @@ let time ~name ~log ~f =
   return
 
 module Uuid = Uuid
+
+module Argon2 : sig
+  include module type of Argon2
+
+  type encoded
+end = struct
+  include Argon2
+end

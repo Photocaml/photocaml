@@ -33,4 +33,5 @@
   (ppx_yojson_conv
    (>= "v0.16.0"))
   tyxml
-  uuidm))
+  uuidm
+  argon2))
