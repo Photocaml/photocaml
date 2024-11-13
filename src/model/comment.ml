@@ -47,7 +47,7 @@ module Query = struct
       in
       Ok author
     in
-    let rep = tup3 bool string string in
+    let rep = t3 bool string string in
     custom ~encode ~decode rep
 
   let caqti_type =
@@ -60,12 +60,12 @@ module Query = struct
       Ok { id; item; post_time; author; text }
     in
     let rep =
-      tup4 int string (tup3 float caqty_author string) Image.Query.caqti_type
+      t4 int string (t3 float caqty_author string) Image.Query.caqti_type
     in
     custom ~encode ~decode rep
 
   let insert =
-    (tup3 string float (tup2 caqty_author string) ->. unit)
+    (t3 string float (t2 caqty_author string) ->. unit)
     @@ "INSERT INTO comments (item_key, post_time, anonymous, anon_id, \
         anon_name, text) VALUES (?,?,?,?,?,?)"
 
@@ -93,7 +93,7 @@ module Query = struct
       ORDER BY post_time DESC |}
 
   let delete =
-    Caqti_type.(tup2 int string ->. unit)
+    Caqti_type.(t2 int string ->. unit)
     @@ "DELETE FROM comments WHERE id IS ? AND anon_id IS ?"
 end
 

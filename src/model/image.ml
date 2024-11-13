@@ -84,10 +84,10 @@ module Query = struct
         }
     in
     let rep =
-      tup3
-        (tup2 (option int) string)
+      t3
+        (t2 (option int) string)
         string
-        (tup4 fpath fpath int (tup3 float float octets))
+        (t4 fpath fpath int (t3 float float octets))
     in
     custom ~encode ~decode rep
 
@@ -111,7 +111,7 @@ module Query = struct
        \    WHERE shares.key IS ?"
 
   let is_image_of_share =
-    (tup2 string string ->! bool)
+    (t2 string string ->! bool)
     @@ {|
         SELECT EXISTS(
           SELECT 1
@@ -176,7 +176,7 @@ let add_image_to_album (module Db : Caqti_lwt.CONNECTION) image =
 let make ~config ~get_metadata pool source =
   let open Lwt.Syntax in
   let* img =
-    Caqti_lwt.Pool.use
+    Caqti_lwt_unix.Pool.use
       (fun (module Db : Caqti_lwt.CONNECTION) ->
         Db.find_opt Query.select_by_path source.path_in_library)
       pool
@@ -191,7 +191,7 @@ let make ~config ~get_metadata pool source =
       let key = Utils.Uuid.new_random_uuid_v4 () in
       let img = { id = None; key; source; metadata } in
       let%lwt res =
-        Caqti_lwt.Pool.use
+        Caqti_lwt_unix.Pool.use
           (fun (module Db : Caqti_lwt.CONNECTION) ->
             let open Lwt_result.Syntax in
             let* () = Db.exec Query.insert img in

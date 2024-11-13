@@ -31,11 +31,11 @@ module Query = struct
     let decode (id, name, description, (source_path, path_in_library)) =
       Ok { id; name; description; source_path; path_in_library }
     in
-    let rep = tup4 int string string (tup2 fpath fpath) in
+    let rep = t4 int string string (t2 fpath fpath) in
     custom ~encode ~decode rep
 
   let insert =
-    (tup4 string string fpath fpath ->! int)
+    (t4 string string fpath fpath ->! int)
     @@ "INSERT INTO albums (name, description, source_path, path_in_library) \
         VALUES (?,?,?,?) RETURNING id"
 
@@ -54,7 +54,7 @@ let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
   let open Lwt.Syntax in
   let path_in_library = Config.path_in_library ~config path in
   let* album =
-    Caqti_lwt.Pool.use
+    Caqti_lwt_unix.Pool.use
       (fun (module Db : Caqti_lwt.CONNECTION) ->
         Db.find_opt Query.select_by_path path_in_library)
       pool
@@ -68,7 +68,7 @@ let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
           log "Creating album %a\nIn library: %a" Fpath.pp path Fpath.pp
             path_in_library);
       let name = Fpath.basename path in
-      Caqti_lwt.Pool.use
+      Caqti_lwt_unix.Pool.use
         (fun db ->
           insert db ~name ~description ~path ~path_in_library
           |> Lwt_result.map Option.some)

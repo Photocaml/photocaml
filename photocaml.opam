@@ -10,11 +10,11 @@ bug-reports: "https://github.com/voodoos/photocaml/issues"
 depends: [
   "dune" {>= "3.0"}
   "brr"
-  "caqti-driver-sqlite3"
+  "caqti-driver-sqlite3" {>= "2.1.1"}
   "cmdliner"
   "containers"
   "conf-libev"
-  "dream" {= "1.0.0~alpha5"}
+  "dream" {>= "1.0.0~alpha7"}
   "dream-encoding"
   "fpath"
   "lwt_ppx"

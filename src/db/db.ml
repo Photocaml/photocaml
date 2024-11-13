@@ -102,7 +102,8 @@ let init ~file (module Db : Caqti_lwt.CONNECTION) =
 
 let connect_pool config =
   let parsed_uri = Uri.of_string (Config.database_uri config) in
-  match Caqti_lwt.connect_pool ~max_size:100 parsed_uri with
+  let pool_config = Caqti_pool_config.create ~max_size:100 () in
+  match Caqti_lwt_unix.connect_pool ~pool_config parsed_uri with
   | Ok pool -> pool
   | Error err ->
       log.error (fun log ->
@@ -111,6 +112,6 @@ let connect_pool config =
 
 let connect_single config =
   let parsed_uri = Uri.of_string (Config.database_uri config) in
-  match%lwt Caqti_lwt.connect parsed_uri with
+  match%lwt Caqti_lwt_unix.connect parsed_uri with
   | Ok db -> Lwt.return db
   | Error _ -> failwith "todo error handling"

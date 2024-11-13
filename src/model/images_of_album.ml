@@ -47,7 +47,7 @@ module Query = struct
   let caqti_type =
     let encode { album_id; image_key } = Ok (album_id, image_key) in
     let decode (album_id, image_key) = Ok { album_id; image_key } in
-    let rep = tup2 int string in
+    let rep = t2 int string in
     custom ~encode ~decode rep
 
   let insert =

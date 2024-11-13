@@ -59,7 +59,7 @@ let full_scan pool ~(config : Config.t) ?cache ~folder () =
                 let key = Utils.Uuid.new_random_uuid_v4 () in
                 log.info (fun log ->
                     log "New share: %S -> %a" key Fpath.pp album.path_in_library);
-                Caqti_lwt.Pool.use (fun db -> Share.insert db ~key ~album) pool
+                Caqti_lwt_unix.Pool.use (fun db -> Share.insert db ~key ~album) pool
                 |> Lwt_result.iter (fun () -> Lwt.return ())))
       folders
   in
@@ -87,12 +87,12 @@ let offline_scan (config : Config.t) warmup folder =
   let pool = Db.connect_pool config in
   Lwt_main.run
   @@ let* _ =
-       Caqti_lwt.Pool.use
+       Caqti_lwt_unix.Pool.use
          (fun db -> Lwt_result.ok @@ Db.init ~file:config.database db)
          pool
      in
      let* images = full_scan pool ~config ?cache ~folder () in
      let+ _ =
-       Caqti_lwt.Pool.use (* todo should be optional*) Db.provision pool
+       Caqti_lwt_unix.Pool.use (* todo should be optional*) Db.provision pool
      in
      ignore images

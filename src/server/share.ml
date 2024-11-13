@@ -1,3 +1,4 @@
+open Import
 open Lwt.Syntax
 
 let log = Dream.sub_log "photocaml.share"

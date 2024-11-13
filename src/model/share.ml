@@ -65,14 +65,14 @@ module Query = struct
         { id; key; enabled; anon_comments_enabled; anon_comments_locked; album }
     in
     let rep =
-      tup2
-        (tup4 (tup2 (option int) string) bool bool (tup2 bool int))
+      t2
+        (t4 (t2 (option int) string) bool bool (t2 bool int))
         Album.Query.caqti_type
     in
     custom ~encode ~decode rep
 
   let insert =
-    (tup2 string int ->. unit)
+    (t2 string int ->. unit)
     @@ {|
       INSERT INTO shares (key, album_id)
       VALUES (?, ?)

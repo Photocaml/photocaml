@@ -19,7 +19,7 @@ start: killall
 	./photocaml.exe --log-level=debug  &
 
 serve: start
-	fswatch -o ./photocaml.exe www -l 1 | xargs -L1 bash -c \
+	fswatch -o ./photocaml.exe www/static/** www -l 1 | xargs -L1 bash -c \
 	"killall photocaml.exe || true; \
 	(./photocaml.exe --log-level=debug || true) &"
 

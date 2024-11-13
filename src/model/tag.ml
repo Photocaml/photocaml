@@ -56,7 +56,7 @@ module Query = struct
   let t =
     let encode { id; name } = Ok (id, name) in
     let decode (id, name) = Ok { id; name } in
-    let rep = tup2 (option int) string in
+    let rep = t2 (option int) string in
     custom ~encode ~decode rep
 
   let position =
@@ -79,14 +79,14 @@ module Query = struct
       Ok position
     in
     let rep =
-      tup4 (option float) (option float) (option float) (option float)
+      t4 (option float) (option float) (option float) (option float)
     in
     custom ~encode ~decode rep
 
   let for_item =
     let encode { tag; score; position } = Ok (tag, score, position) in
     let decode (tag, score, position) = Ok { tag; score; position } in
-    let rep = tup3 t (option float) position in
+    let rep = t3 t (option float) position in
     custom ~encode ~decode rep
 
   let find_by_name = (string ->? t) @@ "SELECT * FROM tags WHERE name IS ?"
@@ -95,7 +95,7 @@ module Query = struct
     (string ->! t) @@ {| INSERT INTO tags (name) VALUES (?) RETURNING * |}
 
   let add_item_tag =
-    (tup4 int int (option float) position ->. unit)
+    (t4 int int (option float) position ->. unit)
     @@ "INSERT INTO tags_of_items VALUES (?, ?, ?, ?, ?, ?, ?) "
 end
 

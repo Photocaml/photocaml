@@ -1,11 +1,16 @@
 (lang dune 3.0)
 
-(source (github voodoos/photocaml))
+(source
+ (github voodoos/photocaml))
+
 (license MIT)
+
 (authors "Ulysse Gérard")
+
 (maintainers "ulysse@u31.fr")
 
 (cram enable)
+
 (generate_opam_files true)
 
 (package
@@ -14,15 +19,18 @@
  (description "Wuilt with the Dream framework and the Photoswipe lightbox")
  (depends
   brr
-  caqti-driver-sqlite3
+  (caqti-driver-sqlite3
+   (>= "2.1.1"))
   cmdliner
   containers
   conf-libev ; Required for Lwt
-  (dream (= "1.0.0~alpha5"))
+  (dream
+   (>= "1.0.0~alpha7"))
   dream-encoding
   fpath
   lwt_ppx
   mirage-crypto-rng
-  (ppx_yojson_conv (>= "v0.16.0"))
+  (ppx_yojson_conv
+   (>= "v0.16.0"))
   tyxml
   uuidm))
