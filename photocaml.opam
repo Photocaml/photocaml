@@ -20,9 +20,7 @@ depends: [
   "lwt_ppx"
   "mirage-crypto-rng"
   "ppx_yojson_conv" {>= "v0.16.0"}
-  "tyxml"
   "uuidm"
-  "argon2"
   "odoc" {with-doc}
 ]
 build: [

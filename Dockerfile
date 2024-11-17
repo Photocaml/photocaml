@@ -11,7 +11,9 @@ RUN sudo ln -f /usr/bin/opam-2.1 /usr/bin/opam
 RUN opam init --reinit -ni
 COPY photocaml.opam ./
 RUN sudo chown -R opam:opam /tmp
+# Install direct dependencies and dependencies of vendored libs
 RUN opam install . --deps-only --yes
+RUN opam install tyxml argon2 --deps-only --yes
 # Node dependencies:
 COPY package.json yarn.lock ./
 RUN sudo apk add yarn
@@ -19,6 +21,7 @@ RUN yarn
 # Project build:
 COPY dune-project ./
 COPY --chown=opam:opam src/ ./src
+COPY --chown=opam:opam vendor/ ./vendor
 COPY --chown=opam:opam www/ ./www
 RUN opam exec -- dune build @photocaml --profile=release
 
@@ -27,8 +30,8 @@ RUN opam exec -- dune build @photocaml --profile=release
 ###################
 FROM alpine:3.17 as vips
 RUN apk add xz gcc g++ cmake pkgconfig meson ninja \
-            expat-dev gobject-introspection-dev libgsf-dev libexif-dev\
-            libjpeg-turbo-dev tiff-dev libspng-dev openjpeg-dev lcms2-dev
+    expat-dev gobject-introspection-dev libgsf-dev libexif-dev\
+    libjpeg-turbo-dev tiff-dev libspng-dev openjpeg-dev lcms2-dev
 WORKDIR /vips
 RUN wget https://github.com/libvips/libvips/releases/download/v8.14.1/vips-8.14.1.tar.xz
 COPY conf/vips-8.14.1.tar.xz.sha256sum ./
