@@ -6,6 +6,7 @@ data
 library
 cache
 photocaml.exe
+.venv
 
 test
 data
