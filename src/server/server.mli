@@ -9,8 +9,7 @@
     - The [View] library modules use the [Api] to fetch objects but return html
       as an answer, not json.
     - The [Session] library abstract session handling and use Dream's [session]
-      under the hood.
-    *)
+      under the hood. *)
 
 val main :
   Config.t ->

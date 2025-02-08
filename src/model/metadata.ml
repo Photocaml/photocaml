@@ -52,6 +52,7 @@ let split_values values =
   in
   group [] values
 
+(* FIXME parsing exiftool csv output is so wrong *)
 let parse s =
   (* exiftool -csv should output two line, the first one with the column names
      and the second one with the values. *)
@@ -75,7 +76,8 @@ let parse s =
                 "Failed to parse metadata.\n\
                  Headers (%i): %s\n\
                  Input: %s\n\
-                 Parsed (%i): %s" (List.length headers)
+                 Parsed (%i): %s"
+                (List.length headers)
                 (String.concat ~sep:"++" headers)
                 raw_values (List.length values)
               @@ String.concat ~sep:"++" values);

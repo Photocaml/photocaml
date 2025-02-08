@@ -19,4 +19,4 @@ val make :
     - [title] to specify the title in the navbar
     - [always_visible_navbar_items] to add items to the always-shown navbar
     - [additional_menu_items] to fill the navbar menu (hamburger on mobile)
-    - [body_data] to provide data-attributes for the body tag  *)
+    - [body_data] to provide data-attributes for the body tag *)

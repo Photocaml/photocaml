@@ -15,9 +15,9 @@ type query = string
 
 type t = query Staged.t
 (** A migration [{version; step}] is a list of queries (steps) that should be
-      executed to migrate a table of the DB from [version - 1] to [version].
-      Steps are annotated with a [stage] that describe the order in which they
-      should occur. Same stage queries ordering is unspecified. *)
+    executed to migrate a table of the DB from [version - 1] to [version]. Steps
+    are annotated with a [stage] that describe the order in which they should
+    occur. Same stage queries ordering is unspecified. *)
 
 let last_stage (t : t) =
   Staged.fold

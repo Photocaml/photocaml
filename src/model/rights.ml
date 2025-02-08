@@ -1,30 +1,24 @@
-(**
-Content have different granularity:
-- an [item] is a single photo or video of note
-- an [album] is a collection of items
+(** Content have different granularity:
+    - an [item] is a single photo or video of note
+    - an [album] is a collection of items
 
-There is multiple way to gain permissions:
-- a [share] can gives access to one (or multiple) albums
-- a [user] might have access to albums and items
+    There is multiple way to gain permissions:
+    - a [share] can gives access to one (or multiple) albums
+    - a [user] might have access to albums and items
 
-Permissions will be attached to:
-- Shares: when a user is identificated through a sharing link, all items and
-  albums in the share will have the same permissions.
-- Couples user/items, user/albums
+    Permissions will be attached to:
+    - Shares: when a user is identificated through a sharing link, all items and
+      albums in the share will have the same permissions.
+    - Couples user/items, user/albums
 
-Basic permission:
-Read: for album and item
-Write: for album and item
-Upload for album
-Admin: for album
-Comment: for album
+    Basic permission: Read: for album and item Write: for album and item Upload
+    for album Admin: for album Comment: for album
 
-There is also a notion of ownership: owner of an item / album / share always
-have admin right on them.
+    There is also a notion of ownership: owner of an item / album / share always
+    have admin right on them.
 
-Users can also be admin, that' a special role that allow one to modify other
-users.
-*)
+    Users can also be admin, that' a special role that allow one to modify other
+    users. *)
 
 type common = [ `Read | `Edit | `Comment ]
 type collection = [ common | `Edit | `Upload ]

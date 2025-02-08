@@ -130,7 +130,8 @@ module Photoswipe = struct
 
       type _ t =
         | Bind_events : unit t
-            (** When photoswipe binds DOM events (such as pointer events, wheel, etc)*)
+            (** When photoswipe binds DOM events (such as pointer events, wheel,
+                etc)*)
         | Change
         | Destroy : unit t
         | Content_activate : Slide.Content.t t
