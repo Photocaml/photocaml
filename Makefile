@@ -10,7 +10,7 @@ release-build:
 	dune build @photocaml --profile=release
 
 build-watch:
-	dune build @photocaml --watch
+	dune build @photocaml @ocaml-index --watch
 
 killall:
 	killall photocaml.exe || true
