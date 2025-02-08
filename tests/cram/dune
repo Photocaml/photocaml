@@ -8,4 +8,4 @@
 
 (cram
  (applies_to share)
- (enabled_if false))
+ (enabled_if true))

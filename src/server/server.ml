@@ -33,7 +33,11 @@ let main (config : Config.t) interface port base_url single () =
   let single_middleware =
     if single then (* If single, we stop after the first request *)
       fun m req ->
-      let* () = Lwt_mvar.put stop () in
+      let* () =
+        log.info (fun log ->
+            log "One-shot mode, shutting down after the first request.");
+        Lwt_mvar.put stop ()
+      in
       m req
     else Dream.no_middleware
   in
