@@ -10,6 +10,7 @@ type t = {
   log_level : Dream.log_level;
   database : Fpath.t;
   deterministic : bool;
+  invite_code : string option;
 }
 
 let default =
@@ -24,6 +25,7 @@ let default =
     log_level = `Warning;
     database = Fpath.(data_folder / "db.sqlite");
     deterministic = false;
+    invite_code = None;
   }
 
 let cache_file_permissions = 0o640
@@ -50,6 +52,9 @@ let path_in_library ~config path =
 
 let field : t Dream.field = Dream.new_field ~name:"config" ()
 let from_req req = Option.get_exn_or "No field state." @@ Dream.field req field
+
+let valid_invite t code =
+  match t.invite_code with None -> true | Some c -> String.equal c code
 
 module Context = struct
   type nonrec t = { config : t; share_key : string option }

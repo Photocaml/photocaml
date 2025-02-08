@@ -1,0 +1,39 @@
+module S = Session
+open Model
+
+let log = Dream.sub_log "photocaml.api.comment"
+
+let pp_fields fmt (fields : (string * string) list) =
+  let open Format in
+  pp_print_list (pair string string) fmt fields
+
+let signup ~config request =
+  let%lwt result =
+    match%lwt Dream.form request with
+    | `Ok [ ("f_invite_code", invite_code) ]
+      when not (Config.valid_invite config invite_code) ->
+        Lwt_result.ok @@ Dream.empty `Unauthorized
+    | `Ok
+        [
+          ("f_invite_code", _);
+          ("f_password", password);
+          ("f_username", username);
+        ] ->
+        log.info (fun log ->
+            log ~request "New account: %S %S" username
+              (String.make (String.length password) '*'));
+        Lwt_result.ok @@ Dream.empty `Unauthorized
+    | `Ok l ->
+        log.debug (fun log ->
+            log "Post: unexpected post fields:\n%a" pp_fields l);
+        Lwt_result.ok @@ Dream.empty `Bad_Request
+    | _ -> Lwt_result.ok @@ Dream.empty `Bad_Request
+  in
+  match result with
+  | Ok r -> Lwt.return r
+  | Error (`Share_key_does_not_exists | `No_key_in_session) ->
+      log.error (fun log -> log "Failed to get or verify share key.");
+      Dream.empty `Unauthorized
+  | Error (#Caqti_error.call_or_retrieve as err) ->
+      log.error (fun log -> log "Caqti error: %a" Caqti_error.pp err);
+      Dream.empty `Bad_Request

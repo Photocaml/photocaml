@@ -73,6 +73,7 @@ let main (config : Config.t) interface port base_url single () =
                  ];
                scope "/api" []
                  [
+                   post "/user/new" @@ Api.User.signup ~config;
                    post "/comment/post" @@ Api.Comment.post ~config;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
                    get "/share/:share_key/comments" Api.Comment.of_share;
