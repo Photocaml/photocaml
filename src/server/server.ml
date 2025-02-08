@@ -42,13 +42,12 @@ let main (config : Config.t) interface port base_url single () =
       (fun base_url -> { config with base_url })
       base_url
   in
-  Dream.initialize_log ~level:config.log_level ();
   try_libev ();
   Dream.run ?interface ?port ~adjust_terminal:false ~stop:(Lwt_mvar.take stop)
   @@ Dream.logger @@ Dream_encoding.compress
   @@ (fun inner_handler request ->
-       Dream.set_field request Config.field config;
-       inner_handler request)
+    Dream.set_field request Config.field config;
+    inner_handler request)
   @@ Dream.sql_pool (Config.database_uri config)
   @@ initialize_db_middleware ~file:config.database
   @@ single_middleware

@@ -28,7 +28,12 @@ let default =
 
 let cache_file_permissions = 0o640
 let cache_dir_permissions = 0o750
-let make log_level library_folder = { default with log_level; library_folder }
+
+let make log_level deterministic library_folder =
+  if deterministic then Utils.Uuid.init ~seed:"deter" () else Utils.Uuid.init ();
+  Dream.initialize_log ~level:log_level ();
+  { default with log_level; deterministic; library_folder }
+
 let database_uri t = Format.sprintf "sqlite3:%a" Fpath.pp t.database
 
 let path_in_library ~config path =

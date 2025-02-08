@@ -192,7 +192,7 @@ let make ~(config : Config.t) ~get_metadata pool source =
   | Ok None ->
       log.debug (fun log -> log "Image not yet in db\n");
       let* metadata = get_metadata source.path in
-      let key = Utils.Uuid.new_random_uuid_v4 ~seeded:config.deterministic () in
+      let key = Utils.Uuid.new_random_uuid_v4 () in
       let img = { id = None; key; source; metadata } in
       let%lwt res =
         Caqti_lwt_unix.Pool.use

@@ -26,6 +26,13 @@ module Common = struct
     let env = Cmd.Env.info "LOG_LEVEL" in
     Arg.(value & opt level_conv `Warning & info ~env [ "log-level" ] ~doc)
 
+  let deterministic =
+    let doc =
+      "Fix the seed for random processes such as uuid generation. This is \
+       useful for testing purposes but should NEVER be used in production."
+    in
+    Arg.(value & flag & info [ "deterministic" ] ~doc)
+
   let library_dir =
     let doc = "Path to the root of the photo library." in
     Arg.(
@@ -34,7 +41,10 @@ module Common = struct
       & info [ "library-root" ] ~doc)
 end
 
-let config = Term.(const Config.make $ Common.log_level $ Common.library_dir)
+let config =
+  Term.(
+    const Config.make $ Common.log_level $ Common.deterministic
+    $ Common.library_dir)
 
 module Serve = struct
   let single =
@@ -91,17 +101,7 @@ module Scan = struct
     let env = Cmd.Env.info "WARMUP" in
     Arg.(value & flag & info ~env [ "warmup" ] ~doc)
 
-  let deterministic =
-    let doc =
-      "Fix the seed for random processes such as uuid generation. This is \
-       useful for testing purposes but should NEVER be used in production."
-    in
-    Arg.(value & flag & info [ "deterministic" ] ~doc)
-
-  let term =
-    Term.(
-      const Files.Scanner.offline_scan
-      $ config $ warmup $ deterministic $ folder)
+  let term = Term.(const Files.Scanner.offline_scan $ config $ warmup $ folder)
 
   let cmd =
     let info =
