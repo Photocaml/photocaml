@@ -20,3 +20,5 @@ www/static
 !www/static/photoswipe.esm.min.js
 !src/data
 !tests/cram/data
+
+.vscode
