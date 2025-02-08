@@ -18,7 +18,7 @@ depends: [
   "dream-encoding"
   "fpath"
   "lwt_ppx"
-  "mirage-crypto-rng"
+  "mirage-crypto-rng" {>= "1.2.0"}
   "ppx_yojson_conv" {>= "v0.16.0"}
   "uuidm"
   "odoc" {with-doc}

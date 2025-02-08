@@ -1,9 +1,9 @@
-let () = Mirage_crypto_rng_lwt.initialize (module Mirage_crypto_rng.Fortuna)
-let make_unseeded () = String.to_bytes (Mirage_crypto_rng.generate 16)
+let () = Mirage_crypto_rng_unix.use_default ()
+let make_unseeded () = String.to_bytes (Mirage_crypto_rng_unix.getrandom 16)
 
 let make_seeded =
   let g =
-    Mirage_crypto_rng.create ~seed:"" (module Mirage_crypto_rng.Fortuna)
+    Mirage_crypto_rng.create ~seed:"" (module Mirage_crypto_rng_unix.Getentropy)
   in
   fun () -> String.to_bytes (Mirage_crypto_rng.generate ~g 16)
 
