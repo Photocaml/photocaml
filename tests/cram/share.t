@@ -6,7 +6,7 @@
   photocaml.cache  INFO Creating cache/album1/DSC_1265.JPG/thumb_DSC_1265.jpg
   photocaml.cache  INFO Creating cache/album1/DSC_1265.JPG/meta_DSC_1265.meta
 
-  $ photocaml --log-level=info 2>&1
+  $ photocaml --port=54236 --log-level=info 2>&1
   08.02.23 15:56:48.765                  WARN Current LWT version lacks support for the 'libev' backend. Running this server with the 'select' backend is not recommended due to the large number of file descriptors used. You should check that lwt is built with libev support. See https://github.com/ocsigen/lwt/issues/740
   08.02.23 15:56:48.766                       Running at http://localhost:8000
   08.02.23 15:56:48.766                       Type Ctrl+C to stop
@@ -34,7 +34,7 @@
   $ sleep 1
   $ PID=$!
 
-  $ curl -v http://localhost:8000/share/5F17B4B1-F1B5-492A-A788-6058814DC8B1
+  $ curl -v http://localhost:54236/share/5F17B4B1-F1B5-492A-A788-6058814DC8B1
   *   Trying 127.0.0.1:8000...
     % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
                                    Dload  Upload   Total   Spent    Left  Speed

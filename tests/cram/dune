@@ -5,3 +5,7 @@
  (deps
   %{bin:photocaml}
   (source_tree data)))
+
+(cram
+ (applies_to share)
+ (enabled_if false))

@@ -21,6 +21,11 @@
              not end with a trailing slash. For example
              "https://photos.example.org"
   
+         --deterministic
+             Fix the seed for random processes such as uuid generation. This is
+             useful for testing purposes but should NEVER be used in
+             production.
+  
          --interface=VAL
              Set the listening network interface. Defaults to "localhost". Use
              "0.0.0.0" to listen on all interfaces.
