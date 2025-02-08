@@ -46,7 +46,8 @@ type in_db = Yes of Image.t | No of Image.source
 
 let full_scan pool ~(config : Config.t) ?cache ~folder () =
   let%lwt images, folders = list_images ~config ~folder () in
-  let lwt_pool = Lwt_pool.create 10 @@ fun () -> Lwt.return_unit in
+  let size = if config.deterministic then 1 else 10 in
+  let lwt_pool = Lwt_pool.create size @@ fun () -> Lwt.return_unit in
   (* Add the folders as albums in the database *)
   let%lwt () =
     Lwt_list.iter_p

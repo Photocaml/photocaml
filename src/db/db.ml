@@ -106,9 +106,10 @@ let init ~file (module Db : Caqti_lwt.CONNECTION) =
   | Ok happenned -> Lwt.return ()
   | Error err -> Lwt.fail (Caqti_error.Exn err)
 
-let connect_pool config =
+let connect_pool (config : Config.t) =
+  let max_size = if config.deterministic then 1 else 100 in
   let parsed_uri = Uri.of_string (Config.database_uri config) in
-  let pool_config = Caqti_pool_config.create ~max_size:100 () in
+  let pool_config = Caqti_pool_config.create ~max_size () in
   match Caqti_lwt_unix.connect_pool ~pool_config parsed_uri with
   | Ok pool -> pool
   | Error err ->
