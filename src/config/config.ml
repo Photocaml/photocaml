@@ -28,10 +28,17 @@ let default =
 
 let cache_file_permissions = 0o640
 let cache_dir_permissions = 0o750
+let sub_logs : string list ref = ref []
+
+let sub_log name =
+  let log = Dream.sub_log name in
+  sub_logs := name :: !sub_logs;
+  log
 
 let make log_level deterministic library_folder =
   if deterministic then Utils.Uuid.init ~seed:"deter" () else Utils.Uuid.init ();
   Dream.initialize_log ~level:log_level ();
+  List.iter !sub_logs ~f:(Fun.flip Dream.set_log_level log_level);
   { default with log_level; deterministic; library_folder }
 
 let database_uri t = Format.sprintf "sqlite3:%a" Fpath.pp t.database

@@ -1,4 +1,4 @@
-let log = Dream.sub_log "photocaml.metadata"
+let log = Config.sub_log "photocaml.metadata"
 
 type orientation = D0 | D90 | D180 | D270
 

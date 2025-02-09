@@ -1,3 +1,5 @@
+let log = Config.sub_log "photocaml.model.account"
+
 type t = {
   id : int;
   active : bool;

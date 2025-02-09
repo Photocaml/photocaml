@@ -1,7 +1,7 @@
 module S = Session
 open Model
 
-let log = Dream.sub_log "photocaml.api.comment"
+let log = Config.sub_log "photocaml.api.comment"
 
 let authorized request ~item_key =
   (* We look for the share key in the session *)

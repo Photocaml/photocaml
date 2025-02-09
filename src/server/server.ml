@@ -2,7 +2,7 @@ open Import
 open Lwt.Syntax
 open Lwt.Infix
 
-let log = Dream.sub_log "photocaml.server_main"
+let log = Config.sub_log "photocaml.server_main"
 
 let try_libev () =
   try Lwt_engine.set (new Lwt_engine.libev () :> Lwt_engine.t)

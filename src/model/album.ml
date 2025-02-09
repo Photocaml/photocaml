@@ -1,4 +1,4 @@
-let log = Dream.sub_log "photocaml.model.album"
+let log = Config.sub_log "photocaml.model.album"
 
 type t = {
   id : int;

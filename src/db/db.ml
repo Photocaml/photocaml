@@ -1,6 +1,6 @@
 module Schema = Model.Schema
 
-let log = Dream.sub_log "database"
+let log = Config.sub_log "database"
 
 open Lwt_result.Syntax
 open Lwt.Infix

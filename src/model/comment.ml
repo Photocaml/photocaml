@@ -1,4 +1,4 @@
-let log = Dream.sub_log "model"
+let log = Config.sub_log "model"
 
 type t = {
   id : int;

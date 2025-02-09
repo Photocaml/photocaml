@@ -1,7 +1,7 @@
 open Import
 open Lwt.Syntax
 
-let log = Dream.sub_log "photocaml.share"
+let log = Config.sub_log "photocaml.share"
 
 let handler (request : Dream.request) =
   let config = Config.from_req request in

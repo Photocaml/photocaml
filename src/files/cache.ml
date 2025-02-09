@@ -1,6 +1,6 @@
 open Model
 
-let log = Dream.sub_log "photocaml.cache"
+let log = Config.sub_log "photocaml.cache"
 
 type component = Thumbnail | Full | Tiles
 

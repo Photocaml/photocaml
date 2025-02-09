@@ -1,6 +1,6 @@
 open Common.Html_utils
 
-let log = Dream.sub_log "photocaml.views.comment"
+let log = Config.sub_log "photocaml.views.comment"
 
 let placeholders =
   [|

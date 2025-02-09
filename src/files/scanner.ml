@@ -4,7 +4,7 @@ open Model
 (* possible config options:
    - pool size
    - *)
-let log = Dream.sub_log "photocaml.scanner"
+let log = Config.sub_log "photocaml.scanner"
 
 let rec folder_fold ~f_file ~f_dir ~init folder =
   let special = function "." | "./" | ".." | "../" -> true | _ -> false in

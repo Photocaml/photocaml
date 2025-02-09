@@ -5,7 +5,7 @@ module Cache = Files.Cache
 open Common
 open Html_utils
 
-let log = Dream.sub_log "photocaml.album_view"
+let log = Config.sub_log "photocaml.album_view"
 
 (** Prepare the image for the client side *)
 let prepare_image ~comment_count ~config (image : Image.t) =

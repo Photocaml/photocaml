@@ -1,4 +1,4 @@
-let log = Dream.sub_log "photocaml.model.image"
+let log = Config.sub_log "photocaml.model.image"
 
 type source = {
   name : string;  (** name of the file without the extension *)

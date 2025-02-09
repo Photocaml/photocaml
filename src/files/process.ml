@@ -1,4 +1,4 @@
-let log = Dream.sub_log "photocaml.process"
+let log = Config.sub_log "photocaml.process"
 
 open Model
 open Lwt.Syntax
