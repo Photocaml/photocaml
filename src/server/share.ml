@@ -1,5 +1,4 @@
 open Import
-open Lwt.Syntax
 
 let log = Config.sub_log "photocaml.share"
 
@@ -8,7 +7,6 @@ let handler (request : Dream.request) =
   let share_key = Dream.param request "sharing_key" in
   let item_key = Option.wrap (Dream.param request) "item_key" in
 
-  let open Lwt_result.Syntax in
   match%lwt Dream.sql request (Model.Share.of_key ~share_key) with
   | Ok (Some share) -> (
       (* We add the share key to the session *)

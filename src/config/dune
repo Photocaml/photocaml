@@ -1,4 +1,4 @@
 (library
  (name config)
- (flags -open Std)
+ (flags :standard -open Std)
  (libraries std dream))

@@ -9,10 +9,14 @@ type t = {
   text : string;
 }
 
-let to_message ?session_id
-    { text; id; item; author = Anonymous { id = user_id; username } } =
-  let editor = Option.map_or ~default:false (String.equal user_id) session_id in
-  { Messages.Comment.id; item_key = item.key; text; username; editor }
+let to_message ?session_id { text; id; item; author; _ } =
+  match author with
+  | Anonymous { id = user_id; username } ->
+      let editor =
+        Option.map_or ~default:false (String.equal user_id) session_id
+      in
+      { Messages.Comment.id; item_key = item.key; text; username; editor }
+  | _ -> failwith "not implemented"
 
 module Schema = struct
   let table =
@@ -86,8 +90,7 @@ module Query = struct
     @@ "SELECT COUNT(*) FROM comments WHERE item_key IS ?"
 
   let select_by_share =
-    Caqti_type.(
-      Caqti_request.param_type Image.Query.images_of_share ->* caqti_type)
+    (Caqti_request.param_type Image.Query.images_of_share ->* caqti_type)
     @@ {|
       SELECT comments.*, items.* FROM comments
       INNER JOIN items ON items.key = comments.item_key
@@ -103,8 +106,7 @@ module Query = struct
     @@ "DELETE FROM comments WHERE id IS ? AND anon_id IS ?"
 end
 
-let insert ~item_key ?(parent = None) ~body author
-    (module Db : Caqti_lwt.CONNECTION) =
+let insert ~item_key ~body author (module Db : Caqti_lwt.CONNECTION) =
   let post_time = Unix.gettimeofday () in
   Db.exec Query.insert (item_key, post_time, (author, body))
 

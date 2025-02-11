@@ -10,13 +10,13 @@ let count_tables =
   @@ {|SELECT count(*) FROM sqlite_master WHERE type = 'table';|}
 
 let foreign_keys on_off =
-  let on_off = match on_off with `ON -> "ON" | `OFF -> "OFF" in
+  let on_off = match on_off with `On -> "ON" | `Off -> "OFF" in
   Caqti_request.Infix.(Caqti_type.Std.(unit ->. unit))
   @@ Format.sprintf "PRAGMA foreign_keys = %s" on_off
 
 let set_foreign (module Db : Caqti_lwt.CONNECTION) on_off =
   match Caqti_driver_info.dialect_tag Db.driver_info with
-  | `Sqlite -> Db.exec (foreign_keys `OFF) ()
+  | `Sqlite -> Db.exec (foreign_keys on_off) ()
   | _ -> Lwt.return (Ok ())
 
 let with_foreign_keys_off db f x =
@@ -95,7 +95,6 @@ let log_error err =
 let log_error_lwt err = Lwt.return @@ log_error err
 
 let provision (module Db : Caqti_lwt.CONNECTION) =
-  let open Lwt.Syntax in
   log.info (fun log -> log "Provisionning database");
   Lwt_result.return ()
 
@@ -103,7 +102,7 @@ let init ~file (module Db : Caqti_lwt.CONNECTION) =
   let%lwt _ = set_foreign (module Db) `On in
   let db = (module Db : Caqti_lwt.CONNECTION) in
   initialize_or_migrate_db ~file db >>= function
-  | Ok happenned -> Lwt.return ()
+  | Ok _ -> Lwt.return ()
   | Error err -> Lwt.fail (Caqti_error.Exn err)
 
 let connect_pool (config : Config.t) =

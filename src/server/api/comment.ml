@@ -28,7 +28,7 @@ let pp_fields fmt (fields : (string * string) list) =
   let open Format in
   pp_print_list (pair string string) fmt fields
 
-let post ~config request =
+let post request =
   let%lwt result =
     match%lwt Dream.form request with
     | `Ok (("f_body", body) :: _) when String.(trim body |> is_empty) ->

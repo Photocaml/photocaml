@@ -47,7 +47,6 @@ struct
 
   let post_comment form_data =
     let open Brr_io in
-    let open Fut.Result_syntax in
     let url = Jstr.v "/api/comment/post" in
 
     let body = Fetch.Body.of_uri_params form_data in
@@ -65,7 +64,6 @@ struct
 
   let delete_comment id =
     let open Brr_io in
-    let open Fut.Result_syntax in
     let url = Format.sprintf "/api/comment/delete/%i" @@ id in
     let init = Fetch.Request.init ~method':(Jstr.v "DELETE") () in
     with_comment_refresh @@ Fetch.url ~init @@ Jstr.v url
@@ -204,7 +202,7 @@ module Main () = struct
       Ev.listen Ev.pointerdown on_move ev_target;
     ]
 
-  let show_hide_ui ?target () =
+  let show_hide_ui ?target:_ () =
     let ps_lightbox =
       El.find_first_by_selector (Jstr.of_string ".pswp")
       |> Option.get_exn_or "No pswp instance"
@@ -231,7 +229,6 @@ module Main () = struct
           >>= El.at (Jstr.v "data-img-key")
           >|= Jstr.to_string
         in
-        let open Fut.Result_syntax in
         Option.iter
           (fun new_key ->
             ignore @@ Sidebar.change_current_item new_key;

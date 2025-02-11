@@ -1,4 +1,3 @@
-open Lwt.Syntax
 module S = Session
 open Model
 module Cache = Files.Cache

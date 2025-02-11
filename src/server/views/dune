@@ -1,7 +1,7 @@
 (library
  (name views)
  (modules layout_main album comments home sidebar)
- (flags -open Std)
+ (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx))
  (libraries std dream session files api messages db tyxml common))
@@ -14,14 +14,14 @@
 (executable
  (name album_js)
  (modules album_js sidebar_js)
- (flags -open Std_js)
+ (flags :standard -open Std_js)
  (libraries std_js brr utils messages bindings common base64)
  (modes js))
 
 (executable
  (name comments_view_js)
  (modules comments_view_js)
- (flags -open Std_js)
+ (flags :standard -open Std_js)
  (libraries std_js brr messages bindings)
  (modes js))
 

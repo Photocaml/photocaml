@@ -84,7 +84,7 @@ let make_full ~(config : Config.t) (image : Image.t) =
 
 let make_tiles ~(config : Config.t) (image : Image.t) =
   Cache.try_ ~cache_path:(Cache.tiles_for ~config) image
-    ~make:(fun dest ->
+    ~make:(fun _dest ->
       let dir = Cache.folder_for ~config image in
       run_with_log
       @@ vips_dzsave ~source:image.source.path ~dir image.source.name)
@@ -106,7 +106,7 @@ let image_cache ~(config : Config.t) ~components image =
 
 let source pool ~(config : Config.t) ?(cache = [ Cache.Thumbnail ]) source =
   (* Does this image already have a uuid ? *)
-  let%lwt image = Image.make ~config pool ~get_metadata source in
+  let%lwt image = Image.make pool ~get_metadata source in
   let%lwt () = image_cache ~config ~components:cache image in
   Lwt.return image
 

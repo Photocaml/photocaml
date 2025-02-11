@@ -1,6 +1,6 @@
 (library
  (name api)
- (flags -open Std)
+ (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx))
  (libraries std dream session messages model))

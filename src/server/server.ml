@@ -1,6 +1,5 @@
 open Import
 open Lwt.Syntax
-open Lwt.Infix
 
 let log = Config.sub_log "photocaml.server_main"
 
@@ -74,7 +73,7 @@ let main (config : Config.t) interface port base_url single () =
                scope "/api" []
                  [
                    post "/user/new" @@ Api.User.signup ~config;
-                   post "/comment/post" @@ Api.Comment.post ~config;
+                   post "/comment/post" @@ Api.Comment.post;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
                    get "/share/:share_key/comments" Api.Comment.of_share;
                    get "/comments/:item_key" Api.Comment.list;

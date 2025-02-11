@@ -40,8 +40,7 @@ module Query = struct
         VALUES (?,?,?,?) RETURNING id"
 
   let select_by_path =
-    Caqti_type.(fpath ->? caqti_type)
-    @@ "SELECT * FROM albums WHERE path_in_library IS ?"
+    (fpath ->? caqti_type) @@ "SELECT * FROM albums WHERE path_in_library IS ?"
 end
 
 let insert (module Db : Caqti_lwt.CONNECTION) ~name ~description ~path
@@ -50,7 +49,7 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~name ~description ~path
   let+ id = Db.find Query.insert (name, description, path, path_in_library) in
   { id; name; description; source_path = path; path_in_library }
 
-let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
+let make ~(config : Config.t) pool ?(description = "") path =
   let open Lwt.Syntax in
   let path_in_library = Config.path_in_library ~config path in
   let* album =
@@ -60,7 +59,7 @@ let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
       pool
   in
   match album with
-  | Ok (Some t) ->
+  | Ok (Some _album) ->
       log.info (fun log -> log "Album already %a in Db" Fpath.pp path);
       Lwt_result.return None
   | Ok None ->

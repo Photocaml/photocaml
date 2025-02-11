@@ -6,7 +6,7 @@ open Model
    - *)
 let log = Config.sub_log "photocaml.scanner"
 
-let rec folder_fold ~f_file ~f_dir ~init folder =
+let folder_fold ~f_file ~f_dir ~init folder =
   let special = function "." | "./" | ".." | "../" -> true | _ -> false in
   try
     let files = Lwt_unix.files_of_directory @@ Fpath.to_string folder in

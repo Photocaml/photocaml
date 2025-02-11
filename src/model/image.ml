@@ -177,7 +177,7 @@ let add_image_to_album (module Db : Caqti_lwt.CONNECTION) image =
           log "Not found album %S" @@ Fpath.to_string album_path_in_library);
       Lwt_result.return ()
 
-let make ~(config : Config.t) ~get_metadata pool source =
+let make ~get_metadata pool source =
   let open Lwt.Syntax in
   let* img =
     Caqti_lwt_unix.Pool.use

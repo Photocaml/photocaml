@@ -3,7 +3,7 @@
  (public_name photocaml)
  (promote
   (into ../..))
- (flags -open Std)
+ (flags :standard -open Std)
  (libraries std cmdliner server files)
  (preprocess
   (pps lwt_ppx)))

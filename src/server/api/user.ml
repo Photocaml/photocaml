@@ -1,5 +1,4 @@
 module S = Session
-open Model
 
 let log = Dream.sub_log "photocaml.api.comment"
 
