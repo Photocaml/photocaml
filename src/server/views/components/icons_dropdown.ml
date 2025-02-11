@@ -40,7 +40,7 @@ let html ~id ~default ~dropdown_items =
         [ div ~a:[ a_class [ "dropdown-content" ] ] dropdown_items ];
     ]
 
-let dropdown_item ~id ~default (choice : choice) =
+let dropdown_item ~id:_ ~default:_ (choice : choice) =
   let classes =
     (* if String.equal default.id choice.id then [ "is-active" ] else [] *)
     []

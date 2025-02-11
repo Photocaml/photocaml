@@ -18,6 +18,7 @@
  (synopsis "An OCaml photo gallery server")
  (description "Wuilt with the Dream framework and the Photoswipe lightbox")
  (depends
+  re
   brr
   (caqti-driver-sqlite3
    (>= "2.1.1"))

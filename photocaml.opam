@@ -9,6 +9,7 @@ homepage: "https://github.com/voodoos/photocaml"
 bug-reports: "https://github.com/voodoos/photocaml/issues"
 depends: [
   "dune" {>= "3.0"}
+  "re"
   "brr"
   "caqti-driver-sqlite3" {>= "2.1.1"}
   "cmdliner"

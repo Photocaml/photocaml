@@ -125,12 +125,23 @@ module Db = struct
       Cmd.v info term
   end
 
+  module Create_account = struct
+    let term = Term.(const Cli_db.create_account $ config)
+
+    let cmd =
+      let info =
+        let doc = "create a new user account" in
+        Cmd.info "create-account" ~doc
+      in
+      Cmd.v info term
+  end
+
   let subcommands =
     let info =
       let doc = "db management utilities" in
       Cmd.info "db" ~doc
     in
-    Cmd.group info [ List_shares.cmd ]
+    Cmd.group info [ List_shares.cmd; Create_account.cmd ]
 end
 
 let subcommands =

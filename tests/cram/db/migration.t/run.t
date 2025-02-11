@@ -6,8 +6,9 @@ Migrate v1 --> v2
   $ photocaml scan --log-level=info library 2>&1 |
   > cut -f 3- -d\ 
   otocaml.scanner  INFO Scanning folder library/, library folder is ./library/
-         database  INFO Expected/Current schema version 2/1
+         database  INFO Expected/Current schema version 3/1
          database  INFO Migrating to schema version 2
+         database  INFO Migrating to schema version 3
   aml.model.album  INFO Album already library/album1/ in Db
   aml.model.album  INFO Album already library/ in Db
   photocaml.cache  INFO Creating "DSC_1265_thumbs.jpg" in cache
@@ -16,7 +17,7 @@ Migrate v1 --> v2
 
   $ photocaml scan --log-level=info library 2>&1 |
   > cut -f 3- -d \ | grep schema 
-         database  INFO Expected/Current schema version 2/2
+         database  INFO Expected/Current schema version 3/3
 
   $ ls data/db.sqlite.bak
   data/db.sqlite.bak
@@ -61,7 +62,7 @@ Migrate v1 --> v2
   <       anon_comments_enabled BOOLEAN DEFAULT true,
   <       anon_comments_locked BOOLEAN DEFAULT false,
   <       album_id INT);
-  44a25,79
+  44a25,87
   > CREATE TABLE tags (
   >       id INTEGER PRIMARY KEY,
   >       name VARCHAR(255) UNIQUE);
@@ -117,4 +118,12 @@ Migrate v1 --> v2
   >         ON items_of_album(album_id) ;
   > CREATE INDEX items_of_album_item_key_index
   >         ON items_of_album(item_key) ;
+  > CREATE TABLE accounts (
+  >       id INTEGER PRIMARY KEY,
+  >       active BOOLEAN DEFAULT true,
+  >       username VARCHAR(255) UNIQUE,
+  >       password BLOB,
+  >       email VARCHAR(255) DEFAULT NULL UNIQUE,
+  >       email_verified FLOAT DEFAULT NULL,
+  >       date_created FLOAT);
   [1]

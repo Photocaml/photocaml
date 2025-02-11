@@ -1,3 +1,5 @@
+let log = Config.sub_log "photocaml.cli"
+
 let list_shares (config : Config.t) =
   Lwt_main.run
   @@
@@ -11,3 +13,23 @@ let list_shares (config : Config.t) =
       flush stdout;
       Lwt.return ()
   | Error _ -> failwith "todo: error handling"
+
+let create_account (config : Config.t) =
+  let open Lwt.Syntax in
+  Lwt_main.run
+  @@
+  let* db = Db.connect_single config in
+  let* () = Lwt_io.print "Enter username (min 3 characters)\n" in
+  let* username = Lwt_io.(read_line stdin) in
+  let* () = Lwt_io.print "Enter password (min 16 characters)\n" in
+  let* password = Lwt_io.(read_line stdin) in
+  let* result = Model.Account.create db ~username ~password ~email:None () in
+  match result with
+  | Error `Existing_username -> Lwt_io.print "Error: Already existing username."
+  | Error `Existing_email -> Lwt_io.print "Error: Already existing email."
+  | Error `Invalid_username -> Lwt_io.print "Error: Invalid username."
+  | Error `Invalid_email -> Lwt_io.print "Error: Invalid email."
+  | Error `Invalid_password -> Lwt_io.print "Error: Invalid password."
+  | Ok t ->
+      Lwt_io.print @@ Printf.sprintf "User %S succesfully created" t.username
+  | _ -> Lwt.return_unit

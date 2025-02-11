@@ -27,7 +27,7 @@ struct
             Int_map.add version migration acc)
           T.Schema.migrations acc)
 
-  let version = 2
+  let version = 3
   let () = assert (Int_map.cardinal migrations = version)
 end
 
@@ -48,7 +48,8 @@ module Migration_table = struct
       Int_map.(
         empty
         |> add 0 Migration.Builder.(empty >> table >> version_1)
-        |> add 1 Migration.Builder.(empty >> update_version 2))
+        |> add 1 Migration.Builder.(empty >> update_version 2)
+        |> add 2 Migration.Builder.(empty >> update_version 3))
   end
 
   module Q = struct
@@ -65,6 +66,7 @@ module T = Make (struct
     [
       (module Migration_table);
       (module Session);
+      (module Account);
       (module Image);
       (module Album);
       (module Images_of_album);

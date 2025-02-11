@@ -3,4 +3,4 @@
  (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx ppx_yojson_conv))
- (libraries std dream config messages))
+ (libraries std re emile dream config messages))

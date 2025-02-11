@@ -29,3 +29,15 @@ module Argon2 : sig
 end = struct
   include Argon2
 end
+
+module Error_handling = struct
+  let log_caqti_error (log : Dream.sub_log) err =
+    log.error (fun log ->
+        match err with
+        | #Caqti_error.t as err -> log "%a" Caqti_error.pp err
+        | _ -> ());
+    err
+
+  let lwt_log_caqti_error (log : Dream.sub_log) f =
+    Lwt_result.map_error (log_caqti_error log) f
+end

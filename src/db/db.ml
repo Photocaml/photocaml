@@ -119,5 +119,5 @@ let connect_pool (config : Config.t) =
 let connect_single config =
   let parsed_uri = Uri.of_string (Config.database_uri config) in
   match%lwt Caqti_lwt_unix.connect parsed_uri with
-  | Ok db -> Lwt.return db
+  | Ok db -> Lwt.map (fun () -> db) (init ~file:config.database db)
   | Error _ -> failwith "todo error handling"
