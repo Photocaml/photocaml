@@ -47,11 +47,8 @@ let main (config : Config.t) interface port base_url single () =
       base_url
   in
   try_libev ();
-  Dream.run ?interface ?port ~adjust_terminal:false ~stop:(Lwt_mvar.take stop)
+  Dream.run ?interface ?port ~stop:(Lwt_mvar.take stop)
   @@ Dream.logger @@ Dream_encoding.compress
-  @@ (fun inner_handler request ->
-    Dream.set_field request Config.field config;
-    inner_handler request)
   @@ Dream.sql_pool (Config.database_uri config)
   @@ initialize_db_middleware ~file:config.database
   @@ single_middleware
@@ -60,7 +57,8 @@ let main (config : Config.t) interface port base_url single () =
          [
            get "/favicon.ico" not_found;
            get "/static/**" @@ static "www/static";
-           scope "/cache" [ Cache.middleware ]
+           scope "/cache"
+             [ Cache.middleware ~config ]
              [ get "/**" @@ static (Fpath.to_string config.cache_folder) ];
            scope "/" [ sql_sessions ]
              [
@@ -68,12 +66,13 @@ let main (config : Config.t) interface port base_url single () =
                  [
                    get "" Views.Home.html;
                    get "/" Views.Home.html;
-                   get "/:sharing_key" Share.handler;
-                   get "/:sharing_key/:item_key" Share.handler;
+                   get "/:sharing_key" @@ Share.handler ~config;
+                   get "/:sharing_key/:item_key" @@ Share.handler ~config;
                  ];
                scope "/api" []
                  [
                    post "/user/new" @@ Api.User.signup ~config;
+                   post "/user/signin" @@ Api.User.sign_in ~config;
                    post "/comment/post" @@ Api.Comment.post;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
                    get "/share/:share_key/comments" Api.Comment.of_share;
@@ -82,6 +81,7 @@ let main (config : Config.t) interface port base_url single () =
                get "/comments/form/:item_key" Views.Comments.show;
                get "/comments/form" not_found;
                get "/comments/form/**" not_found;
+               get "/signin" Signin.html;
                get "/" Views.Home.html;
              ];
          ])

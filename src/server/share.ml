@@ -2,8 +2,7 @@ open Import
 
 let log = Config.sub_log "photocaml.share"
 
-let handler (request : Dream.request) =
-  let config = Config.from_req request in
+let handler ~config (request : Dream.request) =
   let share_key = Dream.param request "sharing_key" in
   let item_key = Option.wrap (Dream.param request) "item_key" in
 

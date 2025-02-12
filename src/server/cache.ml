@@ -21,9 +21,8 @@ let path_in_cache request =
   | "cache" :: key :: path -> { key; path = Fpath.of_segs path }
   | _ -> assert false
 
-let middleware inner_handler request =
+let middleware ~(config : Config.t) inner_handler request =
   log.debug (fun log -> log "Cache middleware");
-  let config = Config.from_req request in
   let path_in_cache = path_in_cache request in
   let real_path =
     Fpath.(config.cache_folder / path_in_cache.key // path_in_cache.path)

@@ -30,7 +30,7 @@ let default =
 
 let cache_file_permissions = 0o640
 let cache_dir_permissions = 0o750
-let sub_logs : string list ref = ref []
+let sub_logs : string list ref = ref [ "dream.logger" ]
 
 let sub_log name =
   let log = Dream.sub_log name in
