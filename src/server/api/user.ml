@@ -18,6 +18,7 @@ let signup ~config request =
           ("f_password", password);
           ("f_username", username);
         ] ->
+        (* TODO *)
         log.info (fun log ->
             log ~request "New account: %S %S" username
               (String.make (String.length password) '*'));
@@ -36,3 +37,14 @@ let signup ~config request =
   | Error (#Caqti_error.call_or_retrieve as err) ->
       log.error (fun log -> log "Caqti error: %a" Caqti_error.pp err);
       Dream.empty `Bad_Request
+
+let sign_in ~config:_ request =
+  match%lwt Dream.form request with
+  | `Ok [ ("f_password", pwd); ("f_username", username) ] -> (
+      match%lwt Dream.sql request (Model.Account.check_auth ~username ~pwd) with
+      | Ok _ ->
+          (* Succesful authentification, we create a new session *)
+          (* https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#renew-the-session-id-after-any-privilege-level-change *)
+          Dream.empty `Accepted
+      | _ -> Dream.empty `Unauthorized)
+  | _ -> Dream.empty `Bad_Request

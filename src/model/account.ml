@@ -1,5 +1,7 @@
 let log = Config.sub_log "photocaml.model.account"
 
+type quota = Unlimited | Mb of int
+
 type t = {
   id : int;
   active : bool;
@@ -7,7 +9,10 @@ type t = {
   email : string option;
   email_verified : float option;
   date_created : float;
+  quota : quota;
 }
+
+type with_password = { account : t; password : Argon2.ID.encoded }
 
 module Schema = struct
   let table =
@@ -18,7 +23,8 @@ module Schema = struct
       password BLOB,
       email VARCHAR(255) DEFAULT NULL UNIQUE,
       email_verified FLOAT DEFAULT NULL,
-      date_created FLOAT) |}
+      date_created FLOAT,
+      quota_mb INTEGER DEFAULT 4096 ) |}
 
   let migrations = Int_map.(empty |> add 2 Migration.Builder.(empty >> table))
 end
@@ -39,14 +45,67 @@ module Query = struct
   open Caqti_type.Std
   open Caqti_request.Infix
 
+  let quota =
+    let encode = function Unlimited -> Ok 0 | Mb mb -> Ok mb in
+    let decode = function 0 -> Ok Unlimited | mb -> Ok (Mb mb) in
+    let rep = int in
+    custom ~encode ~decode rep
+
   let caqti_type =
-    let encode { id; active; username; email; email_verified; date_created } =
-      Ok (id, active, username, "", email, email_verified, date_created)
+    let encode
+        {
+          account =
+            { id; active; username; email; email_verified; date_created; quota };
+          password;
+        } =
+      Ok
+        ( id,
+          active,
+          username,
+          Marshal.to_string password [],
+          email,
+          email_verified,
+          date_created,
+          quota )
     in
-    let decode (id, active, username, _, email, email_verified, date_created) =
-      Ok { id; active; username; email; email_verified; date_created }
+    let decode
+        ( id,
+          active,
+          username,
+          password,
+          email,
+          email_verified,
+          date_created,
+          quota ) =
+      let password : Argon2.ID.encoded = Marshal.from_string password 0 in
+      Ok
+        {
+          account =
+            { id; active; username; email; email_verified; date_created; quota };
+          password;
+        }
     in
-    let rep = t7 int bool string octets (option string) (option float) float in
+    let rep =
+      t8 int bool string octets (option string) (option float) float quota
+    in
+    custom ~encode ~decode rep
+
+  let without_password =
+    let encode _ = failwith "Only for decoding" in
+    let decode
+        ( id,
+          active,
+          username,
+          _password,
+          email,
+          email_verified,
+          date_created,
+          quota ) =
+      Ok { id; active; username; email; email_verified; date_created; quota }
+    in
+    let rep =
+      t8 int bool string octets (option string) (option float) float quota
+    in
     custom ~encode ~decode rep
 
   let insert =
@@ -60,6 +119,9 @@ module Query = struct
 
   let select_by_email =
     "SELECT * FROM accounts WHERE email IS ?" |> string ->? caqti_type
+
+  let select_by_id =
+    "SELECT * FROM accounts WHERE id IS ?" |> int ->! caqti_type
 end
 
 let create (module Db : Caqti_lwt.CONNECTION) ?(active = true) ~username ~email
@@ -113,4 +175,20 @@ let create (module Db : Caqti_lwt.CONNECTION) ?(active = true) ~username ~email
         date_created )
   in
   log.info (fun log -> log "Succesfully created new user: %S" username);
-  { id; active; username; email; email_verified; date_created }
+  { id; active; username; email; email_verified; date_created; quota = Mb 4096 }
+
+let check_auth (module Db : Caqti_lwt.CONNECTION) ~username ~pwd =
+  let open Lwt_result.Syntax in
+  let* user = Db.find_opt Query.select_by_name username in
+  match user with
+  | None -> Lwt_result.fail `Unknown_user
+  | Some { password = encoded; account } -> (
+      match Argon2.ID.verify ~encoded ~pwd with
+      | Ok true -> Lwt_result.return account
+      | Ok false -> Lwt_result.fail `Incorrect_password
+      | Error err -> Lwt_result.fail (`Argon2_error err))
+
+let get_by_id (module Db : Caqti_lwt.CONNECTION) ~id =
+  let open Lwt_result.Syntax in
+  let+ { account; _ } = Db.find Query.select_by_id id in
+  account

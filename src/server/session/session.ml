@@ -2,7 +2,7 @@ type t = Dream.request
 
 module Field = struct
   let share = "share_key"
-  let username = "share_username"
+  let username = "anon_username"
 end
 
 type shares = String.Set.t
@@ -24,3 +24,9 @@ let update_username t ~username =
   Dream.set_session_field t Field.username username
 
 let get_username t = Dream.session_field t Field.username
+
+let renew_session_after_login request _account =
+  (* TODO: transfer shares ? *)
+  let open Lwt.Syntax in
+  let+ () = Dream.invalidate_session request in
+  ()
