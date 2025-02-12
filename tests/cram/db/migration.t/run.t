@@ -50,7 +50,7 @@ Migrate v1 --> v2
   <       st_mtime FLOAT,
   <       st_ctime FLOAT,
   <       metadata BLOB);
-  25,35d15
+  25,31c16,21
   < CREATE TABLE images_of_album (
   <       album_id INTEGER,
   <       image_key VARCHAR(255),
@@ -58,22 +58,16 @@ Migrate v1 --> v2
   <       FOREIGN KEY(image_key) REFERENCES items(key));
   < CREATE TABLE shares (
   <       key VARCHAR(255) NOT NULL PRIMARY KEY,
-  <       enabled BOOLEAN DEFAULT true,
-  <       anon_comments_enabled BOOLEAN DEFAULT true,
-  <       anon_comments_locked BOOLEAN DEFAULT false,
-  <       album_id INT);
-  44a25,87
+  ---
   > CREATE TABLE tags (
   >       id INTEGER PRIMARY KEY,
   >       name VARCHAR(255) UNIQUE);
-  > CREATE INDEX comments_item_key_index ON comments(item_key) ;
   > CREATE TABLE IF NOT EXISTS "shares" (
   >       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
   >       key VARCHAR(255) UNIQUE,
-  >       enabled BOOLEAN DEFAULT true,
-  >       anon_comments_enabled BOOLEAN DEFAULT true,
-  >       anon_comments_locked BOOLEAN DEFAULT false,
-  >       album_id INT);
+  36c26,70
+  < CREATE TABLE comments (
+  ---
   > CREATE TABLE IF NOT EXISTS "items_of_album" (
   >       album_id INTEGER,
   >       item_key VARCHAR(255),
@@ -118,6 +112,14 @@ Migrate v1 --> v2
   >         ON items_of_album(album_id) ;
   > CREATE INDEX items_of_album_item_key_index
   >         ON items_of_album(item_key) ;
+  > CREATE TABLE IF NOT EXISTS "comments" (
+  42a77
+  >       account_id INTEGER DEFAULT NULL,
+  44c79,88
+  <       FOREIGN KEY(item_key) REFERENCES items(key));
+  ---
+  >       FOREIGN KEY(item_key) REFERENCES items(key)
+  >       FOREIGN KEY(account_id) REFERENCES accounts(id));
   > CREATE TABLE accounts (
   >       id INTEGER PRIMARY KEY,
   >       active BOOLEAN DEFAULT true,
