@@ -41,3 +41,8 @@ module Error_handling = struct
   let lwt_log_caqti_error (log : Dream.sub_log) f =
     Lwt_result.map_error (log_caqti_error log) f
 end
+
+module Mime = struct
+  let check_file_type filename =
+    Conan_unix.run_with_tree Conan_tree.tree filename
+end

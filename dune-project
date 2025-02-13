@@ -29,6 +29,7 @@
    (>= "1.0.0~alpha7"))
   dream-encoding
   fpath
+  conan
   lwt_ppx
   (mirage-crypto-rng (>= "1.2.0"))
   (ppx_yojson_conv
