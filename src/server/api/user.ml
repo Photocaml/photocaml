@@ -39,12 +39,14 @@ let signup ~config request =
       Dream.empty `Bad_Request
 
 let sign_in ~config:_ request =
+  let open Lwt.Syntax in
   match%lwt Dream.form request with
   | `Ok [ ("f_password", pwd); ("f_username", username) ] -> (
       match%lwt Dream.sql request (Model.Account.check_auth ~username ~pwd) with
-      | Ok _ ->
+      | Ok account ->
           (* Succesful authentification, we create a new session *)
           (* https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#renew-the-session-id-after-any-privilege-level-change *)
-          Dream.empty `Accepted
+          let* () = Session.renew_session_after_login request account in
+          Dream.redirect ~status:`See_Other request "/"
       | _ -> Dream.empty `Unauthorized)
   | _ -> Dream.empty `Bad_Request

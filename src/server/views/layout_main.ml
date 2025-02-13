@@ -9,9 +9,9 @@ let navbar ?(always_visible_navbar_items = []) ?(additional_menu_items = [])
       div
         ~a:[ a_class [ "navbar-item" ] ]
         [
-          button
-            ~a:[ a_class [ "button"; "is-light" ]; a_disabled () ]
-            [ txt "Login" ];
+          a
+            ~a:[ a_href "/signin" ] (* TODO: proper route with base url *)
+            [ button ~a:[ a_class [ "button"; "is-light" ] ] [ txt "Sign-in" ] ];
         ]
     in
     List.concat [ additional_menu_items; [ login ] ]
