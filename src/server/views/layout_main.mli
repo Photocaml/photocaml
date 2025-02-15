@@ -1,4 +1,5 @@
 val make :
+  Model.User.id ->
   css:string ->
   ?js:string list ->
   title:string ->

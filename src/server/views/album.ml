@@ -54,9 +54,11 @@ let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
 let html request ~share_key ?item_key ~config ~title ~all_comments images =
   let csrf_token = Dream.csrf_token request in
-  let username =
-    Option.value ~default:"" @@ S.(get_username @@ of_request request)
+  let user =
+    Dream.field request Model.User.field
+    |> Option.get_exn_or "No user in request."
   in
+  let username = User.username user in
   let current_item = ref None in
   let%lwt images =
     Lwt_list.map_p
@@ -131,7 +133,7 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
   in
   let html =
     let photoswipe_container = Tyxml.Html.(div ~a:[ a_id "photoswipe" ] []) in
-    Layout_main.make ~css:"_album.css"
+    Layout_main.make user ~css:"_album.css"
       ~js:[ "_album.js"; "album_js.bc.js" ]
       ~title ~additional_meta_items ~always_visible_navbar_items
       ~additional_menu_items ~body_data

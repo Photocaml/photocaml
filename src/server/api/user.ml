@@ -50,3 +50,12 @@ let sign_in ~config:_ request =
           Dream.redirect ~status:`See_Other request "/"
       | _ -> Dream.empty `Unauthorized)
   | _ -> Dream.empty `Bad_Request
+
+let sign_out ~config:_ request =
+  let open Lwt.Syntax in
+  let session = Session.of_request request in
+  let* () =
+    if Session.user_is_signed_in session then Dream.invalidate_session request
+    else Lwt.return_unit
+  in
+  Dream.redirect ~status:`See_Other request "/"

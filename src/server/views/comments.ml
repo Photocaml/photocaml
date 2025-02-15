@@ -96,11 +96,9 @@ let alert_template =
     [ div ~a:[ a_class [ "alert-body"; "message-body" ] ] [] ]
 
 (* The comments are rendered in an iframe *)
-let html request item_key =
+let html request user item_key =
   let csrf_token = Dream.csrf_token request in
-  let username =
-    Option.value ~default:"" @@ Session.(get_username @@ of_request request)
-  in
+  let username = Model.User.username user in
   let open Tyxml.Html in
   html
     (head
@@ -146,6 +144,8 @@ let html_to_string html = Format.asprintf "%a" (Tyxml.Html.pp ()) html
 let show request =
   let item_key = Dream.param request "item_key" in
   log.debug (fun log -> log "Item key is %S" item_key);
+  (* TODO Authorization should be reworked now that there are user accounts *)
   if%lwt Api.Comment.authorized request ~item_key then
-    Dream.html @@ html_to_string @@ html request item_key
+    Session.handle_with_user request @@ fun user ->
+    Dream.html @@ html_to_string @@ html request user item_key
   else Dream.empty `Unauthorized

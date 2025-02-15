@@ -5,6 +5,18 @@ val of_request : Dream.request -> t
 val add_share : t -> share_key:string -> unit Lwt.t
 val get_shares : t -> shares
 val update_username : t -> username:string -> unit Lwt.t
-val get_username : t -> string option
+
+val get_user :
+  t -> (Model.User.id, [> Caqti_error.call_or_retrieve ]) Lwt_result.t
+
 val renew_session_after_login : Dream.request -> Model.Account.t -> unit Lwt.t
 val user_is_signed_in : t -> bool
+
+val with_user :
+  default:'a Lwt.t -> Dream.request -> (Model.User.id -> 'a Lwt.t) -> 'a Lwt.t
+
+val handle_with_user :
+  ?default:Dream.response Lwt.t ->
+  Dream.request ->
+  (Model.User.id -> Dream.response Lwt.t) ->
+  Dream.response Lwt.t

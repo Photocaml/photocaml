@@ -26,6 +26,22 @@ let update_username t ~username =
 
 let get_username t = Dream.session_field t Field.username
 
+let get_user t =
+  let open Lwt_result.Syntax in
+  match Dream.session_field t Field.account_id with
+  | None ->
+      Lwt_result.return
+      @@ Model.User.Anonymous
+           {
+             id = Dream.session_id t;
+             username = Option.value ~default:"" (get_username t);
+             (* TODO default username ?*)
+           }
+  | Some id ->
+      let id : int = Marshal.from_string id 0 in
+      let+ account = Dream.sql t (Model.Account.get_by_id ~id) in
+      Model.User.Registered account
+
 let renew_session_after_login request { Model.Account.id; _ } =
   (* TODO: transfer shares ? *)
   let open Lwt.Syntax in
@@ -37,3 +53,10 @@ let user_is_signed_in t =
   match Dream.session_field t Field.account_id with
   | None -> false
   | Some _ -> true
+
+let with_user ~default request f =
+  let session = of_request request in
+  match%lwt get_user session with Ok user -> f user | Error _ -> default
+
+let handle_with_user ?(default = Dream.empty `Unauthorized) request f =
+  with_user ~default request f
