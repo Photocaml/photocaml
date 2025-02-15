@@ -30,6 +30,7 @@
   dream-encoding
   fpath
   conan
+  emile
   lwt_ppx
   (mirage-crypto-rng (>= "1.2.0"))
   (ppx_yojson_conv
