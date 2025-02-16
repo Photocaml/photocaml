@@ -3,4 +3,4 @@
  (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std lwt dream config db))
+ (libraries std lwt dream config db model))

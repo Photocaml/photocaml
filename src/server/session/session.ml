@@ -39,7 +39,7 @@ let get_user t =
            }
   | Some id ->
       let id : int = Marshal.from_string id 0 in
-      let+ account = Dream.sql t (Model.Account.get_by_id ~id) in
+      let+ account = Dream.sql t (Model.Account.find_by_id ~id) in
       Model.User.Registered account
 
 let renew_session_after_login request { Model.Account.id; _ } =

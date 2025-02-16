@@ -3,4 +3,4 @@
  (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std caqti-lwt dream config model))
+ (libraries std caqti-lwt dream config schemas))

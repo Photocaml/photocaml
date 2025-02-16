@@ -61,5 +61,7 @@ module Query = struct
     @@ "SELECT item_key FROM items_of_album WHERE album_id IS ?"
 end
 
-let for_album album (module Db : Caqti_lwt.CONNECTION) =
+let insert (module Db : Caqti_lwt.CONNECTION) t = Db.exec Query.insert t
+
+let for_album (module Db : Caqti_lwt.CONNECTION) album =
   Db.collect_list Query.images_of_album album.album_id

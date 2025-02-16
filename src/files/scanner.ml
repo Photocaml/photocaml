@@ -52,18 +52,20 @@ let full_scan pool ~(config : Config.t) ?cache ~folder () =
   let%lwt () =
     Lwt_list.iter_p
       (fun folder ->
-        Lwt_pool.use lwt_pool (fun () ->
-            let%lwt album = Album.make ~config pool folder in
+        Lwt_pool.use lwt_pool @@ fun () ->
+        Caqti_lwt_unix.Pool.use
+          (fun db ->
+            let open Lwt_result.Syntax in
+            let* album = Album.make ~config db folder in
             match album with
-            | Ok None | Error _ -> Lwt.return ()
-            | Ok (Some album) ->
+            | None -> Lwt_result.return ()
+            | Some album ->
                 let key = Utils.Uuid.new_random_uuid_v4 () in
                 log.info (fun log ->
                     log "New share: %S -> %a" key Fpath.pp album.path_in_library);
-                Caqti_lwt_unix.Pool.use
-                  (fun db -> Share.insert db ~key ~album)
-                  pool
-                |> Lwt_result.iter (fun () -> Lwt.return ())))
+                Share.insert db ~key ~album)
+          pool
+        |> Lwt_result.iter (fun () -> Lwt.return ()))
       folders
   in
   (* And then the images *)
@@ -71,7 +73,9 @@ let full_scan pool ~(config : Config.t) ?cache ~folder () =
     Lwt_list.map_p
       (fun image ->
         Lwt_pool.use lwt_pool (fun () ->
-            Lwt_result.ok (Process.source pool ~config ?cache image)))
+            Caqti_lwt_unix.Pool.use
+              (fun db -> Lwt_result.ok (Process.source db ~config ?cache image))
+              pool))
       images
   in
   Lwt.return @@ Result.flatten_l l

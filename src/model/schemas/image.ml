@@ -1,0 +1,126 @@
+open Types.Image
+
+let log = Config.sub_log "photocaml.model.image"
+
+module Schema = struct
+  let table =
+    {| CREATE TABLE items (
+      key VARCHAR(255) UNIQUE PRIMARY KEY,
+      name VARCHAR(255),
+      source_path VARCHAR(255),
+      path_in_library VARCHAR(255),
+      st_size INT,
+      st_mtime FLOAT,
+      st_ctime FLOAT,
+      metadata BLOB) |}
+
+  let table_v2 =
+    {| CREATE TABLE items_v2 (
+      id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
+      key VARCHAR(255) UNIQUE,
+      name VARCHAR(255),
+      source_path VARCHAR(255),
+      path_in_library VARCHAR(255),
+      st_size INT,
+      st_mtime FLOAT,
+      st_ctime FLOAT,
+      metadata BLOB) |}
+
+  let copy = {| INSERT INTO items_v2 SELECT rowid, * FROM items |}
+
+  let to_v2 =
+    Migration_utils.alter_table ~table_name:"items" ~temp_table_name:"items_v2"
+      ~temp_table:table_v2 ~copy ()
+
+  let migrations =
+    Int_map.(
+      empty
+      |> add 0 Migration.Builder.(empty >> table)
+      |> add 1 Migration.Builder.(empty >>* to_v2))
+end
+
+module Query = struct
+  open Caqti_type.Std
+  open Caqti_request.Infix
+
+  let caqti_type =
+    let encode
+        {
+          id;
+          key;
+          source = { name; path; path_in_library; st_size; st_mtime; st_ctime };
+          metadata;
+        } =
+      let metadata = Marshal.to_string metadata [] in
+      Ok
+        ( (id, key),
+          name,
+          (path, path_in_library, st_size, (st_mtime, st_ctime, metadata)) )
+    in
+    let decode
+        ( (id, key),
+          name,
+          (path, path_in_library, st_size, (st_mtime, st_ctime, metadata)) ) =
+      let metadata = Marshal.from_string metadata 0 in
+      Ok
+        {
+          id;
+          key;
+          source = { name; path; path_in_library; st_size; st_mtime; st_ctime };
+          metadata;
+        }
+    in
+    let rep =
+      t3
+        (t2 (option int) string)
+        string
+        (t4 fpath fpath int (t3 float float octets))
+    in
+    custom ~encode ~decode rep
+
+  let insert =
+    (caqti_type ->. unit) @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?)"
+
+  let select_by_path =
+    (fpath ->? caqti_type) @@ "SELECT * FROM items WHERE path_in_library IS ?"
+
+  let select_by_key =
+    (string ->! caqti_type) @@ "SELECT * FROM items WHERE key IS ?"
+
+  let _select_all = (unit ->* caqti_type) @@ "SELECT * FROM items"
+
+  let images_of_share =
+    (string ->* caqti_type)
+    @@ "SELECT items.* FROM shares\n\
+       \    INNER JOIN items_of_album ON items_of_album.album_id = \
+        shares.album_id\n\
+       \    INNER JOIN items ON items.key = items_of_album.item_key\n\
+       \    WHERE shares.key IS ?"
+
+  let is_image_of_share =
+    (t2 string string ->! bool)
+    @@ {|
+        SELECT EXISTS(
+          SELECT 1
+            FROM items_of_album
+          INNER JOIN albums ON albums.id = items_of_album.album_id
+          INNER JOIN shares ON shares.album_id = albums.id
+            WHERE items_of_album.item_key IS ?
+              AND shares.key IS ?)|}
+end
+
+let t = Query.caqti_type
+let insert (module Db : Caqti_lwt.CONNECTION) t = Db.exec Query.insert t
+
+let images_of_share (module Db : Caqti_lwt.CONNECTION) ~key =
+  Db.collect_list Query.images_of_share key
+
+let find_by_path (module DB : Caqti_lwt.CONNECTION) ~path =
+  DB.find_opt Query.select_by_path path
+
+let find_by_key (module DB : Caqti_lwt.CONNECTION) ~key =
+  DB.find_opt Query.select_by_key key
+
+let is_image_of_share ~image_key (share : Share.t)
+    (module Db : Caqti_lwt.CONNECTION) =
+  Db.find Query.is_image_of_share (image_key, share.key)

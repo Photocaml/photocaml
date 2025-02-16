@@ -1,8 +1,4 @@
-module type Table = sig
-  module Schema : sig
-    val migrations : Migration.t Int_map.t
-  end
-end
+module type Table = Table_intf.Table
 
 module Make (Tables : sig
   val tables : (module Table) list

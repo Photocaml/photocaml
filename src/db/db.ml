@@ -1,4 +1,4 @@
-module Schema = Model.Schema
+module Schema = Schemas.Tables
 
 let log = Config.sub_log "database"
 
@@ -45,7 +45,7 @@ let migrate_from (module Db : Caqti_lwt.CONNECTION) i =
       |> Option.get_exn_or (Format.sprintf "No migration for version %i" i)
     in
     let migration =
-      Model.Migration.Staged.bindings migration |> List.map ~f:snd
+      Schemas.Migration.Staged.bindings migration |> List.map ~f:snd
     in
     (* We stop the iteration at the first error *)
     Lwt_list.iter_s

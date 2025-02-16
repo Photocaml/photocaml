@@ -35,11 +35,8 @@ let middleware ~(config : Config.t) inner_handler request =
   else (
     log.debug (fun log -> log "Not in cache: %a" Fpath.pp real_path);
     let key = path_in_cache.key in
-    let%lwt image =
-      Dream.sql request (fun (module Db : Caqti_lwt.CONNECTION) ->
-          Db.find Image.Query.select_by_key key)
-    in
-    let image = Result.get_exn image in
+    let%lwt image = Dream.sql request (Image.find_by_key ~key) in
+    let image = Result.get_exn image |> Option.get_exn_or "" in
     let components = cache_type ~config image real_path in
     let%lwt () = Process.image_cache ~config ~components image in
     inner_handler request)

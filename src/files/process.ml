@@ -104,9 +104,9 @@ let image_cache ~(config : Config.t) ~components image =
       | Tiles -> make_tiles ~config image)
     components
 
-let source pool ~(config : Config.t) ?(cache = [ Cache.Thumbnail ]) source =
+let source db ~(config : Config.t) ?(cache = [ Cache.Thumbnail ]) source =
   (* Does this image already have a uuid ? *)
-  let%lwt image = Image.make pool ~get_metadata source in
+  let%lwt image = Image.make db ~get_metadata source in
   let%lwt () = image_cache ~config ~components:cache image in
   Lwt.return image
 
