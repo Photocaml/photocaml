@@ -12,7 +12,6 @@ let handler ~config (request : Dream.request) =
       log.debug (fun log -> log "Adding share key to session %s" share_key);
       let session = Session.of_request request in
       let%lwt () = Session.add_share session ~share_key in
-
       match%lwt
         Dream.sql request @@ Model.Image.images_of_share ~key:share_key
       with

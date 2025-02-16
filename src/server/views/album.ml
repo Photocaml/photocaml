@@ -54,10 +54,9 @@ let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
 let html request ~share_key ?item_key ~config ~title ~all_comments images =
   let csrf_token = Dream.csrf_token request in
-  let user =
-    Dream.field request Model.User.field
-    |> Option.get_exn_or "No user in request."
-  in
+  let session = Session.of_request request in
+  let%lwt user = Session.get_user session in
+  let user = Result.get_exn user in
   let username = User.username user in
   let current_item = ref None in
   let%lwt images =
