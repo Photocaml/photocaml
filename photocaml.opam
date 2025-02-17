@@ -19,6 +19,8 @@ depends: [
   "dream-encoding"
   "fpath"
   "conan"
+  "conan-database"
+  "conan-unix"
   "emile"
   "lwt_ppx"
   "mirage-crypto-rng" {>= "1.2.0"}

@@ -30,9 +30,12 @@
   dream-encoding
   fpath
   conan
+  conan-database
+  conan-unix
   emile
   lwt_ppx
-  (mirage-crypto-rng (>= "1.2.0"))
+  (mirage-crypto-rng
+   (>= "1.2.0"))
   (ppx_yojson_conv
    (>= "v0.16.0"))
   ; tyxml
