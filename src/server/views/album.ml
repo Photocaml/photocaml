@@ -57,7 +57,6 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
   let session = Session.of_request request in
   let%lwt user = Session.get_user session in
   let user = Result.get_exn user in
-  let username = User.username user in
   let current_item = ref None in
   let%lwt images =
     Lwt_list.map_p
@@ -137,7 +136,7 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
       ~title ~additional_meta_items ~always_visible_navbar_items
       ~additional_menu_items ~body_data
       [
-        Sidebar.html ~csrf_token ~username;
+        Sidebar.html ~csrf_token ~user;
         columns;
         photoswipe_container;
         images_script;

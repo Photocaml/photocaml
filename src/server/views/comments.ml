@@ -13,8 +13,9 @@ let rand_placeholder () =
   Random.int32 (Array.length placeholders |> Int32.of_int)
   |> Int32.to_int |> Array.get placeholders
 
-let write_form ~csrf_token ~username =
+let write_form ~csrf_token ~user =
   let open Tyxml.Html in
+  let username = Model.User.username user in
   let textarea =
     div
       ~a:[ a_class [ "field" ] ]
@@ -38,17 +39,21 @@ let write_form ~csrf_token ~username =
     div
       ~a:[ a_class [ "control"; "has-icons-left"; "is-expanded" ] ]
       [
-        input
-          ~a:
-            [
-              a_class [ "input" ];
-              a_id "f_username";
-              a_name "f_username";
-              a_input_type `Text;
-              a_placeholder "Pseudonyme";
-              a_value username;
-            ]
-          ();
+        (let a =
+           let common =
+             [
+               a_class [ "input" ];
+               a_id "f_username";
+               a_name "f_username";
+               a_input_type `Text;
+               a_placeholder "Pseudonyme";
+               a_value username;
+             ]
+           in
+           if Model.User.is_anonymous user then common
+           else a_disabled () :: common
+         in
+         input ~a ());
         span
           ~a:[ a_class [ "icon"; "is-small"; "is-left" ] ]
           [
@@ -98,7 +103,6 @@ let alert_template =
 (* The comments are rendered in an iframe *)
 let html request user item_key =
   let csrf_token = Dream.csrf_token request in
-  let username = Model.User.username user in
   let open Tyxml.Html in
   html
     (head
@@ -128,7 +132,7 @@ let html request user item_key =
              section
                ~a:[ a_class [ "section" ] ]
                [
-                 write_form ~csrf_token ~username;
+                 write_form ~csrf_token ~user;
                  div ~a:[ a_class [ "block" ]; a_id "alerts" ] [];
                  div ~a:[ a_id "comments"; a_class [ "block" ] ] [];
                ];
