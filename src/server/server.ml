@@ -83,6 +83,7 @@ let main (config : Config.t) interface port base_url single () =
                get "/comments/form" not_found;
                get "/comments/form/**" not_found;
                get "/signin" Signin.html;
+               get "/album/create" Albums.Create.html;
                get "/" Views.Home.html;
              ];
          ])

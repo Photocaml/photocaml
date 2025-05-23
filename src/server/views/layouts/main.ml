@@ -40,7 +40,7 @@ let navbar user ?(always_visible_navbar_items = [])
           ~a:[ a_class [ "navbar-item" ] ]
           [
             a
-              ~a:[ a_href "/create-album" ]
+              ~a:[ a_href "/album/create" ]
                 (* TODO: proper route with base url *)
               [
                 button
