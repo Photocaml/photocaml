@@ -33,7 +33,24 @@ let navbar user ?(always_visible_navbar_items = [])
                 ];
             ]
     in
-    List.concat [ additional_menu_items; [ login ] ]
+    let items =
+      if not (Model.User.can_create_albums user) then [ login ]
+      else
+        div
+          ~a:[ a_class [ "navbar-item" ] ]
+          [
+            a
+              ~a:[ a_href "/create-album" ]
+                (* TODO: proper route with base url *)
+              [
+                button
+                  ~a:[ a_class [ "button"; "is-light" ] ]
+                  [ txt "New Album" ];
+              ];
+          ]
+        :: [ login ]
+    in
+    List.concat [ additional_menu_items; items ]
   in
   let branding =
     a

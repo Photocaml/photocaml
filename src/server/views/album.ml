@@ -131,7 +131,7 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
   in
   let html =
     let photoswipe_container = Tyxml.Html.(div ~a:[ a_id "photoswipe" ] []) in
-    Layout_main.make user ~css:"_album.css"
+    Layouts.Main.make user ~css:"_album.css"
       ~js:[ "_album.js"; "album_js.bc.js" ]
       ~title ~additional_meta_items ~always_visible_navbar_items
       ~additional_menu_items ~body_data
