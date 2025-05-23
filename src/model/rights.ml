@@ -23,7 +23,8 @@
 type common = [ `Read | `Edit | `Comment ]
 type collection = [ common | `Edit | `Upload ]
 type t = [ common | collection ]
-type 'a with_rights = 'a * t list
+type _ item = Albums
+type 'a with_rights = 'a item * t list
 
 let order = [ `Edit; `Upload; `Comment; `Read ]
 

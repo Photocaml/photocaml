@@ -60,3 +60,10 @@ let with_user ~default request f =
 
 let handle_with_user ?(default = Dream.empty `Unauthorized) request f =
   with_user ~default request f
+
+let handle_with_user_if_authorized ?(default = Dream.empty `Unauthorized)
+    request right f =
+  let f user =
+    if Model.User.can user right then f user else Dream.empty `Unauthorized
+  in
+  with_user ~default request f
