@@ -62,7 +62,11 @@ let full_scan pool ~(config : Config.t) ?cache ~folder () =
             | Some album ->
                 let key = Utils.Uuid.new_random_uuid_v4 () in
                 log.info (fun log ->
-                    log "New share: %S -> %a" key Fpath.pp album.path_in_library);
+                    let path =
+                      Option.get_exn_or "Scanner: album should have a path"
+                        album.path_in_library
+                    in
+                    log "New share: %S -> %a" key Fpath.pp path);
                 Share.insert db ~key ~album)
           pool
         |> Lwt_result.iter (fun () -> Lwt.return ()))

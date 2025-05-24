@@ -1,6 +1,12 @@
 open Schemas.Album
 
 let log = Config.sub_log "photocaml.model.album"
+let validate_album_name name = not (String.is_empty name)
+
+let insert ?owner ?path ?path_in_library ~name ~description db =
+  if validate_album_name name then
+    insert db ~owner ~name ~description ~path ~path_in_library
+  else Lwt_result.fail `Invalid_name
 
 let make ~(config : Config.t) db ?(description = "") path =
   let open Lwt.Syntax in
