@@ -33,7 +33,8 @@ module Schema = struct
 
   let to_v2 =
     let copy =
-      {| INSERT INTO comments_v2
+      Migration.Query
+        {| INSERT INTO comments_v2
            (id, item_key, post_time, anonymous, anon_id, anon_name, text)
            SELECT * FROM comments |}
     in
@@ -45,7 +46,7 @@ module Schema = struct
       empty
       |> add 0 Migration.Builder.(empty >> table)
       |> add 1 Migration.Builder.(empty >> add_foreign_key_index)
-      |> add 2 Migration.Builder.(empty >>* to_v2))
+      |> add 2 Migration.Builder.(empty >>?* to_v2))
 end
 
 module Query = struct

@@ -29,7 +29,8 @@ module Schema = struct
       anon_comments_locked BOOLEAN DEFAULT false,
       album_id INT) |}
 
-  let copy = {| INSERT INTO shares_v2 SELECT rowid, * FROM shares |}
+  let copy =
+    Migration.Query {| INSERT INTO shares_v2 SELECT rowid, * FROM shares |}
 
   let to_v2 =
     Migration_utils.alter_table ~table_name:"shares"
@@ -39,7 +40,7 @@ module Schema = struct
     Int_map.(
       empty
       |> add 0 Migration.Builder.(empty >> table)
-      |> add 1 Migration.Builder.(empty >>* to_v2))
+      |> add 1 Migration.Builder.(empty >>?* to_v2))
 end
 
 module Query = struct

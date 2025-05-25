@@ -98,7 +98,7 @@ let offline_scan (config : Config.t) warmup folder =
   Lwt_main.run
   @@ let* _ =
        Caqti_lwt_unix.Pool.use
-         (fun db -> Lwt_result.ok @@ Db.init ~file:config.database db)
+         (fun db -> Lwt_result.ok @@ Db.init config db)
          pool
      in
      let* images = full_scan pool ~config ?cache ~folder () in

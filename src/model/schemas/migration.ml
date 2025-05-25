@@ -11,9 +11,12 @@ end
 
 module Staged = Map.Make (Stage)
 
-type query = string
+type step =
+  | Query of string
+  | Process of
+      (Config.t -> Caqti_lwt.connection -> (unit, Caqti_error.t) Lwt_result.t)
 
-type t = query Staged.t
+type t = step Staged.t
 (** A migration [{version; step}] is a list of queries (steps) that should be
     executed to migrate a table of the DB from [version - 1] to [version]. Steps
     are annotated with a [stage] that describe the order in which they should
@@ -25,11 +28,14 @@ let last_stage (t : t) =
     t min_int
 
 module Builder = struct
-  let ( >> ) t query =
+  let ( >>? ) t step =
     let stage = Stage.N (last_stage t + 1) in
-    Staged.add stage query t
+    Staged.add stage step t
 
+  let ( >>?* ) t queries = List.fold_left ~f:( >>? ) ~init:t queries
+  let ( >> ) t query = t >>? Query query
+  let ( >>@ ) t query = t >>? Process query
   let ( >>* ) t queries = List.fold_left ~f:( >> ) ~init:t queries
-  let ( >= ) t query stage = Staged.add stage query t
-  let empty = Staged.empty
+  let ( >= ) t query stage = Staged.add stage (Query query) t
+  let empty : t = Staged.empty
 end

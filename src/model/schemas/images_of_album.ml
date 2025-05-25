@@ -21,7 +21,9 @@ module Schema = struct
         ON UPDATE CASCADE
         ON DELETE CASCADE) |}
 
-  let copy = {| INSERT INTO images_of_album_v2 SELECT * FROM images_of_album |}
+  let copy =
+    Migration.Query
+      {| INSERT INTO images_of_album_v2 SELECT * FROM images_of_album |}
 
   let to_v2 =
     Migration_utils.alter_table ~table_name:"images_of_album"
@@ -40,7 +42,7 @@ module Schema = struct
     Int_map.(
       empty
       |> add 0 Migration.Builder.(empty >> table)
-      |> add 1 Migration.Builder.(empty >>* to_v2 >>* add_foreign_key_indexes))
+      |> add 1 Migration.Builder.(empty >>?* to_v2 >>* add_foreign_key_indexes))
 end
 
 module Query = struct

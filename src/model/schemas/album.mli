@@ -2,6 +2,7 @@ val log : Dream.sub_log
 
 type t = {
   id : int;
+  uuid : string;
   owner : int option;
   name : string;
   description : string;

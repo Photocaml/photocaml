@@ -26,7 +26,8 @@ module Schema = struct
       st_ctime FLOAT,
       metadata BLOB) |}
 
-  let copy = {| INSERT INTO items_v2 SELECT rowid, * FROM items |}
+  let copy =
+    Migration.Query {| INSERT INTO items_v2 SELECT rowid, * FROM items |}
 
   let to_v2 =
     Migration_utils.alter_table ~table_name:"items" ~temp_table_name:"items_v2"
@@ -36,7 +37,7 @@ module Schema = struct
     Int_map.(
       empty
       |> add 0 Migration.Builder.(empty >> table)
-      |> add 1 Migration.Builder.(empty >>* to_v2))
+      |> add 1 Migration.Builder.(empty >>?* to_v2))
 end
 
 module Query = struct

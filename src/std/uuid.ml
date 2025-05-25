@@ -1,4 +1,5 @@
 let init ?seed () =
+  (* TODO SECURITY APPEND A SECRET PHRASE TO THE SEED *)
   match seed with
   | None -> Mirage_crypto_rng_unix.use_default ()
   | Some seed ->
@@ -8,3 +9,17 @@ let init ?seed () =
 let new_random_uuid_v4 () =
   let random = String.to_bytes (Mirage_crypto_rng.generate 16) in
   Uuidm.(v4 random |> to_string ~upper:true)
+
+let new_random_uuid_v7 =
+  let deter_clock = ref 0L in
+  fun ?(deterministic = false) () ->
+    let random = String.to_bytes (Mirage_crypto_rng.generate 10) in
+    let rand_a (* 16 bit int (2 bytes) *) = Bytes.get_uint16_ne random 0 in
+    let rand_b (* 64 bit int (8 bytes) *) = Bytes.get_int64_ne random 2 in
+    let time : int64 =
+      if deterministic then (
+        deter_clock := Int64.add 1L !deter_clock;
+        !deter_clock)
+      else Int64.of_float (Unix.gettimeofday () *. 1000.)
+    in
+    Uuidm.(v7 ~time_ms:time ~rand_a ~rand_b |> to_string ~upper:true)
