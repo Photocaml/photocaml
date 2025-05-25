@@ -48,21 +48,40 @@ Albums v2 have a new uuid field
   $ sqlite3 data/db.sqlite .schema >schema_v2.sql
 
   $ diff schema_v1.sql schema_v2.sql
-  9,10c9,31
+  9,23d8
   < CREATE TABLE items (
   <       key VARCHAR(255) UNIQUE PRIMARY KEY,
+  <       name VARCHAR(255),
+  <       source_path VARCHAR(255),
+  <       path_in_library VARCHAR(255),
+  <       st_size INT,
+  <       st_mtime FLOAT,
+  <       st_ctime FLOAT,
+  <       metadata BLOB);
+  < CREATE TABLE albums (
+  <       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
+  <       name VARCHAR(255),
+  <       description TEXT,
+  <       source_path VARCHAR(255),
+  <       path_in_library VARCHAR(255));
+  25,31c10,15
+  < CREATE TABLE images_of_album (
+  <       album_id INTEGER,
+  <       image_key VARCHAR(255),
+  <       FOREIGN KEY(album_id) REFERENCES albums(id)
+  <       FOREIGN KEY(image_key) REFERENCES items(key));
+  < CREATE TABLE shares (
+  <       key VARCHAR(255) NOT NULL PRIMARY KEY,
   ---
-  > CREATE TABLE sqlite_sequence(name,seq);
   > CREATE TABLE tags (
   >       id INTEGER PRIMARY KEY,
   >       name VARCHAR(255) UNIQUE);
   > CREATE TABLE IF NOT EXISTS "shares" (
   >       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
   >       key VARCHAR(255) UNIQUE,
-  >       enabled BOOLEAN DEFAULT true,
-  >       anon_comments_enabled BOOLEAN DEFAULT true,
-  >       anon_comments_locked BOOLEAN DEFAULT false,
-  >       album_id INT);
+  36c20,54
+  < CREATE TABLE comments (
+  ---
   > CREATE TABLE IF NOT EXISTS "items_of_album" (
   >       album_id INTEGER,
   >       item_key VARCHAR(255),
@@ -72,30 +91,6 @@ Albums v2 have a new uuid field
   >       FOREIGN KEY(item_key) REFERENCES items(key)
   >         ON UPDATE CASCADE
   >         ON DELETE CASCADE);
-  > CREATE TABLE IF NOT EXISTS "items" (
-  >       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
-  >       key VARCHAR(255) UNIQUE,
-  18,36c39,64
-  < CREATE TABLE albums (
-  <       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
-  <       name VARCHAR(255),
-  <       description TEXT,
-  <       source_path VARCHAR(255),
-  <       path_in_library VARCHAR(255));
-  < CREATE TABLE sqlite_sequence(name,seq);
-  < CREATE TABLE images_of_album (
-  <       album_id INTEGER,
-  <       image_key VARCHAR(255),
-  <       FOREIGN KEY(album_id) REFERENCES albums(id)
-  <       FOREIGN KEY(image_key) REFERENCES items(key));
-  < CREATE TABLE shares (
-  <       key VARCHAR(255) NOT NULL PRIMARY KEY,
-  <       enabled BOOLEAN DEFAULT true,
-  <       anon_comments_enabled BOOLEAN DEFAULT true,
-  <       anon_comments_locked BOOLEAN DEFAULT false,
-  <       album_id INT);
-  < CREATE TABLE comments (
-  ---
   > CREATE TABLE tags_of_items (
   >       item_id INTEGER,
   >       tag_id INTEGER,
@@ -122,9 +117,9 @@ Albums v2 have a new uuid field
   > CREATE INDEX items_of_album_item_key_index
   >         ON items_of_album(item_key) ;
   > CREATE TABLE IF NOT EXISTS "comments" (
-  42a71
+  42a61
   >       account_id INTEGER DEFAULT NULL,
-  44c73,98
+  44c63,100
   <       FOREIGN KEY(item_key) REFERENCES items(key));
   ---
   >       FOREIGN KEY(item_key) REFERENCES items(key)
@@ -140,6 +135,16 @@ Albums v2 have a new uuid field
   >       FOREIGN KEY(owner_id) REFERENCES accounts(id)
   >         ON UPDATE CASCADE
   >         ON DELETE CASCADE);
+  > CREATE TABLE IF NOT EXISTS "items" (
+  >       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
+  >       key BLOB UNIQUE NOT NULL,
+  >       name VARCHAR(255),
+  >       source_path VARCHAR(255),
+  >       path_in_library VARCHAR(255),
+  >       st_size INT,
+  >       st_mtime FLOAT,
+  >       st_ctime FLOAT,
+  >       metadata BLOB);
   > CREATE TABLE accounts (
   >       id INTEGER PRIMARY KEY,
   >       active BOOLEAN DEFAULT true,
@@ -151,6 +156,8 @@ Albums v2 have a new uuid field
   >       quota_mb INTEGER DEFAULT 4096 );
   > CREATE INDEX albums_owner_id_index
   >             ON albums(owner_id) ;
+  > CREATE INDEX items_key_index
+  >             ON items(key) ;
   > CREATE INDEX albums_uuidv7_index
   >             ON albums(uuidv7) ;
   [1]

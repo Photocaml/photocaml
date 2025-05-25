@@ -26,18 +26,64 @@ module Schema = struct
       st_ctime FLOAT,
       metadata BLOB) |}
 
-  let copy =
-    Migration.Query {| INSERT INTO items_v2 SELECT rowid, * FROM items |}
+  let v2_type =
+    Caqti_type.Std.(
+      t9 (option int) string string fpath fpath int float float octets)
+
+  let table_v3 =
+    {| CREATE TABLE items_v3 (
+      id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
+      key BLOB UNIQUE NOT NULL,
+      name VARCHAR(255),
+      source_path VARCHAR(255),
+      path_in_library VARCHAR(255),
+      st_size INT,
+      st_mtime FLOAT,
+      st_ctime FLOAT,
+      metadata BLOB) |}
+
+  let v3_type =
+    Caqti_type.Std.(
+      t9 (option int) octets string fpath fpath int float float octets)
 
   let to_v2 =
+    let copy =
+      Migration.Query {| INSERT INTO items_v2 SELECT rowid, * FROM items |}
+    in
     Migration_utils.alter_table ~table_name:"items" ~temp_table_name:"items_v2"
       ~temp_table:table_v2 ~copy ()
+
+  let to_v3 =
+    let copy =
+      Migration.Process
+        (fun _ (module Db) ->
+          let open Lwt_result.Syntax in
+          let select =
+            let open Caqti_type.Std in
+            let open Caqti_request.Infix in
+            (unit ->* v2_type) ~oneshot:true "SELECT * from items"
+          in
+          let* items = Db.collect_list select () in
+          let insert =
+            let open Caqti_type.Std in
+            let open Caqti_request.Infix in
+            (v3_type ->. unit)
+            @@ "INSERT INTO items_v3 VALUES (?,?,?,?,?,?,?,?,?)"
+          in
+          Lwt_list.fold_left_s (fun _ item -> Db.exec insert item) (Ok ()) items)
+    in
+    Migration_utils.alter_table ~table_name:"items" ~temp_table_name:"items_v3"
+      ~temp_table:table_v3 ~copy ()
 
   let migrations =
     Int_map.(
       empty
       |> add 0 Migration.Builder.(empty >> table)
-      |> add 1 Migration.Builder.(empty >>?* to_v2))
+      |> add 1 Migration.Builder.(empty >>?* to_v2)
+      |> add 2
+           Migration.Builder.(
+             empty >>?* to_v3
+             >> {| CREATE INDEX items_key_index ON items(key) |}))
 end
 
 module Query = struct
@@ -73,7 +119,7 @@ module Query = struct
     in
     let rep =
       t3
-        (t2 (option int) string)
+        (t2 (option int) octets)
         string
         (t4 fpath fpath int (t3 float float octets))
     in
@@ -86,7 +132,7 @@ module Query = struct
     (fpath ->? caqti_type) @@ "SELECT * FROM items WHERE path_in_library IS ?"
 
   let select_by_key =
-    (string ->! caqti_type) @@ "SELECT * FROM items WHERE key IS ?"
+    (octets ->! caqti_type) @@ "SELECT * FROM items WHERE key IS ?"
 
   let _select_all = (unit ->* caqti_type) @@ "SELECT * FROM items"
 

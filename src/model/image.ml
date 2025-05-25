@@ -43,7 +43,7 @@ let add_image_to_album db image =
           log "Not found album %S" @@ Fpath.to_string album_path_in_library);
       Lwt_result.return ()
 
-let make db ~get_metadata source =
+let make (config : Config.t) db ~get_metadata source =
   let open Lwt.Syntax in
   let* img = find_by_path db ~path:source.path_in_library in
   match img with
@@ -53,7 +53,9 @@ let make db ~get_metadata source =
   | Ok None ->
       log.debug (fun log -> log "Image not yet in db\n");
       let* metadata = get_metadata source.path in
-      let key = Utils.Uuid.new_random_uuid_v4 () in
+      let key =
+        Utils.Uuid.new_random_uuid_v7 ~deterministic:config.deterministic ()
+      in
       let img = { id = None; key; source; metadata } in
       let%lwt res =
         let open Lwt_result.Syntax in
