@@ -5,6 +5,8 @@ let share_card { Model.Share.album; key; _ } =
     ~a:[ a_class [ "button"; "is-larged"; "is-outlined" ]; a_href uri ]
     [ txt album.name ]
 
+(* let albums_section user = *)
+
 let shares_section shares =
   let open Tyxml.Html in
   let list = List.map shares ~f:share_card in

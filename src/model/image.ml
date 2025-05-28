@@ -37,7 +37,7 @@ let add_image_to_album db image =
   | Some album ->
       log.debug (fun log -> log "Found album");
       Schemas.Images_of_album.(
-        insert db { album_id = album.Schemas.Album.id; image_key = image.key })
+        insert db { album_id = album.Schemas.Album.id; image_key = image.uuid })
   | None ->
       log.debug (fun log ->
           log "Not found album %S" @@ Fpath.to_string album_path_in_library);
@@ -53,10 +53,10 @@ let make (config : Config.t) db ~get_metadata source =
   | Ok None ->
       log.debug (fun log -> log "Image not yet in db\n");
       let* metadata = get_metadata source.path in
-      let key =
+      let uuid =
         Utils.Uuid.new_random_uuid_v7 ~deterministic:config.deterministic ()
       in
-      let img = { id = None; key; source; metadata } in
+      let img = { id = None; uuid; source; metadata } in
       let%lwt res =
         let open Lwt_result.Syntax in
         let* () = insert db img in

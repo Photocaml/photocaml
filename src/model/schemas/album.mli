@@ -2,7 +2,7 @@ val log : Dream.sub_log
 
 type t = {
   id : int;
-  uuid : string;
+  uuid : string;  (** Warning: these should not be used for authorization. *)
   owner : int option;
   name : string;
   description : string;

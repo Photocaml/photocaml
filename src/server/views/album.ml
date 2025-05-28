@@ -24,7 +24,7 @@ let prepare_image ~comment_count ~config (image : Image.t) =
 
   Messages.Image.
     {
-      key = image.key;
+      key = image.uuid;
       src;
       width;
       height;
@@ -62,10 +62,11 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
     Lwt_list.map_p
       (fun (img : Image.t) ->
         let%lwt comment_count =
-          Dream.sql request (Comment.count_for_item ~item_key:img.key)
+          Dream.sql request (Comment.count_for_item ~item_key:img.uuid)
         in
         Option.iter
-          (fun key -> if String.equal img.key key then current_item := Some img)
+          (fun uuid ->
+            if String.equal img.uuid uuid then current_item := Some img)
           item_key;
         let comment_count = Result.get_or ~default:0 comment_count in
         Lwt.return @@ prepare_image ~comment_count ~config img)
@@ -99,7 +100,7 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
   let columns =
     let comments =
       List.map all_comments ~f:(fun (c : Comment.t) ->
-          let key = c.item.key in
+          let key = c.item.uuid in
           let src =
             Cache.thumbnail_for ~root:(Fpath.v "/cache") ~config c.item
             |> Fpath.to_string

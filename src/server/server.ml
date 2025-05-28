@@ -74,6 +74,7 @@ let main (config : Config.t) interface port base_url single () =
                    post "/user/new" @@ Api.User.signup ~config;
                    post "/user/signin" @@ Api.User.sign_in ~config;
                    get "/user/signout" @@ Api.User.sign_out ~config;
+                   post "/album/create" @@ Api.Album.create;
                    post "/comment/post" @@ Api.Comment.post;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
                    get "/share/:share_key/comments" Api.Comment.of_share;

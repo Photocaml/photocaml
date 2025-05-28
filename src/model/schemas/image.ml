@@ -33,7 +33,7 @@ module Schema = struct
   let table_v3 =
     {| CREATE TABLE items_v3 (
       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
-      key BLOB UNIQUE NOT NULL,
+      uuid BLOB UNIQUE NOT NULL,
       name VARCHAR(255),
       source_path VARCHAR(255),
       path_in_library VARCHAR(255),
@@ -94,36 +94,42 @@ module Query = struct
     let encode
         {
           id;
-          key;
+          uuid;
           source = { name; path; path_in_library; st_size; st_mtime; st_ctime };
           metadata;
         } =
       let metadata = Marshal.to_string metadata [] in
       Ok
-        ( (id, key),
+        ( id,
+          uuid,
           name,
-          (path, path_in_library, st_size, (st_mtime, st_ctime, metadata)) )
+          path,
+          path_in_library,
+          st_size,
+          st_mtime,
+          st_ctime,
+          metadata )
     in
     let decode
-        ( (id, key),
+        ( id,
+          uuid,
           name,
-          (path, path_in_library, st_size, (st_mtime, st_ctime, metadata)) ) =
+          path,
+          path_in_library,
+          st_size,
+          st_mtime,
+          st_ctime,
+          metadata ) =
       let metadata = Marshal.from_string metadata 0 in
       Ok
         {
           id;
-          key;
+          uuid;
           source = { name; path; path_in_library; st_size; st_mtime; st_ctime };
           metadata;
         }
     in
-    let rep =
-      t3
-        (t2 (option int) octets)
-        string
-        (t4 fpath fpath int (t3 float float octets))
-    in
-    custom ~encode ~decode rep
+    custom ~encode ~decode Schema.v3_type
 
   let insert =
     (caqti_type ->. unit) @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?)"

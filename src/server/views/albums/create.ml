@@ -10,15 +10,21 @@ let form request =
         ~a:[ a_input_type `Hidden; a_name "dream.csrf"; a_value csrf_token ]
         ();
       input
-        ~a:[ a_input_type `Text; a_name "f_album"; a_placeholder "Album name" ]
+        ~a:
+          [
+            a_input_type `Text;
+            a_name "f_album_name";
+            a_placeholder "Album name";
+          ]
         ();
       input ~a:[ a_input_type `Submit; a_value "Create album" ] ();
     ]
 
 let html request =
-  Session.handle_with_user_if_authorized request (Model.Rights.Albums, `Edit)
-  @@ fun user ->
+  Session.handle_with_user_if_authorized request Model.User.Album_create
+  @@ fun (Registered_user user) ->
   let html =
-    Layouts.Main.make user ~css:"_home.css" ~title:"Accueil" [ form request ]
+    Layouts.Main.make (Registered user) ~css:"_home.css" ~title:"Accueil"
+      [ form request ]
   in
   Format.asprintf "%a" (Tyxml.Html.pp ()) html |> Dream.html

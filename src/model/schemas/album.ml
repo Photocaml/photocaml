@@ -25,7 +25,7 @@ module Schema = struct
   let table_v2 =
     {| CREATE TABLE albums_v2 (
       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
-      uuidv7 BLOB UNIQUE NOT NULL,
+      uuid BLOB UNIQUE NOT NULL,
       owner_id INTEGER,
       name VARCHAR(255),
       description TEXT,
@@ -75,8 +75,8 @@ module Schema = struct
     [
       {| CREATE INDEX albums_owner_id_index
             ON albums(owner_id) |};
-      {| CREATE INDEX albums_uuidv7_index
-            ON albums(uuidv7) |};
+      {| CREATE INDEX albums_uuid_index
+            ON albums(uuid) |};
     ]
 
   let migrations =
