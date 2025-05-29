@@ -29,18 +29,39 @@ module Schema = struct
       anon_comments_locked BOOLEAN DEFAULT false,
       album_id INT) |}
 
-  let copy =
-    Migration.Query {| INSERT INTO shares_v2 SELECT rowid, * FROM shares |}
+  let table_v3 =
+    {|
+    CREATE TABLE shares_v3 (
+      id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
+      uuid BLOB UNIQUE,
+      enabled BOOLEAN DEFAULT true,
+      anon_comments_enabled BOOLEAN DEFAULT true,
+      anon_comments_locked BOOLEAN DEFAULT false,
+      album_id INT,
+      FOREIGN KEY(album_id) REFERENCES albums(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE) |}
 
   let to_v2 =
+    let copy =
+      Migration.Query {| INSERT INTO shares_v2 SELECT rowid, * FROM shares |}
+    in
     Migration_utils.alter_table ~table_name:"shares"
       ~temp_table_name:"shares_v2" ~temp_table:table_v2 ~copy ()
+
+  let to_v3 =
+    let copy =
+      Migration.Query {| INSERT INTO shares_v3 SELECT * FROM shares |}
+    in
+    Migration_utils.alter_table ~table_name:"shares"
+      ~temp_table_name:"shares_v3" ~temp_table:table_v3 ~copy ()
 
   let migrations =
     Int_map.(
       empty
       |> add 0 Migration.Builder.(empty >> table)
-      |> add 1 Migration.Builder.(empty >>?* to_v2))
+      |> add 1 Migration.Builder.(empty >>? to_v2)
+      |> add 2 Migration.Builder.(empty >>? to_v3))
 end
 
 module Query = struct
@@ -75,9 +96,9 @@ module Query = struct
     custom ~encode ~decode rep
 
   let insert =
-    (t2 string int ->. unit)
+    (t2 octets int ->. unit)
     @@ {|
-      INSERT INTO shares (key, album_id)
+      INSERT INTO shares (uuid, album_id)
       VALUES (?, ?)
     |}
 
@@ -88,11 +109,11 @@ module Query = struct
     INNER JOIN albums ON albums.id = shares.album_id |}
 
   let find_share =
-    (string ->? caqti_type)
+    (octets ->? caqti_type)
     @@ {|
     SELECT shares.*, albums.* FROM shares
     INNER JOIN albums ON albums.id = shares.album_id
-    WHERE shares.key IS ?|}
+    WHERE shares.uuid IS ?|}
 end
 
 let list (module Db : Caqti_lwt.CONNECTION) () = Db.collect_list Query.list ()

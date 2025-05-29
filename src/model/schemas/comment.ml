@@ -18,35 +18,37 @@ module Schema = struct
   let table_v2 =
     {| CREATE TABLE comments_v2 (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      item_key VARCHAR(255),
+      item_id INTEGER,
       post_time FLOAT,
       anonymous BOOLEAN,
       anon_id VARCHAR(255),
       anon_name VARCHAR(255),
       account_id INTEGER DEFAULT NULL,
       text BLOB,
-      FOREIGN KEY(item_key) REFERENCES items(key)
+      FOREIGN KEY(item_id) REFERENCES items(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
       FOREIGN KEY(account_id) REFERENCES accounts(id)) |}
 
   let add_foreign_key_index =
-    {| CREATE INDEX comments_item_key_index ON comments(item_key) |}
+    {| CREATE INDEX comments_item_id ON comments(item_id) |}
 
   let to_v2 =
     let copy =
       Migration.Query
         {| INSERT INTO comments_v2
-           (id, item_key, post_time, anonymous, anon_id, anon_name, text)
-           SELECT * FROM comments |}
+           SELECT comments.id, items.id, post_time, anonymous, NULL, anon_id, anon_name, text
+           FROM comments INNER JOIN items ON hex(comments.item_key) = hex(items.key) |}
     in
     Migration_utils.alter_table ~table_name:"comments"
       ~temp_table_name:"comments_v2" ~temp_table:table_v2 ~copy ()
+    @ [ Migration.Query add_foreign_key_index ]
 
   let migrations =
     Int_map.(
       empty
       |> add 0 Migration.Builder.(empty >> table)
-      |> add 1 Migration.Builder.(empty >> add_foreign_key_index)
-      |> add 2 Migration.Builder.(empty >>?* to_v2))
+      |> add 2 Migration.Builder.(empty >>? to_v2))
 end
 
 module Query = struct

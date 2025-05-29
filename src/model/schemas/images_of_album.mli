@@ -1,6 +1,6 @@
 val log : Dream.sub_log
 
-type t = { album_id : int; image_key : string }
+type t = { album_id : int; item_id : int }
 
 module Schema : Table_intf.Schema
 

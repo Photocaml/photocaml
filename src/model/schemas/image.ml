@@ -79,11 +79,11 @@ module Schema = struct
     Int_map.(
       empty
       |> add 0 Migration.Builder.(empty >> table)
-      |> add 1 Migration.Builder.(empty >>?* to_v2)
+      |> add 1 Migration.Builder.(empty >>? to_v2)
       |> add 2
            Migration.Builder.(
-             empty >>?* to_v3
-             >> {| CREATE INDEX items_key_index ON items(key) |}))
+             empty >>? to_v3
+             >> {| CREATE INDEX items_key_index ON items(uuid) |}))
 end
 
 module Query = struct
@@ -132,13 +132,14 @@ module Query = struct
     custom ~encode ~decode Schema.v3_type
 
   let insert =
-    (caqti_type ->. unit) @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?)"
+    (caqti_type ->! int)
+    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?) RETURNING items.id"
 
   let select_by_path =
     (fpath ->? caqti_type) @@ "SELECT * FROM items WHERE path_in_library IS ?"
 
   let select_by_key =
-    (octets ->! caqti_type) @@ "SELECT * FROM items WHERE key IS ?"
+    (octets ->! caqti_type) @@ "SELECT * FROM items WHERE uuid IS ?"
 
   let _select_all = (unit ->* caqti_type) @@ "SELECT * FROM items"
 
@@ -147,8 +148,8 @@ module Query = struct
     @@ "SELECT items.* FROM shares\n\
        \    INNER JOIN items_of_album ON items_of_album.album_id = \
         shares.album_id\n\
-       \    INNER JOIN items ON items.key = items_of_album.item_key\n\
-       \    WHERE shares.key IS ?"
+       \    INNER JOIN items ON items.id = items_of_album.item_id\n\
+       \    WHERE shares.uuid IS ?"
 
   let is_image_of_share =
     (t2 string string ->! bool)
@@ -157,13 +158,14 @@ module Query = struct
           SELECT 1
             FROM items_of_album
           INNER JOIN albums ON albums.id = items_of_album.album_id
+          INNER JOIN items  ON items.item_uuid = ?
           INNER JOIN shares ON shares.album_id = albums.id
-            WHERE items_of_album.item_key IS ?
-              AND shares.key IS ?)|}
+            WHERE items_of_album.item_id IS items.id
+              AND shares.uuid IS ?)|}
 end
 
 let t = Query.caqti_type
-let insert (module Db : Caqti_lwt.CONNECTION) t = Db.exec Query.insert t
+let insert (module Db : Caqti_lwt.CONNECTION) t = Db.find Query.insert t
 
 let images_of_share (module Db : Caqti_lwt.CONNECTION) ~key =
   Db.collect_list Query.images_of_share key

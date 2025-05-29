@@ -1,6 +1,6 @@
 let log = Config.sub_log "photocaml.model.images_of_albums"
 
-type t = { album_id : int; image_key : string }
+type t = { album_id : int; item_id : int }
 
 module Schema = struct
   let table =
@@ -21,28 +21,53 @@ module Schema = struct
         ON UPDATE CASCADE
         ON DELETE CASCADE) |}
 
-  let copy =
-    Migration.Query
-      {| INSERT INTO images_of_album_v2 SELECT * FROM images_of_album |}
+  let table_v3 =
+    {| CREATE TABLE images_of_album_v3 (
+      album_id INTEGER,
+      item_id INTEGER,
+      FOREIGN KEY(album_id) REFERENCES albums(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+      FOREIGN KEY(item_id) REFERENCES items(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE) |}
 
   let to_v2 =
+    let copy =
+      Migration.Query
+        {| INSERT INTO images_of_album_v2 SELECT * FROM images_of_album |}
+    in
     Migration_utils.alter_table ~table_name:"images_of_album"
       ~new_name:"items_of_album" ~temp_table_name:"images_of_album_v2"
       ~temp_table:table_v2 ~copy ()
 
-  let add_foreign_key_indexes =
-    [
-      {| CREATE INDEX items_of_album_album_id_index
-        ON items_of_album(album_id) |};
-      {| CREATE INDEX items_of_album_item_key_index
-        ON items_of_album(item_key) |};
-    ]
+  let to_v3 =
+    let copy =
+      Migration.Query
+        {| INSERT INTO images_of_album_v3
+             SELECT items_of_album.album_id, items.id FROM items_of_album
+               INNER JOIN items ON hex(items_of_album.item_key) = hex(items.uuid)  |}
+    in
+    let add_foreign_key_indexes =
+      [
+        Migration.Query
+          {| CREATE INDEX items_of_album_album_id_index
+               ON items_of_album(album_id) |};
+        Migration.Query
+          {| CREATE INDEX items_of_album_item_id_index
+               ON items_of_album(item_id) |};
+      ]
+    in
+    Migration_utils.alter_table ~table_name:"items_of_album"
+      ~temp_table_name:"images_of_album_v3" ~temp_table:table_v3 ~copy ()
+    @ add_foreign_key_indexes
 
   let migrations =
     Int_map.(
       empty
       |> add 0 Migration.Builder.(empty >> table)
-      |> add 1 Migration.Builder.(empty >>?* to_v2 >>* add_foreign_key_indexes))
+      |> add 1 Migration.Builder.(empty >>? to_v2)
+      |> add 2 Migration.Builder.(empty >|? to_v3))
 end
 
 module Query = struct
@@ -50,9 +75,9 @@ module Query = struct
   open Caqti_request.Infix
 
   let caqti_type =
-    let encode { album_id; image_key } = Ok (album_id, image_key) in
-    let decode (album_id, image_key) = Ok { album_id; image_key } in
-    let rep = t2 int string in
+    let encode { album_id; item_id } = Ok (album_id, item_id) in
+    let decode (album_id, item_id) = Ok { album_id; item_id } in
+    let rep = t2 int int in
     custom ~encode ~decode rep
 
   let insert =
@@ -60,7 +85,8 @@ module Query = struct
 
   let images_of_album =
     (int ->* string)
-    @@ "SELECT item_key FROM items_of_album WHERE album_id IS ?"
+    @@ "SELECT items.uuid FROM items_of_album WHERE album_id IS ? INNER JOIN \
+        items ON items.id = items_of_album.item_id"
 end
 
 let insert (module Db : Caqti_lwt.CONNECTION) t = Db.exec Query.insert t

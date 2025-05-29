@@ -16,6 +16,7 @@ module Schema : Table_intf.Schema
 
 val insert :
   (module Caqti_lwt.CONNECTION) ->
+  uuid:string ->
   owner:int option ->
   name:string ->
   description:string ->
@@ -26,4 +27,9 @@ val insert :
 val find_by_path :
   (module Caqti_lwt.CONNECTION) ->
   Fpath.t ->
+  (t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val find_by_uuid :
+  (module Caqti_lwt.CONNECTION) ->
+  uuid:string ->
   (t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t

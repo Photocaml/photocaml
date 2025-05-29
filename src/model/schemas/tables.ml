@@ -10,7 +10,7 @@ struct
     Migration.Staged.fold
       (fun stage query acc ->
         let current_stage = Migration.Staged.get_or stage acc ~default:[] in
-        Migration.Staged.add stage (query :: current_stage) acc)
+        Migration.Staged.add stage (query @ current_stage) acc)
       m to_
 
   let migrations : step list Migration.Staged.t Int_map.t =
