@@ -4,7 +4,7 @@ type t = {
   enabled : bool;
   anon_comments_enabled : bool;
   anon_comments_locked : bool;
-  album : Album.t;
+  album : Types.Album.t;
 }
 
 let print fmt t = Format.fprintf fmt "%s\t%s" t.key t.album.name
@@ -119,7 +119,7 @@ end
 let list (module Db : Caqti_lwt.CONNECTION) () = Db.collect_list Query.list ()
 
 let insert (module Db : Caqti_lwt.CONNECTION) ~key ~album =
-  Db.exec Query.insert (key, album.Album.id)
+  Db.exec Query.insert (key, album.Types.Album.id)
 
 let of_key (module Db : Caqti_lwt.CONNECTION) ~share_key =
   Db.find_opt Query.find_share share_key

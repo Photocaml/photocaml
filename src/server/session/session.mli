@@ -24,6 +24,6 @@ val handle_with_user :
 val handle_with_user_if_authorized :
   ?default:Dream.response Lwt.t ->
   Dream.request ->
-  'a Model.User.right ->
+  'a Model.Rights.action ->
   ('a Model.User.authorized -> Dream.response Lwt.t) ->
   Dream.response Lwt.t

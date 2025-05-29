@@ -30,6 +30,18 @@ module Image = struct
   type images = t list
 end
 
+module Album = struct
+  type t = {
+    id : int;
+    uuid : string;
+    owner : int option;
+    name : string;
+    description : string;
+    source_path : Fpath.t option;
+    path_in_library : Fpath.t option;
+  }
+end
+
 module Account = struct
   type quota = Unlimited | Mb of int
 

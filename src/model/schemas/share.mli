@@ -1,3 +1,5 @@
+open Types
+
 type t = {
   id : int option;
   key : string;

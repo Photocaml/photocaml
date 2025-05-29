@@ -1,15 +1,6 @@
+open Types.Album
+
 val log : Dream.sub_log
-
-type t = {
-  id : int;
-  uuid : string;  (** Warning: these should not be used for authorization. *)
-  owner : int option;
-  name : string;
-  description : string;
-  source_path : Fpath.t option;
-  path_in_library : Fpath.t option;
-}
-
 val t : t Caqti_type.t
 
 module Schema : Table_intf.Schema

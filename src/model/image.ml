@@ -37,7 +37,7 @@ let add_image_to_album db image item_id =
   | Some album ->
       log.debug (fun log -> log "Found album");
       Schemas.Images_of_album.(
-        insert db { album_id = album.Schemas.Album.id; item_id })
+        insert db { album_id = album.Types.Album.id; item_id })
   | None ->
       log.debug (fun log ->
           log "Not found album %S" @@ Fpath.to_string album_path_in_library);
@@ -70,4 +70,5 @@ let make (config : Config.t) db ~get_metadata source =
 
 let is_image_of_share = is_image_of_share
 let images_of_share = images_of_share
+let images_of_album = images_of_album
 let find_by_key = find_by_key

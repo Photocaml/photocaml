@@ -1,14 +1,6 @@
-let log = Config.sub_log "photocaml.model.album"
+open Types.Album
 
-type t = {
-  id : int;
-  uuid : string;
-  owner : int option;
-  name : string;
-  description : string;
-  source_path : Fpath.t option;
-  path_in_library : Fpath.t option;
-}
+let log = Config.sub_log "photocaml.model.album"
 
 module Schema = struct
   let table =

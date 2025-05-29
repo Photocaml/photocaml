@@ -65,6 +65,6 @@ let handle_with_user_if_authorized ?(default = Dream.empty `Unauthorized)
     request right f =
   let f user =
     Option.map_or ~default:(Dream.empty `Unauthorized) f
-    @@ Model.User.can_v2 user right
+    @@ Model.User.check_policy user right
   in
   with_user ~default request f

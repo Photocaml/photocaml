@@ -26,6 +26,10 @@ type t = [ common | collection ]
 type _ item = Albums
 type 'a with_rights = 'a item * t list
 
+type _ action =
+  | Albums : [ `Read | `Edit ] -> Account.t action
+  | Album : Album.t * common -> Account.t action
+
 let order = [ `Edit; `Upload; `Comment; `Read ]
 
 let compare (r : t) (r' : t) =
