@@ -28,6 +28,8 @@ let make ~(config : Config.t) db ?(description = "") path =
           log "Creating album %a\nIn library: %a" Fpath.pp path Fpath.pp
             path_in_library);
       let name = Fpath.basename path in
-      insert db ~name ~description ~path ~path_in_library
+      let deterministic = Option.is_some config.seed in
+      let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
+      insert db ~uuid ~name ~description ~path ~path_in_library
       |> Lwt_result.map Option.some
   | Error err -> raise @@ Caqti_error.Exn err

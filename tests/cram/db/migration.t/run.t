@@ -1,9 +1,9 @@
 
-Migrate v1 --> v2
+Migrate v1 --> vX
   $ cp data/db.sqlite.v1 data/db.sqlite
   $ chmod a+w data/db.sqlite
 
-  $ photocaml scan --deterministic --log-level=info library 2>&1 |
+  $ photocaml scan --seed 0 --log-level=info library 2>&1 |
   > cut -f 3- -d\ 
   otocaml.scanner  INFO Scanning folder library/, library folder is ./library/
          database  INFO Expected/Current schema version 3/1
@@ -24,73 +24,38 @@ Migrate v1 --> v2
 
 Items are correctly transferred
   $ sqlite3 data/db.sqlite.v1 <<EOF
-  > SELECT rowid, name FROM items;
+  > SELECT rowid, name, key FROM items;
   > SELECT * FROM images_of_album;
   > EOF
-  1|DSC_1265
+  1|DSC_1265|2FFE362B-1DE9-410F-987B-2CF0C46CF456
   1|2FFE362B-1DE9-410F-987B-2CF0C46CF456
 
   $ sqlite3 data/db.sqlite <<EOF
-  > SELECT id, name FROM items;
+  > SELECT id, name, uuid FROM items;
   > SELECT * FROM items_of_album;
   > EOF
-  1|DSC_1265
-  1|2FFE362B-1DE9-410F-987B-2CF0C46CF456
+  1|DSC_1265|2FFE362B-1DE9-410F-987B-2CF0C46CF456
+  1|1
 
 Albums v2 have a new uuid field
   $ sqlite3 data/db.sqlite <<EOF
-  > SELECT name,uuidv7 FROM albums;
+  > SELECT name,uuid FROM albums;
   > EOF
-  album1|00000000-0001-7523-AAE6-1F7B6DCDCA22
-  library|00000000-0002-7EC1-95C2-F2B156F4F0C8
+  album1|00000000-0001-778B-9D03-272EED924A12
+  library|00000000-0002-76F3-B1DF-C2BB2F0C8352
 
   $ sqlite3 data/db.sqlite.v1 .schema >schema_v1.sql
   $ sqlite3 data/db.sqlite .schema >schema_v2.sql
 
   $ diff schema_v1.sql schema_v2.sql
-  9,23d8
+  9,10c9,61
   < CREATE TABLE items (
   <       key VARCHAR(255) UNIQUE PRIMARY KEY,
-  <       name VARCHAR(255),
-  <       source_path VARCHAR(255),
-  <       path_in_library VARCHAR(255),
-  <       st_size INT,
-  <       st_mtime FLOAT,
-  <       st_ctime FLOAT,
-  <       metadata BLOB);
-  < CREATE TABLE albums (
-  <       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
-  <       name VARCHAR(255),
-  <       description TEXT,
-  <       source_path VARCHAR(255),
-  <       path_in_library VARCHAR(255));
-  25,31c10,15
-  < CREATE TABLE images_of_album (
-  <       album_id INTEGER,
-  <       image_key VARCHAR(255),
-  <       FOREIGN KEY(album_id) REFERENCES albums(id)
-  <       FOREIGN KEY(image_key) REFERENCES items(key));
-  < CREATE TABLE shares (
-  <       key VARCHAR(255) NOT NULL PRIMARY KEY,
   ---
+  > CREATE TABLE sqlite_sequence(name,seq);
   > CREATE TABLE tags (
   >       id INTEGER PRIMARY KEY,
   >       name VARCHAR(255) UNIQUE);
-  > CREATE TABLE IF NOT EXISTS "shares" (
-  >       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
-  >       key VARCHAR(255) UNIQUE,
-  36c20,54
-  < CREATE TABLE comments (
-  ---
-  > CREATE TABLE IF NOT EXISTS "items_of_album" (
-  >       album_id INTEGER,
-  >       item_key VARCHAR(255),
-  >       FOREIGN KEY(album_id) REFERENCES albums(id)
-  >         ON UPDATE CASCADE
-  >         ON DELETE CASCADE,
-  >       FOREIGN KEY(item_key) REFERENCES items(key)
-  >         ON UPDATE CASCADE
-  >         ON DELETE CASCADE);
   > CREATE TABLE tags_of_items (
   >       item_id INTEGER,
   >       tag_id INTEGER,
@@ -112,39 +77,56 @@ Albums v2 have a new uuid field
   >         ON tags_of_items(item_id) ;
   > CREATE INDEX items_of_album_tag_id_index
   >         ON tags_of_items(tag_id) ;
-  > CREATE INDEX items_of_album_album_id_index
-  >         ON items_of_album(album_id) ;
-  > CREATE INDEX items_of_album_item_key_index
-  >         ON items_of_album(item_key) ;
   > CREATE TABLE IF NOT EXISTS "comments" (
-  42a61
+  >       id INTEGER PRIMARY KEY AUTOINCREMENT,
+  >       item_id INTEGER,
+  >       post_time FLOAT,
+  >       anonymous BOOLEAN,
+  >       anon_id VARCHAR(255),
+  >       anon_name VARCHAR(255),
   >       account_id INTEGER DEFAULT NULL,
-  44c63,100
-  <       FOREIGN KEY(item_key) REFERENCES items(key));
-  ---
-  >       FOREIGN KEY(item_key) REFERENCES items(key)
+  >       text BLOB,
+  >       FOREIGN KEY(item_id) REFERENCES items(id)
+  >         ON UPDATE CASCADE
+  >         ON DELETE CASCADE,
   >       FOREIGN KEY(account_id) REFERENCES accounts(id));
+  > CREATE INDEX comments_item_id ON comments(item_id) ;
+  > CREATE TABLE IF NOT EXISTS "shares" (
+  >       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
+  >       uuid BLOB UNIQUE,
+  >       enabled BOOLEAN DEFAULT true,
+  >       anon_comments_enabled BOOLEAN DEFAULT true,
+  >       anon_comments_locked BOOLEAN DEFAULT false,
+  >       album_id INT,
+  >       FOREIGN KEY(album_id) REFERENCES albums(id)
+  >         ON UPDATE CASCADE
+  >         ON DELETE CASCADE);
   > CREATE TABLE IF NOT EXISTS "albums" (
   >       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
-  >       uuidv7 BLOB UNIQUE NOT NULL,
+  >       uuid BLOB UNIQUE NOT NULL,
   >       owner_id INTEGER,
-  >       name VARCHAR(255),
+  11a63
   >       description TEXT,
-  >       source_path VARCHAR(255),
-  >       path_in_library VARCHAR(255),
+  13a66,74
   >       FOREIGN KEY(owner_id) REFERENCES accounts(id)
   >         ON UPDATE CASCADE
   >         ON DELETE CASCADE);
   > CREATE TABLE IF NOT EXISTS "items" (
   >       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
-  >       key BLOB UNIQUE NOT NULL,
+  >       uuid BLOB UNIQUE NOT NULL,
   >       name VARCHAR(255),
   >       source_path VARCHAR(255),
   >       path_in_library VARCHAR(255),
-  >       st_size INT,
-  >       st_mtime FLOAT,
-  >       st_ctime FLOAT,
-  >       metadata BLOB);
+  18,25c79,93
+  < CREATE TABLE albums (
+  <       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
+  <       name VARCHAR(255),
+  <       description TEXT,
+  <       source_path VARCHAR(255),
+  <       path_in_library VARCHAR(255));
+  < CREATE TABLE sqlite_sequence(name,seq);
+  < CREATE TABLE images_of_album (
+  ---
   > CREATE TABLE accounts (
   >       id INTEGER PRIMARY KEY,
   >       active BOOLEAN DEFAULT true,
@@ -156,8 +138,39 @@ Albums v2 have a new uuid field
   >       quota_mb INTEGER DEFAULT 4096 );
   > CREATE INDEX albums_owner_id_index
   >             ON albums(owner_id) ;
-  > CREATE INDEX items_key_index
-  >             ON items(key) ;
-  > CREATE INDEX albums_uuidv7_index
-  >             ON albums(uuidv7) ;
+  > CREATE INDEX items_key_index ON items(uuid) ;
+  > CREATE INDEX albums_uuid_index
+  >             ON albums(uuid) ;
+  > CREATE TABLE IF NOT EXISTS "items_of_album" (
+  27c95
+  <       image_key VARCHAR(255),
+  ---
+  >       item_id INTEGER,
+  29,44c97,105
+  <       FOREIGN KEY(image_key) REFERENCES items(key));
+  < CREATE TABLE shares (
+  <       key VARCHAR(255) NOT NULL PRIMARY KEY,
+  <       enabled BOOLEAN DEFAULT true,
+  <       anon_comments_enabled BOOLEAN DEFAULT true,
+  <       anon_comments_locked BOOLEAN DEFAULT false,
+  <       album_id INT);
+  < CREATE TABLE comments (
+  <       id INTEGER PRIMARY KEY AUTOINCREMENT,
+  <       item_key VARCHAR(255),
+  <       post_time FLOAT,
+  <       anonymous BOOLEAN,
+  <       anon_id VARCHAR(255),
+  <       anon_name VARCHAR(255),
+  <       text BLOB,
+  <       FOREIGN KEY(item_key) REFERENCES items(key));
+  ---
+  >         ON UPDATE CASCADE
+  >         ON DELETE CASCADE,
+  >       FOREIGN KEY(item_id) REFERENCES items(id)
+  >         ON UPDATE CASCADE
+  >         ON DELETE CASCADE);
+  > CREATE INDEX items_of_album_album_id_index
+  >                ON items_of_album(album_id) ;
+  > CREATE INDEX items_of_album_item_id_index
+  >                ON items_of_album(item_id) ;
   [1]

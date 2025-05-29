@@ -26,12 +26,12 @@ module Common = struct
     let env = Cmd.Env.info "LOG_LEVEL" in
     Arg.(value & opt level_conv `Warning & info ~env [ "log-level" ] ~doc)
 
-  let deterministic =
+  let seed =
     let doc =
       "Fix the seed for random processes such as uuid generation. This is \
        useful for testing purposes but should NEVER be used in production."
     in
-    Arg.(value & flag & info [ "deterministic" ] ~doc)
+    Arg.(value & opt (some string) None & info [ "seed" ] ~doc)
 
   let library_dir =
     let doc = "Path to the root of the photo library." in
@@ -42,9 +42,7 @@ module Common = struct
 end
 
 let config =
-  Term.(
-    const Config.make $ Common.log_level $ Common.deterministic
-    $ Common.library_dir)
+  Term.(const Config.make $ Common.log_level $ Common.seed $ Common.library_dir)
 
 module Serve = struct
   let single =

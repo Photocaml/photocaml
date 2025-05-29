@@ -9,7 +9,7 @@ type t = {
   thumb_max_size : int;
   log_level : Dream.log_level;
   database : Fpath.t;
-  deterministic : bool;
+  seed : string option;
   invite_code : string option;
 }
 
@@ -24,7 +24,7 @@ let default =
     thumb_max_size = 250;
     log_level = `Warning;
     database = Fpath.(data_folder / "db.sqlite");
-    deterministic = false;
+    seed = None;
     invite_code = None;
   }
 
@@ -37,11 +37,15 @@ let sub_log name =
   sub_logs := name :: !sub_logs;
   log
 
-let make log_level deterministic library_folder =
-  if deterministic then Utils.Uuid.init ~seed:"deter" () else Utils.Uuid.init ();
+let make log_level seed library_folder =
+  let () =
+    match seed with
+    | Some seed -> Utils.Uuid.init ~seed ()
+    | None -> Utils.Uuid.init ()
+  in
   Dream.initialize_log ~level:log_level ();
   List.iter !sub_logs ~f:(Fun.flip Dream.set_log_level log_level);
-  { default with log_level; deterministic; library_folder }
+  { default with log_level; seed; library_folder }
 
 let database_uri t = Format.sprintf "sqlite3:%a" Fpath.pp t.database
 
