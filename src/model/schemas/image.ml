@@ -151,6 +151,12 @@ module Query = struct
        \    INNER JOIN items ON items.id = items_of_album.item_id\n\
        \    WHERE shares.uuid IS ?"
 
+  let images_of_album =
+    (int ->* caqti_type)
+    @@ "SELECT * FROM items\n\
+       \    INNER JOIN items_of_album ON items_of_album.album_id = ?\n\
+       \    WHERE items.id IS items_of_album.item_id"
+
   let is_image_of_share =
     (t2 string string ->! bool)
     @@ {|
@@ -169,6 +175,9 @@ let insert (module Db : Caqti_lwt.CONNECTION) t = Db.find Query.insert t
 
 let images_of_share (module Db : Caqti_lwt.CONNECTION) ~key =
   Db.collect_list Query.images_of_share key
+
+let images_of_album (module Db : Caqti_lwt.CONNECTION) ~album_id =
+  Db.collect_list Query.images_of_album album_id
 
 let find_by_path (module DB : Caqti_lwt.CONNECTION) ~path =
   DB.find_opt Query.select_by_path path

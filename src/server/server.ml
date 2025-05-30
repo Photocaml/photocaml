@@ -69,12 +69,13 @@ let main (config : Config.t) interface port base_url single () =
                    get "/:sharing_key" @@ Share.handler ~config;
                    get "/:sharing_key/:item_key" @@ Share.handler ~config;
                  ];
+               scope "/album" [] [ get "/:album_uuid" @@ Album.handler ~config ];
                scope "/api" []
                  [
                    post "/user/new" @@ Api.User.signup ~config;
                    post "/user/signin" @@ Api.User.sign_in ~config;
                    get "/user/signout" @@ Api.User.sign_out ~config;
-                   post "/album/create" @@ Api.Album.create;
+                   post "/album/create" @@ Api.Album.create ~config;
                    post "/comment/post" @@ Api.Comment.post;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
                    get "/share/:share_key/comments" Api.Comment.of_share;

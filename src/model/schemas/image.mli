@@ -15,6 +15,11 @@ val images_of_share :
   key:string ->
   (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
+val images_of_album :
+  (module Caqti_lwt.CONNECTION) ->
+  album_id:int ->
+  (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
 val find_by_path :
   (module Caqti_lwt.CONNECTION) ->
   path:Fpath.t ->

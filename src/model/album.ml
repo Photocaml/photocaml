@@ -1,4 +1,5 @@
 open Schemas.Album
+include Types.Album
 
 let log = Config.sub_log "photocaml.model.album"
 let validate_album_name name = not (String.is_empty name)
