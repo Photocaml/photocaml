@@ -36,12 +36,18 @@ let upload_image ~config request _user _album =
       let+ () = iter_on_chunks ~f () in
       Buffer.contents buf
   in
-  let stream_file ~file_path =
-    let file_path = Fpath.to_string file_path in
-    Lwt_io.with_file file_path ~flags:[ O_WRONLY; O_CREAT; O_TRUNC; O_NONBLOCK ]
-      ~perm:0o600 ~mode:Output (fun file ->
+  let stream_file ~temp_dir =
+    (* TODO enforce max file size and user quota *)
+    let temp_dir = Fpath.to_string temp_dir in
+    Lwt_io.with_temp_file ~perm:0o600 ~temp_dir (fun (name, file) ->
         let stream = Lwt_stream.from (fun () -> Dream.upload_part request) in
-        Lwt_stream.iter_s (Lwt_io.write file) stream)
+        let+ () = Lwt_stream.iter_s (Lwt_io.write file) stream in
+        log.info (fun log -> log "Temp file path is %s" name);
+        if Utils.Mime.is_jpeg name then
+          (* Todo: more validation, maybe by rencoding while copying to the
+             final destination ? *)
+          log.info (fun log -> log "Downloaded Jpeg file %s" "")
+        else ())
   in
   let* temp_dir = Config.temp_dir in
   let rec get_images () =
@@ -54,9 +60,8 @@ let upload_image ~config request _user _album =
         log.info (fun log -> log "is_image: %b" is_image);
         if is_image then
           let deterministic = Config.is_deterministic config in
-          let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
-          let file_path = Fpath.(temp_dir / uuid) in
-          let* () = stream_file ~file_path in
+          let _uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
+          let* () = stream_file ~temp_dir in
           get_images ()
         else Dream.empty `Bad_Request
     | None -> Dream.empty `OK

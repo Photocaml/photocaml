@@ -43,6 +43,17 @@ module Error_handling = struct
 end
 
 module Mime = struct
+  type img = Jpeg
+
   let check_file_type filename =
-    Conan_unix.run_with_tree Conan_tree.tree filename
+    match
+      Conan_unix.run_with_tree Conan_tree.tree filename
+      |> Result.map Conan.Metadata.mime
+    with
+    | Ok (Some "image/jpeg") -> Ok Jpeg
+    | Ok (Some _) | Ok None -> Error (`Msg "Unkexpected filetype")
+    | Error err -> Error err
+
+  let is_jpeg filename =
+    match check_file_type filename with Ok Jpeg -> true | _ -> false
 end
