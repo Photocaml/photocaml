@@ -48,6 +48,16 @@ let make log_level seed library_folder =
   { default with log_level; seed; library_folder }
 
 let database_uri t = Format.sprintf "sqlite3:%a" Fpath.pp t.database
+let is_deterministic t = Option.is_some t.seed
+
+let temp_dir =
+  let system_temp_dir = Fpath.v (Filename.get_temp_dir_name ()) in
+  let dir_path = Fpath.(system_temp_dir / "photocaml") in
+  let dir = Fpath.to_string dir_path in
+  let open Lwt.Syntax in
+  let* exits = Lwt_unix.file_exists dir in
+  let+ () = if not exits then Lwt_unix.mkdir dir 0o700 else Lwt.return_unit in
+  dir_path
 
 let path_in_library ~config path =
   match Fpath.relativize ~root:config.library_folder path with

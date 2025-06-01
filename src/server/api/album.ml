@@ -20,7 +20,7 @@ let create ~(config : Config.t) request =
       | Error _ -> Dream.empty `Bad_Request)
   | _ -> Dream.empty `Bad_Request
 
-let upload_image ~config:_ request _user _album =
+let upload_image ~config request _user _album =
   let open Lwt.Syntax in
   let rec iter_on_chunks ~f () =
     match%lwt Dream.upload_part request with
@@ -36,33 +36,27 @@ let upload_image ~config:_ request _user _album =
       let+ () = iter_on_chunks ~f () in
       Buffer.contents buf
   in
-  let stream_file ~filename =
-    Lwt_io.with_file filename ~flags:[ O_WRONLY; O_CREAT; O_TRUNC; O_NONBLOCK ]
-      ~perm:0o666 ~mode:Output (fun file ->
+  let stream_file ~file_path =
+    let file_path = Fpath.to_string file_path in
+    Lwt_io.with_file file_path ~flags:[ O_WRONLY; O_CREAT; O_TRUNC; O_NONBLOCK ]
+      ~perm:0o600 ~mode:Output (fun file ->
         let stream = Lwt_stream.from (fun () -> Dream.upload_part request) in
         Lwt_stream.iter_s (Lwt_io.write file) stream)
   in
+  let* temp_dir = Config.temp_dir in
   let rec get_images () =
     match%lwt Dream.upload request with
-    | Some (name, filename, headers) ->
+    | Some (_form_field_name, _filename, headers) ->
         let is_image =
           List.assoc_opt ~eq:String.equal "Content-Type" headers
           |> Option.map_or ~default:false (String.equal "image/jpeg")
         in
-        log.info (fun log ->
-            log "Pouet: %a %a"
-              Format.(pp_print_option pp_print_string)
-              name
-              Format.(pp_print_option pp_print_string)
-              filename);
-        log.info (fun log ->
-            log "Headers: %s"
-              (String.concat ~sep:"; "
-                 (List.map headers ~f:(fun (a, b) -> a ^ "=" ^ b))));
-
         log.info (fun log -> log "is_image: %b" is_image);
         if is_image then
-          let* () = stream_file ~filename:"/tmp/b.jpeg" in
+          let deterministic = Config.is_deterministic config in
+          let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
+          let file_path = Fpath.(temp_dir / uuid) in
+          let* () = stream_file ~file_path in
           get_images ()
         else Dream.empty `Bad_Request
     | None -> Dream.empty `OK
