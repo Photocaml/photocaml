@@ -87,15 +87,30 @@ let html request ~share_key ?item_key ~config ~all_comments album images =
   in
   let additional_menu_items =
     let open Tyxml.Html in
-    [
-      div
-        ~a:[ a_class [ "navbar-item" ] ]
-        [
-          button
-            ~a:[ a_id "share_btn"; a_class [ "button" ] ]
-            [ strong [ txt "Partager" ] ];
-        ];
-    ]
+    div
+      ~a:[ a_class [ "navbar-item" ] ]
+      [
+        button
+          ~a:[ a_id "share_btn"; a_class [ "button" ] ]
+          [ strong [ txt "Partager" ] ];
+      ]
+    ::
+    (if not (Model.User.can user (Model.Rights.Album (album, `Edit))) then []
+     else
+       let album_uuid = album.uuid in
+       [
+         div
+           ~a:[ a_class [ "navbar-item" ] ]
+           [
+             a
+               ~a:[ a_href (Albums.Upload_image.route ~album_uuid) ]
+               [
+                 button
+                   ~a:[ a_id "upload_image_btn"; a_class [ "button" ] ]
+                   [ txt "Upload image" ];
+               ];
+           ];
+       ])
   in
   let columns =
     let comments =
