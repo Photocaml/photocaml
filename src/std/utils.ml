@@ -12,6 +12,22 @@ module Path = struct
            else (
              Sys.mkdir path permissions;
              path))
+
+  let mkdirs ~perm path =
+    let acc, dirs =
+      match Fpath.segs path with "" :: path -> ("/", path) | path -> ("", path)
+    in
+    Lwt_list.fold_left_s
+      (fun acc dir ->
+        let open Lwt.Syntax in
+        let path = Filename.concat acc dir in
+        let* exists = Lwt_unix.file_exists path in
+        if exists then Lwt.return path
+        else
+          let+ () = Lwt_unix.mkdir path perm in
+          path)
+      acc dirs
+    |> Lwt.map ignore
 end
 
 let time ~name ~log ~f =
