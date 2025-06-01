@@ -52,7 +52,7 @@ let gallery images =
 
 let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
-let html request ~share_key ?item_key ~config ~title ~all_comments images =
+let html request ~share_key ?item_key ~config ~all_comments album images =
   let csrf_token = Dream.csrf_token request in
   let session = Session.of_request request in
   let%lwt user = Session.get_user session in
@@ -134,7 +134,7 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
     let photoswipe_container = Tyxml.Html.(div ~a:[ a_id "photoswipe" ] []) in
     Layouts.Main.make user ~css:"_album.css"
       ~js:[ "_album.js"; "album_js.bc.js" ]
-      ~title ~additional_meta_items ~always_visible_navbar_items
+      ~title:album.name ~additional_meta_items ~always_visible_navbar_items
       ~additional_menu_items ~body_data
       [
         Sidebar.html ~csrf_token ~user;
@@ -145,8 +145,8 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
   in
   Lwt.return @@ Format.asprintf "%a" (Tyxml.Html.pp ()) html
 
-let show_images ~title ~(context : Config.Context.t) ?item_key ~all_comments
-    request images =
+let show_images ~(context : Config.Context.t) ?item_key ~all_comments request
+    album images =
   let images =
     List.sort
       ~cmp:(fun i1 i2 ->
@@ -166,7 +166,7 @@ let show_images ~title ~(context : Config.Context.t) ?item_key ~all_comments
   in
   let share_key = Option.value ~default:"" context.share_key in
   let%lwt html =
-    html request ~config:context.config ~share_key ?item_key ~title
-      ~all_comments images
+    html request ~config:context.config ~share_key ?item_key ~all_comments album
+      images
   in
   Dream.html html

@@ -42,11 +42,7 @@ let navbar user ?(always_visible_navbar_items = [])
             a
               ~a:[ a_href "/album/create" ]
                 (* TODO: proper route with base url *)
-              [
-                button
-                  ~a:[ a_class [ "button"; "is-light" ] ]
-                  [ txt "New Album" ];
-              ];
+              [ button ~a:[ a_class [ "button" ] ] [ txt "New Album" ] ];
           ]
         :: [ login ]
     in

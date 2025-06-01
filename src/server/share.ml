@@ -38,8 +38,8 @@ let handler ~config (request : Dream.request) =
 
           (* todo: seems like a bad use of a "context", better store the session itself  *)
           let context = Config.Context.make ~share_key config in
-          Views.Album.show_images ~context ?item_key ~title:share.album.name
-            ~all_comments request images
+          Views.Album.show_images ~context ?item_key ~all_comments request
+            share.album images
       | Error err ->
           log.error (fun log -> log "Oups: %a" Caqti_error.pp err);
           Dream.not_found request)
