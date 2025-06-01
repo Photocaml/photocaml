@@ -6,7 +6,8 @@ type component = Thumbnail | Full | Tiles
 
 let folder_for ?root ~(config : Config.t) (image : Image.t) =
   let root = Option.value ~default:config.cache_folder root in
-  Fpath.(root / image.uuid)
+  let uuid = Utils.Uuid.to_string image.uuid in
+  Fpath.(root / uuid)
 
 let thumbnail_for ?root ~(config : Config.t) image =
   let folder = folder_for ?root ~config image in

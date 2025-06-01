@@ -3,7 +3,7 @@ let route ~album_uuid = Format.sprintf "/album/%s/upload" album_uuid
 let form request (album : Model.Album.t) =
   let csrf_token = Dream.csrf_token request in
   let open Tyxml.Html in
-  let action = Format.sprintf "/api/album/%s/upload" album.uuid in
+  let action = Format.sprintf "/api/album/%a/upload" Utils.Uuid.pp album.uuid in
   form
     ~a:[ a_method `Post; a_action action; a_enctype "multipart/form-data" ]
     [

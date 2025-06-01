@@ -9,7 +9,8 @@ let to_message ?session_id { text; id; item; author; _ } =
       let editor =
         Option.map_or ~default:false (String.equal user_id) session_id
       in
-      { Messages.Comment.id; item_key = item.uuid; text; username; editor }
+      let item_key = Uuidm.to_binary_string item.uuid in
+      { Messages.Comment.id; item_key; text; username; editor }
   | _ -> failwith "not implemented"
 
 let insert ~item_key ~body author db =

@@ -39,10 +39,10 @@ Items are correctly transferred
 
 Albums v2 have a new uuid field
   $ sqlite3 data/db.sqlite <<EOF
-  > SELECT name,uuid FROM albums;
+  > SELECT name,hex(uuid) FROM albums;
   > EOF
-  album1|00000000-0001-778B-9D03-272EED924A12
-  library|00000000-0002-76F3-B1DF-C2BB2F0C8352
+  album1|000000000001778B9D03272EED924A12
+  library|00000000000276F3B1DFC2BB2F0C8352
 
   $ sqlite3 data/db.sqlite.v1 .schema >schema_v1.sql
   $ sqlite3 data/db.sqlite .schema >schema_v2.sql

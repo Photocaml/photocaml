@@ -7,7 +7,7 @@ module Schema : Table_intf.Schema
 
 val insert :
   (module Caqti_lwt.CONNECTION) ->
-  uuid:string ->
+  uuid:Uuidm.t ->
   owner:int option ->
   name:string ->
   description:string ->

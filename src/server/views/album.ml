@@ -21,10 +21,10 @@ let prepare_image ~comment_count ~config (image : Image.t) =
     Format.sprintf "%a/{z}/{x}_{y}.jpg" Fpath.pp
     @@ Cache.tiles_for ~root ~config image
   in
-
+  let key = Utils.Uuid.to_string image.uuid in
   Messages.Image.
     {
-      key = image.uuid;
+      key;
       src;
       width;
       height;
@@ -52,7 +52,8 @@ let gallery images =
 
 let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
-let html request ~share_key ?item_key ~config ~all_comments album images =
+let html request ~share_key ?item_key:active_item_key ~config ~all_comments
+    album images =
   let csrf_token = Dream.csrf_token request in
   let session = Session.of_request request in
   let%lwt user = Session.get_user session in
@@ -61,13 +62,14 @@ let html request ~share_key ?item_key ~config ~all_comments album images =
   let%lwt images =
     Lwt_list.map_p
       (fun (img : Image.t) ->
+        let item_key = Uuidm.to_binary_string img.uuid in
         let%lwt comment_count =
-          Dream.sql request (Comment.count_for_item ~item_key:img.uuid)
+          Dream.sql request (Comment.count_for_item ~item_key)
         in
         Option.iter
           (fun uuid ->
-            if String.equal img.uuid uuid then current_item := Some img)
-          item_key;
+            if String.equal item_key uuid then current_item := Some img)
+          active_item_key;
         let comment_count = Result.get_or ~default:0 comment_count in
         Lwt.return @@ prepare_image ~comment_count ~config img)
       images
@@ -97,7 +99,7 @@ let html request ~share_key ?item_key ~config ~all_comments album images =
     ::
     (if not (Model.User.can user (Model.Rights.Album (album, `Edit))) then []
      else
-       let album_uuid = album.uuid in
+       let album_uuid = Utils.Uuid.to_string album.uuid in
        [
          div
            ~a:[ a_class [ "navbar-item" ] ]
@@ -115,7 +117,7 @@ let html request ~share_key ?item_key ~config ~all_comments album images =
   let columns =
     let comments =
       List.map all_comments ~f:(fun (c : Comment.t) ->
-          let key = c.item.uuid in
+          let key = Utils.Uuid.to_string c.item.uuid in
           let src =
             Cache.thumbnail_for ~root:(Fpath.v "/cache") ~config c.item
             |> Fpath.to_string

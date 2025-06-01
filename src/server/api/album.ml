@@ -15,6 +15,7 @@ let create ~(config : Config.t) request =
         Dream.sql request (Album.insert ~uuid ~name ~owner ~description)
       with
       | Ok { uuid; _ } ->
+          let uuid = Utils.Uuid.to_string uuid in
           let album_route = Format.sprintf "/album/%s" uuid in
           Dream.redirect ~status:`See_Other request album_route
       | Error _ -> Dream.empty `Bad_Request)

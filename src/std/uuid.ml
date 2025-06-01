@@ -22,4 +22,7 @@ let new_random_uuid_v7 =
         !deter_clock)
       else Int64.of_float (Unix.gettimeofday () *. 1000.)
     in
-    Uuidm.(v7 ~time_ms:time ~rand_a ~rand_b |> to_string ~upper:true)
+    Uuidm.v7 ~time_ms:time ~rand_a ~rand_b
+
+let to_string = Uuidm.to_string ~upper:true
+let pp = Uuidm.pp' ~upper:true

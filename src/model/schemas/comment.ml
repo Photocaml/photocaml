@@ -66,7 +66,14 @@ module Query = struct
         | Anonymous { id; username } -> (true, Some id, Some username, None)
         | Registered { id; _ } -> (false, None, None, Some id)
       in
-      Ok (id, item.uuid, post_time, author, text, item, None)
+      Ok
+        ( id,
+          Uuidm.to_binary_string item.uuid,
+          post_time,
+          author,
+          text,
+          item,
+          None )
     in
     let decode (id, _item_key, post_time, author, text, item, account) =
       let author =

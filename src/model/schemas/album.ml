@@ -47,7 +47,10 @@ module Schema = struct
           let deterministic = Option.is_some config.seed in
           Db.fold select
             (fun (id, name, description, source_path, path_in_library) acc ->
-              let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
+              let uuid =
+                Utils.Uuid.new_random_uuid_v7 ~deterministic ()
+                |> Uuidm.to_binary_string
+              in
               (id, (uuid, None, name, description, source_path, path_in_library))
               :: acc)
             () []
@@ -87,10 +90,21 @@ module Query = struct
   let caqti_type =
     let encode
         { id; uuid; owner; name; description; source_path; path_in_library } =
-      Ok (id, (uuid, owner, name, description, source_path, path_in_library))
+      Ok
+        ( id,
+          ( Uuidm.to_binary_string uuid,
+            owner,
+            name,
+            description,
+            source_path,
+            path_in_library ) )
     in
     let decode
         (id, (uuid, owner, name, description, source_path, path_in_library)) =
+      let uuid =
+        Uuidm.of_binary_string uuid
+        |> Option.get_exn_or "Invalid UUID in database"
+      in
       Ok { id; uuid; owner; name; description; source_path; path_in_library }
     in
     let rep = Schema.v2_type in
@@ -113,6 +127,7 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~uuid ~owner ~name ~description
     ~path ~path_in_library =
   let open Lwt_result.Syntax in
   let+ id =
+    let uuid = Uuidm.to_binary_string uuid in
     Db.find Query.insert (uuid, owner, name, description, path, path_in_library)
   in
   { id; uuid; owner; name; description; source_path = path; path_in_library }
@@ -121,4 +136,6 @@ let find_by_path (module Db : Caqti_lwt.CONNECTION) path =
   Db.find_opt Query.select_by_path path
 
 let find_by_uuid (module Db : Caqti_lwt.CONNECTION) ~uuid =
-  Db.find_opt Query.select_by_uuid uuid
+  match Uuidm.of_string uuid with
+  | None -> Lwt_result.return None
+  | Some uuid -> Uuidm.to_binary_string uuid |> Db.find_opt Query.select_by_uuid

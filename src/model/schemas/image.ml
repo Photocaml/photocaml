@@ -101,7 +101,7 @@ module Query = struct
       let metadata = Marshal.to_string metadata [] in
       Ok
         ( id,
-          uuid,
+          Uuidm.to_binary_string uuid,
           name,
           path,
           path_in_library,
@@ -121,6 +121,10 @@ module Query = struct
           st_ctime,
           metadata ) =
       let metadata = Marshal.from_string metadata 0 in
+      let uuid =
+        Uuidm.of_binary_string uuid
+        |> Option.get_exn_or "Invalid UUID in database"
+      in
       Ok
         {
           id;
