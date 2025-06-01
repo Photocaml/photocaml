@@ -41,13 +41,12 @@ let upload_image ~config request _user _album =
     let temp_dir = Fpath.to_string temp_dir in
     Lwt_io.with_temp_file ~perm:0o600 ~temp_dir (fun (name, file) ->
         let stream = Lwt_stream.from (fun () -> Dream.upload_part request) in
-        let+ () = Lwt_stream.iter_s (Lwt_io.write file) stream in
-        log.info (fun log -> log "Temp file path is %s" name);
+        let* () = Lwt_stream.iter_s (Lwt_io.write file) stream in
         if Utils.Mime.is_jpeg name then
-          (* Todo: more validation, maybe by rencoding while copying to the
-             final destination ? *)
-          log.info (fun log -> log "Downloaded Jpeg file %s" "")
-        else ())
+          (* todo: copy to the library *)
+          Files.Process.copy_image ~config (Fpath.v name)
+            (Fpath.v (name ^ ".new.jpeg"))
+        else Lwt.return_unit)
   in
   let* temp_dir = Config.temp_dir in
   let rec get_images () =

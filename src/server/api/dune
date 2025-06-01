@@ -3,4 +3,4 @@
  (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std dream session messages model))
+ (libraries std dream session messages model files))

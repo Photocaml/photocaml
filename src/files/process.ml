@@ -23,6 +23,14 @@ let run_with_log cmd =
 let identity_command source =
   ("", [| "exiftool"; "-csv"; Fpath.to_string source |])
 
+let vips_autorot ~quality ~source ~dest =
+  let dest =
+    Format.sprintf
+      "%a[Q=%i,optimize-coding,trellis-quant,optimize-scans,quant-table=2]"
+      Fpath.pp dest quality
+  in
+  ("", [| "vips"; "autorot"; Fpath.to_string source; dest |])
+
 let vips_resize ~size ~source ~dest =
   let dest =
     let open Fpath in
@@ -65,6 +73,19 @@ let get_metadata image = Lwt_process.pread @@ identity_command image
 let get_metadata source =
   let+ meta = get_metadata source in
   Metadata.parse meta
+
+let copy_image ~(config : Config.t) source dest =
+  ignore config;
+  let* quality =
+    let command =
+      Lwt_process.shell
+        (Format.sprintf "magick identify -format '%%Q' %S"
+           (Fpath.to_string source))
+    in
+    Lwt_process.pread command
+  in
+  let quality = int_of_string quality in
+  run_with_log @@ vips_autorot ~quality ~source ~dest
 
 let make_thumb ~(config : Config.t) (image : Image.t) =
   Cache.try_
