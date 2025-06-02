@@ -26,7 +26,7 @@ let identity_command source =
 let vips_autorot ~quality ~source ~dest =
   let dest =
     Format.sprintf
-      "%a[Q=%i,optimize-coding,trellis-quant,optimize-scans,quant-table=2]"
+      "%a[Q=%i,interlace,optimize-coding,trellis-quant,optimize-scans,quant-table=2]"
       Fpath.pp dest quality
   in
   ("", [| "vips"; "autorot"; Fpath.to_string source; dest |])
@@ -55,8 +55,8 @@ let vips_dzsave ~source ~dir name =
       "dzsave";
       source;
       Fpath.to_string dest;
-      "--tile-size=254";
-      "--overlap=1";
+      "--tile-size=256";
+      "--overlap=0";
       "--centre=true";
       "--strip=true";
       "--suffix=.jpg[Q=85]";
@@ -68,24 +68,12 @@ let backup_db_sqlite3 file =
   let cmd = ("", [| "sqlite3"; path; query |]) in
   run_with_log cmd
 
+let () = Db.backup_db_sqlite3_forward := backup_db_sqlite3
 let get_metadata image = Lwt_process.pread @@ identity_command image
 
 let get_metadata source =
   let+ meta = get_metadata source in
   Metadata.parse meta
-
-let copy_image ~(config : Config.t) source dest =
-  ignore config;
-  let* quality =
-    let command =
-      Lwt_process.shell
-        (Format.sprintf "magick identify -format '%%Q' %S"
-           (Fpath.to_string source))
-    in
-    Lwt_process.pread command
-  in
-  let quality = int_of_string quality in
-  run_with_log @@ vips_autorot ~quality ~source ~dest
 
 let make_thumb ~(config : Config.t) (image : Image.t) =
   Cache.try_
@@ -131,4 +119,64 @@ let source db ~(config : Config.t) ?(cache = [ Cache.Thumbnail ]) source =
   let%lwt () = image_cache ~config ~components:cache image in
   Lwt.return image
 
-let () = Db.backup_db_sqlite3_forward := backup_db_sqlite3
+(** When a file is uploaded we perform two ressource intensive tasks:
+
+    1. We make a re-encoded copy of the image and delete the original.
+
+    2. We create a large, high quality (with linear light) resize of the
+    original. This version of the image is the one shown before zooming in the
+    gallery.
+
+    These are slow (more than 5 seconds for large images), so we cannot rely on
+    on-the-fly generation and caching.
+
+    Once the user starts zooming we serve the tiled version of the original.
+
+    TODO: hopefully these tiles can be generated on-the-fly.
+
+    TODO: prepare the tiled version when a full-size image is requested. *)
+
+let vips_fine_resize ~size ~source ~dest =
+  let dest =
+    let open Fpath in
+    Format.sprintf
+      "%a[Q=75,interlace,optimize-coding,trellis-quant,optimize-scans,quant-table=2,strip]"
+      Fpath.pp
+      (cwd () // dest)
+  in
+  ( "",
+    [|
+      "vipsthumbnail";
+      Fpath.to_string source;
+      "-o";
+      dest;
+      "--size";
+      string_of_int size;
+      "--linear";
+    |] )
+
+let reencode_image ~(config : Config.t) source dest =
+  ignore config;
+  let* quality =
+    let command =
+      Lwt_process.shell
+        (Format.sprintf "magick identify -format '%%Q' %S"
+           (Fpath.to_string source))
+    in
+    Lwt_process.pread command
+  in
+  let quality = int_of_string_opt quality |> Option.value ~default:90 in
+  run_with_log @@ vips_autorot ~quality ~source ~dest
+
+let on_upload ~config temp_file dest_dir () =
+  let original = Fpath.(dest_dir / "original.jpeg") in
+  let* () = Utils.Path.mkdirs ~perm:0o700 dest_dir in
+  let* () = reencode_image ~config temp_file original in
+  let* () = Lwt_unix.unlink (Fpath.to_string temp_file) in
+  let* () =
+    let size = config.full_image_max_size in
+    let source = original in
+    let dest = Fpath.(dest_dir / "full.jpeg") in
+    run_with_log @@ vips_fine_resize ~size ~source ~dest
+  in
+  Lwt.return_unit

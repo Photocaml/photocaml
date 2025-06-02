@@ -15,6 +15,7 @@ let form request (album : Model.Album.t) =
           [
             (* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/file *)
             a_input_type `File;
+            a_multiple ();
             a_name "f_image";
             a_accept [ "image/jpeg" ] (* image/* *);
           ]

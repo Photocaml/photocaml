@@ -31,8 +31,8 @@ let prepare_image ~comment_count ~config (image : Image.t) =
       msrc;
       tileType = "deepzoom";
       tileUrl;
-      tileSize = 254;
-      tileOverlap = 1;
+      tileSize = 256;
+      tileOverlap = 0;
       maxWidth;
       maxHeight;
       maxZoomWidth;
