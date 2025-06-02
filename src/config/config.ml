@@ -37,6 +37,8 @@ let sub_log name =
   sub_logs := name :: !sub_logs;
   log
 
+let log = sub_log "photocaml.config"
+
 let make log_level seed library_folder =
   let () =
     match seed with
@@ -57,6 +59,7 @@ let temp_dir =
   let open Lwt.Syntax in
   let* exits = Lwt_unix.file_exists dir in
   let+ () = if not exits then Lwt_unix.mkdir dir 0o700 else Lwt.return_unit in
+  let () = log.debug (fun log -> log "Temp directory: %S" dir) in
   dir_path
 
 let path_in_library ~config path =
