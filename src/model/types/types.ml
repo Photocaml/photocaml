@@ -48,6 +48,7 @@ module Account = struct
   (* TODO Split id / infos ?*)
   type t = {
     id : int;
+    uuid : Uuidm.t;
     active : bool;
     username : string;
     email : string option;

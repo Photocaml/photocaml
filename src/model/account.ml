@@ -16,7 +16,8 @@ let validate_email =
   let f mail = Emile.address_of_string mail |> Result.is_ok in
   fun mail -> if f mail then Ok mail else Error `Invalid_email
 
-let create db ?(active = true) ~username ~email ?email_verified ~password () =
+let create ~config db ?(active = true) ~username ~email ?email_verified
+    ~password () =
   let open Lwt_result.Syntax in
   Utils.Error_handling.lwt_log_caqti_error log
   @@
@@ -56,8 +57,13 @@ let create db ?(active = true) ~username ~email ?email_verified ~password () =
     Lwt.return @@ Result.map_err (fun err -> `Argon2_error err) result
   in
   let date_created = Unix.time () in
+  let uuid =
+    Utils.Uuid.new_random_uuid_v7
+      ~deterministic:(Config.is_deterministic config)
+      ()
+  in
   let+ user =
-    create db ~active ~username
+    create db ~uuid ~active ~username
       ~password:(Marshal.to_string encoded [])
       ~email ~email_verified ~date_created ~quota:default_quota
   in

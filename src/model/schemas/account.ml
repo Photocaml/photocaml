@@ -8,6 +8,7 @@ module Schema = struct
   let table =
     {| CREATE TABLE accounts (
       id INTEGER PRIMARY KEY,
+      uuid BLOB UNIQUE NOT NULL,
       active BOOLEAN DEFAULT true,
       username VARCHAR(255) UNIQUE,
       password BLOB,
@@ -29,15 +30,29 @@ module Query = struct
     let rep = int in
     custom ~encode ~decode rep
 
+  let typ_v1 =
+    let open Caqti_type.Std in
+    t9 int octets bool string octets (option string) (option float) float quota
+
   let caqti_type =
     let encode
         {
           account =
-            { id; active; username; email; email_verified; date_created; quota };
+            {
+              id;
+              uuid;
+              active;
+              username;
+              email;
+              email_verified;
+              date_created;
+              quota;
+            };
           password;
         } =
       Ok
         ( id,
+          Uuidm.to_binary_string uuid,
           active,
           username,
           Marshal.to_string password [],
@@ -48,6 +63,7 @@ module Query = struct
     in
     let decode
         ( id,
+          uuid,
           active,
           username,
           password,
@@ -55,23 +71,34 @@ module Query = struct
           email_verified,
           date_created,
           quota ) =
+      let uuid =
+        Uuidm.of_binary_string uuid
+        |> Option.get_exn_or "Invalid UUID in database"
+      in
       let password : Argon2.ID.encoded = Marshal.from_string password 0 in
       Ok
         {
           account =
-            { id; active; username; email; email_verified; date_created; quota };
+            {
+              id;
+              uuid;
+              active;
+              username;
+              email;
+              email_verified;
+              date_created;
+              quota;
+            };
           password;
         }
     in
-    let rep =
-      t8 int bool string octets (option string) (option float) float quota
-    in
-    custom ~encode ~decode rep
+    custom ~encode ~decode typ_v1
 
   let without_password =
     let encode _ = failwith "Only for decoding" in
     let decode
         ( id,
+          uuid,
           active,
           username,
           _password,
@@ -79,18 +106,34 @@ module Query = struct
           email_verified,
           date_created,
           quota ) =
-      Ok { id; active; username; email; email_verified; date_created; quota }
+      let uuid =
+        Uuidm.of_binary_string uuid
+        |> Option.get_exn_or "Invalid UUID in database"
+      in
+      Ok
+        {
+          id;
+          uuid;
+          active;
+          username;
+          email;
+          email_verified;
+          date_created;
+          quota;
+        }
     in
     let rep =
-      t8 int bool string octets (option string) (option float) float quota
+      t9 int octets bool string octets (option string) (option float) float
+        quota
     in
     custom ~encode ~decode rep
 
   let insert =
     (* TODO should we enforce validation via types ? *)
-    (t7 bool string octets (option string) (option float) float quota ->! int)
-    @@ "INSERT INTO accounts (active, username, password, email, \
-        email_verified, date_created, quota_mb) VALUES (?,?,?,?,?,?,?) \
+    t8 octets bool string octets (option string) (option float) float quota
+    ->! int
+    @@ "INSERT INTO accounts (uuid,active, username, password, email, \
+        email_verified, date_created, quota_mb) VALUES (?,?,?,?,?,?,?,?) \
         RETURNING id"
 
   let select_by_name =
@@ -114,11 +157,19 @@ let find_by_username (module Db : Caqti_lwt.CONNECTION) ~username =
 let find_by_email (module Db : Caqti_lwt.CONNECTION) ~email =
   Db.find_opt Query.select_by_email email
 
-let create (module Db : Caqti_lwt.CONNECTION) ~active ~username ~password ~email
-    ~email_verified ~date_created ~quota =
+let create (module Db : Caqti_lwt.CONNECTION) ~uuid ~active ~username ~password
+    ~email ~email_verified ~date_created ~quota =
   let open Lwt_result.Syntax in
   let+ id =
+    let uuid = Uuidm.to_binary_string uuid in
     Db.find Query.insert
-      (active, username, password, email, email_verified, date_created, quota)
+      ( uuid,
+        active,
+        username,
+        password,
+        email,
+        email_verified,
+        date_created,
+        quota )
   in
-  { id; active; username; email; email_verified; date_created; quota }
+  { id; uuid; active; username; email; email_verified; date_created; quota }

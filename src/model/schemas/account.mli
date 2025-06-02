@@ -24,6 +24,7 @@ val find_by_email :
 
 val create :
   (module Caqti_lwt.CONNECTION) ->
+  uuid:Uuidm.t ->
   active:bool ->
   username:string ->
   password:string ->
