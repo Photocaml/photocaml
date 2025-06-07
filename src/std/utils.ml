@@ -66,6 +66,10 @@ module Mime = struct
       Conan_unix.run_with_tree Conan_tree.tree filename
       |> Result.map Conan.Metadata.mime
     with
+    (* https://github.com/mirage/conan?tab=readme-ov-file#experimental
+       conan is experimental and for the usage point of view, it can leak
+       exceptions such as Unimplemented feature. *)
+    | exception exn -> Error (`Msg (Printexc.to_string exn))
     | Ok (Some "image/jpeg") -> Ok Jpeg
     | Ok (Some _) | Ok None -> Error (`Msg "Unkexpected filetype")
     | Error err -> Error err
