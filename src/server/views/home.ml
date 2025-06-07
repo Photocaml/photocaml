@@ -20,8 +20,9 @@ let shares_section shares =
 let html request =
   let%lwt shares = Api.Share.list request in
   Session.handle_with_user request @@ fun user ->
+  let%lwt can_create_albums = Model.Rights.can_create_albums request user in
   let html =
-    Layouts.Main.make user ~css:"_home.css" ~title:"Accueil"
+    Layouts.Main.make user ~can_create_albums ~css:"_home.css" ~title:"Accueil"
       [ shares_section shares ]
   in
   Format.asprintf "%a" (Tyxml.Html.pp ()) html |> Dream.html

@@ -1,3 +1,5 @@
+open Lwt.Syntax
+
 type t = Dream.request
 
 module Field = struct
@@ -44,7 +46,6 @@ let get_user t =
 
 let renew_session_after_login request { Model.Account.id; _ } =
   (* TODO: transfer shares ? *)
-  let open Lwt.Syntax in
   let* () = Dream.invalidate_session request in
   let id = Marshal.to_string id [] in
   Dream.set_session_field request Field.account_id id
@@ -62,9 +63,11 @@ let handle_with_user ?(default = Dream.empty `Unauthorized) request f =
   with_user ~default request f
 
 let handle_with_user_if_authorized ?(default = Dream.empty `Unauthorized)
-    request right f =
+    request action f =
   let f user =
-    Option.map_or ~default:(Dream.empty `Unauthorized) f
-    @@ Model.Rights.check_policy user right
+    let* check = Model.Rights.check_policy request user action in
+    match check with
+    | Error _ | Ok None -> default
+    | Ok (Some auth_infos) -> f auth_infos
   in
   with_user ~default request f

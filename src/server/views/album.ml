@@ -58,6 +58,10 @@ let html request ~share_key ?item_key:active_item_key ~config ~all_comments
   let session = Session.of_request request in
   let%lwt user = Session.get_user session in
   let user = Result.get_exn user in
+  let%lwt can_edit_album =
+    Model.Rights.can request user (Model.Rights.Album (album, `Edit))
+  in
+  let%lwt can_create_albums = Model.Rights.can_create_albums request user in
   let current_item = ref None in
   let%lwt images =
     Lwt_list.map_p
@@ -97,7 +101,7 @@ let html request ~share_key ?item_key:active_item_key ~config ~all_comments
           [ strong [ txt "Partager" ] ];
       ]
     ::
-    (if not (Model.Rights.can user (Model.Rights.Album (album, `Edit))) then []
+    (if not can_edit_album then []
      else
        let album_uuid = Utils.Uuid.to_string album.uuid in
        [
@@ -149,7 +153,7 @@ let html request ~share_key ?item_key:active_item_key ~config ~all_comments
   in
   let html =
     let photoswipe_container = Tyxml.Html.(div ~a:[ a_id "photoswipe" ] []) in
-    Layouts.Main.make user ~css:"_album.css"
+    Layouts.Main.make user ~can_create_albums ~css:"_album.css"
       ~js:[ "_album.js"; "album_js.bc.js" ]
       ~title:album.name ~additional_meta_items ~always_visible_navbar_items
       ~additional_menu_items ~body_data

@@ -46,7 +46,8 @@ let compare (r : t) (r' : t) =
   in
   Option.get_lazy (fun () -> assert false) res_opt
 
-let check_policy (type b) user (action : b action) : b authorized option =
+let check_policy (type b) _request user (action : b action) :
+    (b authorized option, _) Lwt_result.t =
   let is_registred =
     match user with
     | User.Anonymous _ -> None
@@ -56,6 +57,7 @@ let check_policy (type b) user (action : b action) : b authorized option =
   | Albums _ ->
       (* Todo: finer control *)
       Option.map (fun account -> Registered_user account) is_registred
+      |> Lwt_result.return
   | Album (album, _) ->
       Option.bind is_registred (fun account ->
           match album.owner with
@@ -63,7 +65,15 @@ let check_policy (type b) user (action : b action) : b authorized option =
           | Some id when Int.equal id account.id ->
               Some (Registered_user account)
           | _ -> None)
+      |> Lwt_result.return
   | Image _ -> assert false
 
-let can user action = Option.is_some (check_policy user action)
-let can_create_albums user = can user (Albums `Edit)
+let check_policy_opt request user action =
+  check_policy request user action |> Lwt.map (Result.get_or ~default:None)
+
+let can request user action =
+  let open Lwt.Syntax in
+  let+ check = check_policy_opt request user action in
+  Option.is_some check
+
+let can_create_albums request user = can request user (Albums `Edit)

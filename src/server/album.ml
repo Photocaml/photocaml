@@ -1,4 +1,5 @@
 open Import
+open Lwt.Syntax
 
 let log = Config.sub_log "photocaml.album"
 
@@ -27,7 +28,11 @@ let show ~config request ({ Model.Album.id = album_id; _ } as album) =
 let upload_image ~config:_ request album =
   Session.handle_with_user_if_authorized request
     (Model.Rights.Album (album, `Edit))
-  @@ fun (Registered_user user) -> Albums.Upload_image.html request user album
+  @@ fun (Registered_user user) ->
+  let* can_create_albums =
+    Model.Rights.can_create_albums request (Registered user)
+  in
+  Albums.Upload_image.html request user ~can_create_albums album
 
 let upload_image_api ~config request album =
   Session.handle_with_user_if_authorized request

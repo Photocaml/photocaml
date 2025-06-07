@@ -24,7 +24,8 @@ let html request =
   Session.handle_with_user_if_authorized request (Model.Rights.Albums `Edit)
   @@ fun (Registered_user user) ->
   let html =
-    Layouts.Main.make (Registered user) ~css:"_home.css" ~title:"Accueil"
+    Layouts.Main.make (Registered user) ~can_create_albums:true ~css:"_home.css"
+      ~title:"Accueil"
       [ form request ]
   in
   Format.asprintf "%a" (Tyxml.Html.pp ()) html |> Dream.html

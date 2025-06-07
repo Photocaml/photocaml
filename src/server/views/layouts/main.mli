@@ -1,5 +1,8 @@
 val make :
   Model.User.id ->
+  (* TODO we should not start passing single auth-related parameters, maybe a
+     map or another more generic mechanism should be used. *)
+  can_create_albums:bool ->
   css:string ->
   ?js:string list ->
   title:string ->

@@ -1,4 +1,4 @@
-let navbar user ?(always_visible_navbar_items = [])
+let navbar user ~can_create_albums ?(always_visible_navbar_items = [])
     ?(additional_menu_items = []) title =
   (* Tyxml.Html overrides title *)
   let title_ = title in
@@ -34,7 +34,7 @@ let navbar user ?(always_visible_navbar_items = [])
             ]
     in
     let items =
-      if not (Model.Rights.can_create_albums user) then [ login ]
+      if not can_create_albums then [ login ]
       else
         div
           ~a:[ a_class [ "navbar-item" ] ]
@@ -76,13 +76,14 @@ let navbar user ?(always_visible_navbar_items = [])
       div ~a:[ a_class [ "navbar-menu" ] ] menu_items;
     ]
 
-let make user ~css ?(js = []) ~title
+let make user ~can_create_albums ~css ?(js = []) ~title
     ?(additional_meta_items : Html_types.head_content_fun Tyxml_html.elt list =
       []) ?always_visible_navbar_items ?additional_menu_items ?(body_data = [])
     content =
   let css_href = Format.sprintf "/static/%s" css in
   let navbar =
-    navbar user ?always_visible_navbar_items ?additional_menu_items title
+    navbar user ~can_create_albums ?always_visible_navbar_items
+      ?additional_menu_items title
   in
   let open Tyxml.Html in
   let js =
