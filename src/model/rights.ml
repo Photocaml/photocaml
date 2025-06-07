@@ -48,25 +48,23 @@ let compare (r : t) (r' : t) =
 
 let check_policy (type b) _request user (action : b action) :
     (b authorized option, _) Lwt_result.t =
-  let is_registred =
-    match user with
-    | User.Anonymous _ -> None
-    | Registered account -> Some account
-  in
-  match action with
-  | Albums _ ->
+  match (action, user) with
+  | Albums _, User.Registered account ->
       (* Todo: finer control *)
-      Option.map (fun account -> Registered_user account) is_registred
-      |> Lwt_result.return
-  | Album (album, _) ->
-      Option.bind is_registred (fun account ->
-          match album.owner with
-          (* todo: abstract type for id ?  *)
-          | Some id when Int.equal id account.id ->
-              Some (Registered_user account)
-          | _ -> None)
-      |> Lwt_result.return
-  | Image _ -> assert false
+      Lwt_result.return (Some (Registered_user account))
+  | Album (album, _), Registered account -> (
+      Lwt_result.return
+      @@
+      match album.owner with
+      (* todo: abstract type for id ?  *)
+      | Some id when Int.equal id account.id -> Some (Registered_user account)
+      | _ -> None)
+  | Image (_image, _), Registered _account ->
+      (* To read an image a registered user must own it, or have access to a
+         share containing that image. *)
+      (* if Int.equal image.owner. *)
+      Lwt_result.return None
+  | _ -> Lwt_result.return None
 
 let check_policy_opt request user action =
   check_policy request user action |> Lwt.map (Result.get_or ~default:None)

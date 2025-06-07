@@ -62,6 +62,8 @@ let main (config : Config.t) interface port base_url single () =
              [ get "/**" @@ static (Fpath.to_string config.cache_folder) ];
            scope "/" [ sql_sessions ]
              [
+               scope "/store" []
+                 [ get "/:item_key/:size" @@ Files.Store.handle ~config ];
                scope "/share" []
                  [
                    get "" Views.Home.html;

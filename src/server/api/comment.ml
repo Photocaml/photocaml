@@ -26,7 +26,7 @@ let authorized request ~item_key =
 
 let pp_fields fmt (fields : (string * string) list) =
   let open Format in
-  pp_print_list (pair string string) fmt fields
+  pp_print_list ~pp_sep:pp_force_newline (pair string string) fmt fields
 
 let post request =
   let%lwt result =

@@ -75,19 +75,18 @@ let get_metadata source =
   let+ meta = get_metadata source in
   Metadata.parse meta
 
-let original ~config (image : Image.t) =
-  match (image.owner, Fpath.to_string image.source.path) with
-  | Some owner, "/dummy" ->
-      let dir = Paths.Managed.item ~config owner ~item_uuid:image.uuid in
+let original ?(full = false) ~config (image : Image.t) =
+  match Fpath.to_string image.source.path with
+  | "/dummy" ->
+      let dir = Paths.Managed.item ~config image.owner ~item_uuid:image.uuid in
       let+ () =
-        let id = Option.get_exn_or "Img must have id" image.id in
         match
-          Hashtbl.find_opt Process_queue.current (Initial_processing id)
+          Hashtbl.find_opt Process_queue.current (Initial_processing image.id)
         with
         | None -> Lwt.return_unit
         | Some waiter -> waiter
       in
-      Fpath.(dir / "original.jpeg")
+      if full then Fpath.(dir / "full.jpeg") else Fpath.(dir / "original.jpeg")
       (* TODO: wait for original*)
   | _ -> Lwt.return image.source.path
 
@@ -104,16 +103,16 @@ let make_thumb ~(config : Config.t) (image : Image.t) =
 let make_full ~(config : Config.t) (image : Image.t) =
   Cache.try_ ~cache_path:(Cache.full_for ~config) image
     ~make:(fun dest ->
-      let size = config.full_image_max_size in
-      run_with_log @@ vips_resize ~size ~source:image.source.path ~dest)
+      let* source = original ~full:true ~config image in
+      Lwt_unix.link (Fpath.to_string source) (Fpath.to_string dest))
     ~read:(fun _ -> Lwt.return ())
 
 let make_tiles ~(config : Config.t) (image : Image.t) =
   Cache.try_ ~cache_path:(Cache.tiles_for ~config) image
     ~make:(fun _dest ->
       let dir = Cache.folder_for ~config image in
-      run_with_log
-      @@ vips_dzsave ~source:image.source.path ~dir image.source.name)
+      let* source = original ~config image in
+      run_with_log @@ vips_dzsave ~source ~dir image.source.name)
     ~read:(fun _ -> Lwt.return ())
 
 let image_cache ~(config : Config.t) ~components image =
@@ -132,8 +131,9 @@ let image_cache ~(config : Config.t) ~components image =
 
 let source db ~(config : Config.t) ?(cache = [ Cache.Thumbnail ]) source =
   (* Does this image already have a uuid ? *)
-  let%lwt image = Image.make config db ~get_metadata source in
-  let%lwt () = image_cache ~config ~components:cache image in
+  let open Lwt_result.Syntax in
+  let* image = Image.make config db ~get_metadata source in
+  let+ () = Lwt_result.ok @@ image_cache ~config ~components:cache image in
   Lwt.return image
 
 (** When a file is uploaded we perform two ressource intensive tasks:

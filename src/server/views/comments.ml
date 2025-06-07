@@ -51,7 +51,7 @@ let write_form ~csrf_token ~user =
              ]
            in
            if Model.User.is_anonymous user then common
-           else a_disabled () :: common
+           else a_readonly () :: common
          in
          input ~a ());
         span

@@ -4,6 +4,17 @@ let log = Config.sub_log "photocaml.cache"
 
 type component = Thumbnail | Full | Tiles
 
+let component_of_string = function
+  | "thumb" -> Some Thumbnail
+  | "full" -> Some Full
+  | "tiles" -> Some Tiles
+  | _ -> None
+
+let component_to_string = function
+  | Thumbnail -> "thumb"
+  | Full -> "full"
+  | Tiles -> "tiles"
+
 let folder_for ?root ~(config : Config.t) (image : Image.t) =
   let root = Option.value ~default:config.cache_folder root in
   let uuid = Utils.Uuid.to_string image.uuid in
