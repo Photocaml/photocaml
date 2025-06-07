@@ -26,11 +26,16 @@ type t = [ common | collection ]
 type _ item = Albums
 type 'a with_rights = 'a item * t list
 
+let order = [ `Edit; `Upload; `Comment; `Read ]
+
 type _ action =
   | Albums : [ `Read | `Edit ] -> Account.t action
   | Album : Album.t * common -> Account.t action
+  | Image : Image.t * common -> User.t action
 
-let order = [ `Edit; `Upload; `Comment; `Read ]
+type _ authorized =
+  | User : User.t -> User.t authorized
+  | Registered_user : Account.t -> Account.t authorized
 
 let compare (r : t) (r' : t) =
   let res_opt =
@@ -41,4 +46,24 @@ let compare (r : t) (r' : t) =
   in
   Option.get_lazy (fun () -> assert false) res_opt
 
-let can (r : t) l = List.mem r l
+let check_policy (type b) user (action : b action) : b authorized option =
+  let is_registred =
+    match user with
+    | User.Anonymous _ -> None
+    | Registered account -> Some account
+  in
+  match action with
+  | Albums _ ->
+      (* Todo: finer control *)
+      Option.map (fun account -> Registered_user account) is_registred
+  | Album (album, _) ->
+      Option.bind is_registred (fun account ->
+          match album.owner with
+          (* todo: abstract type for id ?  *)
+          | Some id when Int.equal id account.id ->
+              Some (Registered_user account)
+          | _ -> None)
+  | Image _ -> assert false
+
+let can user action = Option.is_some (check_policy user action)
+let can_create_albums user = can user (Albums `Edit)

@@ -97,7 +97,7 @@ let html request ~share_key ?item_key:active_item_key ~config ~all_comments
           [ strong [ txt "Partager" ] ];
       ]
     ::
-    (if not (Model.User.can user (Model.Rights.Album (album, `Edit))) then []
+    (if not (Model.Rights.can user (Model.Rights.Album (album, `Edit))) then []
      else
        let album_uuid = Utils.Uuid.to_string album.uuid in
        [

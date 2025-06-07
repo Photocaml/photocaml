@@ -34,7 +34,7 @@ let navbar user ?(always_visible_navbar_items = [])
             ]
     in
     let items =
-      if not (Model.User.can_create_albums user) then [ login ]
+      if not (Model.Rights.can_create_albums user) then [ login ]
       else
         div
           ~a:[ a_class [ "navbar-item" ] ]
