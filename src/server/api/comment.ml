@@ -48,7 +48,7 @@ let post request =
         let%lwt authorized = authorized request ~item_key in
         if authorized then
           let%lwt () = S.update_username ~username @@ S.of_request request in
-          let* () =
+          let* _ =
             let id = Dream.session_id request in
             Dream.sql request
               (Comment.insert ~item_key ~body (User.Anonymous { id; username }))

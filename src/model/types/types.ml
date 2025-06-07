@@ -36,9 +36,9 @@ module Image = struct
   }
 
   type t = {
-    id : int option; (* TODO: move to int *)
+    id : int; (* TODO: move to int *)
     uuid : Uuidm.t;  (** Warning: these should not be used for authorization. *)
-    owner : Account.t option;
+    owner : Account.t;
     source : source;
         (** TODO files handled by the user should be handled separately *)
     metadata : Metadata.t;

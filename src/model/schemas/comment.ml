@@ -1,4 +1,3 @@
-open Types.Comment
 module User = Types.User
 
 let log = Config.sub_log "model"
@@ -51,6 +50,19 @@ module Schema = struct
       |> add 2 Migration.Builder.(empty >>? to_v2))
 end
 
+type t = {
+  id : int option;
+  item_id : int;
+  (* parent_comment : int option; todo*)
+  post_time : float;
+  author : User.id;
+  text : string;
+}
+
+let to_comment { id; item_id = _; post_time; author; text } item =
+  let id = Option.get_exn_or "Comment must have an id" id in
+  { Types.Comment.id; item; post_time; author; text }
+
 module Query = struct
   open Caqti_type.Std
   open Caqti_request.Infix
@@ -60,22 +72,15 @@ module Query = struct
   let caqti_type =
     (* todo: this is hacky since the type does not reflect the table content
        anymore *)
-    let encode { id; item; post_time; author; text } =
+    let encode { id; item_id; post_time; author; text } =
       let author =
         match author with
         | Anonymous { id; username } -> (true, Some id, Some username, None)
         | Registered { id; _ } -> (false, None, None, Some id)
       in
-      Ok
-        ( id,
-          Uuidm.to_binary_string item.uuid,
-          post_time,
-          author,
-          text,
-          item,
-          None )
+      Ok (id, item_id, post_time, author, text, None)
     in
-    let decode (id, _item_key, post_time, author, text, item, account) =
+    let decode (id, item_id, post_time, author, text, account) =
       let author =
         match (author, account) with
         | (true, Some id, Some username, None), None ->
@@ -83,23 +88,32 @@ module Query = struct
         | (false, None, None, Some _), Some account -> Registered account
         | _ -> raise (Invalid_argument "Must be anon or author")
       in
-      Ok { id; item; post_time; author; text }
+      Ok { id; item_id; post_time; author; text }
     in
     let rep =
-      t7 int string float caqti_author string Image.t (option Account.t)
+      t6 (option int) int float caqti_author string (option Account.t)
     in
     custom ~encode ~decode rep
 
   let insert =
-    (t4 string float caqti_author string ->. unit)
+    (t4 string float caqti_author string ->! int)
     @@ "INSERT INTO comments (item_key, post_time, anonymous, anon_id, \
-        anon_name, account_id, text) VALUES (?,?,?,?,?,?,?)"
+        anon_name, account_id, text) VALUES (?,?,?,?,?,?,?) RETURNING id"
+
+  let select_by_id =
+    Caqti_type.(int ->! t3 caqti_type Image.t Account.t)
+    @@ {|SELECT comments.*, author.*, items.*, item_owner.* FROM comments
+      INNER JOIN items ON items.key = comments.item_key
+      INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
+      INNER JOIN accounts AS author ON author.id = comments.account_id
+      WHERE item_key IS ? ORDER BY post_time DESC |}
 
   let select_by_item =
-    Caqti_type.(string ->* caqti_type)
-    @@ {|SELECT comments.*, items.*, accounts.* FROM comments
+    Caqti_type.(string ->* t3 caqti_type Image.t Account.t)
+    @@ {|SELECT comments.*, author.*, items.*, item_owner.* FROM comments
       INNER JOIN items ON items.key = comments.item_key
-      INNER JOIN accounts ON accounts.id = comments.account_id
+      INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
+      INNER JOIN accounts AS author ON author.id = comments.account_id
       WHERE item_key IS ? ORDER BY post_time DESC |}
 
   let count_by_item =
@@ -107,11 +121,12 @@ module Query = struct
     @@ "SELECT COUNT(*) FROM comments WHERE item_key IS ?"
 
   let select_by_share =
-    (string ->* caqti_type)
+    (string ->* t3 caqti_type Image.t Account.t)
     @@ {|
-      SELECT comments.*, items.*, accounts.* FROM comments
+      SELECT comments.*, author.*, items.*, item_owner.* FROM comments
       INNER JOIN items ON items.key = comments.item_key
-      LEFT JOIN accounts ON accounts.id = comments.account_id
+      INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
+      LEFT JOIN accounts AS author ON author.id = comments.account_id
       WHERE item_key IN (
         SELECT items.key FROM shares
         INNER JOIN items_of_album ON items_of_album.album_id = shares.album_id
@@ -124,15 +139,27 @@ module Query = struct
     @@ "DELETE FROM comments WHERE id IS ? AND anon_id IS ?"
 end
 
+open Lwt_result.Syntax
+
 let insert (module Db : Caqti_lwt.CONNECTION) ~item_key ~post_time ~author ~body
     =
-  Db.exec Query.insert (item_key, post_time, author, body)
+  let* id = Db.find Query.insert (item_key, post_time, author, body) in
+  let+ comment, item, item_owner = Db.find Query.select_by_id id in
+  to_comment comment (Image.to_item (item, item_owner))
 
 let for_item ~item_key (module Db : Caqti_lwt.CONNECTION) =
-  Db.collect_list Query.select_by_item item_key
+  let+ results = Db.collect_list Query.select_by_item item_key in
+  List.map
+    ~f:(fun (comment, item, item_owner) ->
+      to_comment comment (Image.to_item (item, item_owner)))
+    results
 
 let for_share ~share_key (module Db : Caqti_lwt.CONNECTION) =
-  Db.collect_list Query.select_by_share share_key
+  let+ results = Db.collect_list Query.select_by_share share_key in
+  List.map
+    ~f:(fun (comment, item, item_owner) ->
+      to_comment comment (Image.to_item (item, item_owner)))
+    results
 
 let count_for_item ~item_key (module Db : Caqti_lwt.CONNECTION) =
   Db.find Query.count_by_item item_key

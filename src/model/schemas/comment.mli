@@ -10,7 +10,7 @@ val insert :
   post_time:float ->
   author:bool * string option * string option * int option ->
   body:string ->
-  (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val for_item :
   item_key:string ->

@@ -1,5 +1,3 @@
-open Types.Image
-
 let log = Config.sub_log "photocaml.model.image"
 
 module Schema = struct
@@ -45,8 +43,7 @@ module Schema = struct
 
   let v3_type =
     Caqti_type.Std.(
-      t10 (option int) octets (option int) string fpath fpath int float float
-        octets)
+      t10 (option int) octets int string fpath fpath int float float octets)
 
   let to_v2 =
     let copy =
@@ -89,6 +86,14 @@ module Schema = struct
              >> {| CREATE INDEX items_key_index ON items(uuid) |}))
 end
 
+type t = {
+  id : int option;
+  uuid : Uuidm.t;
+  owner_id : int;
+  source : Types.Image.source;
+  metadata : Types.Metadata.t;
+}
+
 module Query = struct
   open Caqti_type.Std
   open Caqti_request.Infix
@@ -98,14 +103,11 @@ module Query = struct
         {
           id;
           uuid;
-          owner;
+          owner_id;
           source = { name; path; path_in_library; st_size; st_mtime; st_ctime };
           metadata;
         } =
       let metadata = Marshal.to_string metadata [] in
-      let owner_id =
-        Option.map (fun ({ id; _ } : Types.Account.t) -> id) owner
-      in
       Ok
         ( id,
           Uuidm.to_binary_string uuid,
@@ -121,7 +123,7 @@ module Query = struct
     let decode
         ( id,
           uuid,
-          _owner_id,
+          owner_id,
           name,
           path,
           path_in_library,
@@ -138,7 +140,7 @@ module Query = struct
         {
           id;
           uuid;
-          owner = None;
+          owner_id;
           source = { name; path; path_in_library; st_size; st_mtime; st_ctime };
           metadata;
         }
@@ -153,11 +155,20 @@ module Query = struct
     (caqti_type ->. unit)
     @@ "UPDATE items VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) WHERE id = $1"
 
+  let select_by_id =
+    (int ->! t2 caqti_type Account.t)
+    @@ "SELECT items.*,accounts.* FROM items \n\
+       \  INNER JOIN accounts ON accounts.id = items.owner_id\n\
+       \  WHERE items.id IS ?"
+
   let select_by_path =
-    (fpath ->? caqti_type) @@ "SELECT * FROM items WHERE path_in_library IS ?"
+    (fpath ->? t2 caqti_type Account.t)
+    @@ "SELECT items.*,accounts.* FROM items \n\
+       \  INNER JOIN accounts ON accounts.id = items.owner_id\n\
+       \  WHERE path_in_library IS ?"
 
   let select_by_key =
-    (octets ->! t2 caqti_type (option Account.t))
+    (octets ->! t2 caqti_type Account.t)
     @@ "SELECT items.*,accounts.* FROM items \n\
        \  INNER JOIN accounts ON accounts.id = items.owner_id\n\
        \  WHERE items.uuid IS ?"
@@ -165,15 +176,16 @@ module Query = struct
   let _select_all = (unit ->* caqti_type) @@ "SELECT * FROM items"
 
   let images_of_share =
-    (string ->* caqti_type)
-    @@ "SELECT items.* FROM shares\n\
+    (string ->* t2 caqti_type Account.t)
+    @@ "SELECT items.*,accounts.* FROM shares\n\
        \    INNER JOIN items_of_album ON items_of_album.album_id = \
         shares.album_id\n\
        \    INNER JOIN items ON items.id = items_of_album.item_id\n\
+       \    INNER JOIN accounts ON accounts.id = items.owner_id\n\
        \    WHERE shares.uuid IS ?"
 
   let images_of_album =
-    (int ->* t2 caqti_type (option Account.t))
+    (int ->* t2 caqti_type Account.t)
     @@ "SELECT items.*,accounts.* FROM items\n\
        \    INNER JOIN items_of_album ON items_of_album.album_id = ?\n\
        \    INNER JOIN accounts ON accounts.id = items.owner_id\n\
@@ -195,22 +207,41 @@ end
 open Lwt_result.Syntax
 
 let t = Query.caqti_type
-let insert (module Db : Caqti_lwt.CONNECTION) t = Db.find Query.insert t
-let update (module Db : Caqti_lwt.CONNECTION) t = Db.exec Query.update t
+
+let to_item ({ id; uuid; source; metadata; _ }, owner) =
+  let id = Option.get_exn_or "Item must have an id" id in
+  { Types.Image.id; uuid; owner; source; metadata }
+
+let to_db_repr { Types.Image.id; uuid; owner; source; metadata } =
+  { id = Some id; uuid; owner_id = owner.id; source; metadata }
+
+let insert (module Db : Caqti_lwt.CONNECTION) t =
+  let* id = Db.find Query.insert t in
+  let+ result = Db.find Query.select_by_id id in
+  to_item result
+
+let update (module Db : Caqti_lwt.CONNECTION) t =
+  Db.exec Query.update (to_db_repr t)
 
 let images_of_share (module Db : Caqti_lwt.CONNECTION) ~key =
-  Db.collect_list Query.images_of_share key
+  let+ results = Db.collect_list Query.images_of_share key in
+  List.map ~f:to_item results
 
 let images_of_album (module Db : Caqti_lwt.CONNECTION) ~album_id =
   let+ images = Db.collect_list Query.images_of_album album_id in
-  List.map images ~f:(fun (img, owner) -> { img with owner })
+  List.map images ~f:to_item
+
+let find_by_id (module DB : Caqti_lwt.CONNECTION) ~id =
+  let+ result = DB.find Query.select_by_id id in
+  to_item result
 
 let find_by_path (module DB : Caqti_lwt.CONNECTION) ~path =
-  DB.find_opt Query.select_by_path path
+  let+ result = DB.find_opt Query.select_by_path path in
+  Option.map to_item result
 
 let find_by_key (module DB : Caqti_lwt.CONNECTION) ~uuid =
-  let+ image = DB.find_opt Query.select_by_key (Uuidm.to_binary_string uuid) in
-  Option.map (fun (img, owner) -> { img with owner }) image
+  let+ result = DB.find_opt Query.select_by_key (Uuidm.to_binary_string uuid) in
+  Option.map to_item result
 
 let is_image_of_share ~image_key (share : Share.t)
     (module Db : Caqti_lwt.CONNECTION) =
