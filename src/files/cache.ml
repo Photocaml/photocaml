@@ -11,17 +11,17 @@ let folder_for ?root ~(config : Config.t) (image : Image.t) =
 
 let thumbnail_for ?root ~(config : Config.t) image =
   let folder = folder_for ?root ~config image in
-  let name = Format.sprintf "%s_thumbs.jpg" image.source.name in
+  let name = "thumbs.jpg" in
   Fpath.(folder / name)
 
 let full_for ?root ~(config : Config.t) image =
   let folder = folder_for ?root ~config image in
-  let name = Format.sprintf "%s_full.jpg" image.source.name in
+  let name = "full.jpg" in
   Fpath.(folder / name)
 
 let tiles_for ?root ~(config : Config.t) image =
   let folder = folder_for ?root ~config image in
-  let name = Format.sprintf "%s_files" image.source.name in
+  let name = "files" in
   Fpath.(folder / name)
 
 (* todo: factor these in utils *)

@@ -75,13 +75,30 @@ let get_metadata source =
   let+ meta = get_metadata source in
   Metadata.parse meta
 
+let original ~config (image : Image.t) =
+  match (image.owner, Fpath.to_string image.source.path) with
+  | Some owner, "/dummy" ->
+      let dir = Paths.Managed.item ~config owner ~item_uuid:image.uuid in
+      let+ () =
+        let id = Option.get_exn_or "Img must have id" image.id in
+        match
+          Hashtbl.find_opt Process_queue.current (Initial_processing id)
+        with
+        | None -> Lwt.return_unit
+        | Some waiter -> waiter
+      in
+      Fpath.(dir / "original.jpeg")
+      (* TODO: wait for original*)
+  | _ -> Lwt.return image.source.path
+
 let make_thumb ~(config : Config.t) (image : Image.t) =
   Cache.try_
     ~cache_path:(Cache.thumbnail_for ~config)
     image
     ~make:(fun dest ->
       let size = config.thumb_max_size in
-      run_with_log @@ vips_resize ~size ~source:image.source.path ~dest)
+      let* source = original ~config image in
+      run_with_log @@ vips_resize ~size ~source ~dest)
     ~read:(fun _ -> Lwt.return ())
 
 let make_full ~(config : Config.t) (image : Image.t) =
@@ -168,15 +185,25 @@ let reencode_image ~(config : Config.t) source dest =
   let quality = int_of_string_opt quality |> Option.value ~default:90 in
   run_with_log @@ vips_autorot ~quality ~source ~dest
 
-let on_upload ~config temp_file dest_dir () =
-  let original = Fpath.(dest_dir / "original.jpeg") in
+(* [on_upload] returns the updates image with metadata and source information
+for updating the database. *)
+let on_upload ~config temp_file dest_dir (db_placeholder : Model.Image.t) =
+  let reencoded_original = Fpath.(dest_dir / "original.jpeg") in
   let* () = Utils.Path.mkdirs ~perm:0o700 dest_dir in
-  let* () = reencode_image ~config temp_file original in
+  let* () = reencode_image ~config temp_file reencoded_original in
   let* () = Lwt_unix.unlink (Fpath.to_string temp_file) in
   let* () =
     let size = config.full_image_max_size in
-    let source = original in
+    let source = reencoded_original in
     let dest = Fpath.(dest_dir / "full.jpeg") in
     run_with_log @@ vips_fine_resize ~size ~source ~dest
   in
-  Lwt.return_unit
+  let* metadata = get_metadata reencoded_original in
+  let+ { st_ctime; st_mtime; st_size; _ } =
+    Lwt_unix.stat (Fpath.to_string reencoded_original)
+  in
+  {
+    db_placeholder with
+    metadata;
+    source = { db_placeholder.source with st_ctime; st_mtime; st_size };
+  }

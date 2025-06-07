@@ -10,6 +10,11 @@ val insert :
   t ->
   (int, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
+val update :
+  (module Caqti_lwt.CONNECTION) ->
+  t ->
+  (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
 val images_of_share :
   (module Caqti_lwt.CONNECTION) ->
   key:string ->
@@ -27,7 +32,7 @@ val find_by_path :
 
 val find_by_key :
   (module Caqti_lwt.CONNECTION) ->
-  key:string ->
+  uuid:Uuidm.t ->
   (t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val is_image_of_share :

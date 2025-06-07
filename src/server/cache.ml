@@ -34,8 +34,13 @@ let middleware ~(config : Config.t) inner_handler request =
     inner_handler request
   else (
     log.debug (fun log -> log "Not in cache: %a" Fpath.pp real_path);
-    let key = path_in_cache.key in
-    let%lwt image = Dream.sql request (Image.find_by_key ~key) in
+    let uuid =
+      Uuidm.of_string path_in_cache.key |> Option.get_exn_or "Invalida uuid"
+    in
+    let%lwt image =
+      Dream.sql request (Image.find_by_key ~uuid)
+      |> Utils.Error_handling.lwt_log_caqti_error log
+    in
     let image = Result.get_exn image |> Option.get_exn_or "" in
     let components = cache_type ~config image real_path in
     let%lwt () = Process.image_cache ~config ~components image in

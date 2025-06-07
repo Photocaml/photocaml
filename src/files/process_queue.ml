@@ -1,18 +1,18 @@
+type task = Initial_processing of int
 type action = unit -> unit Lwt.t
 
-let current : (string, unit Lwt.t) Hashtbl.t = Hashtbl.create 64
+let current : (task, unit Lwt.t) Hashtbl.t = Hashtbl.create 64
 
 let (queue, push) : action Lwt_stream.t * (action option -> unit) =
   Lwt_stream.create ()
 
-let push uuid f =
-  let key = Uuidm.to_binary_string uuid in
+let push task f =
   let promise, resolver = Lwt.wait () in
-  Hashtbl.add current key promise;
+  Hashtbl.add current task promise;
   let f () =
     let open Lwt.Syntax in
     let+ () = f () in
-    Hashtbl.remove current key;
+    Hashtbl.remove current task;
     Lwt.wakeup_later resolver ()
   in
   push (Some f)

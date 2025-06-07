@@ -81,15 +81,9 @@ module Query = struct
     custom ~encode ~decode rep
 
   let insert =
-    (caqti_type ->. unit) @@ "INSERT INTO items_of_album VALUES (?,?)"
-
-  let images_of_album =
-    (int ->* string)
-    @@ "SELECT items.uuid FROM items_of_album WHERE album_id IS ? INNER JOIN \
-        items ON items.id = items_of_album.item_id"
+    (caqti_type ->! int) ~oneshot:true
+    @@ "INSERT INTO items_of_album (album_id,item_id) VALUES (?,?) RETURNING \
+        ROWID"
 end
 
-let insert (module Db : Caqti_lwt.CONNECTION) t = Db.exec Query.insert t
-
-let for_album (module Db : Caqti_lwt.CONNECTION) album =
-  Db.collect_list Query.images_of_album album.album_id
+let insert (module Db : Caqti_lwt.CONNECTION) t = Db.find Query.insert t

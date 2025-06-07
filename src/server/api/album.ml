@@ -2,6 +2,10 @@ open Model
 
 let log = Config.sub_log "photocaml.api.album"
 
+let album_route (album : Album.t) =
+  let uuid = Utils.Uuid.to_string album.uuid in
+  Format.sprintf "/album/%s" uuid
+
 let create ~(config : Config.t) request =
   Session.handle_with_user_if_authorized request (Model.Rights.Albums `Edit)
   @@ fun (Registered_user account) ->
@@ -14,14 +18,13 @@ let create ~(config : Config.t) request =
       match%lwt
         Dream.sql request (Album.insert ~uuid ~name ~owner ~description)
       with
-      | Ok { uuid; _ } ->
-          let uuid = Utils.Uuid.to_string uuid in
-          let album_route = Format.sprintf "/album/%s" uuid in
+      | Ok album ->
+          let album_route = album_route album in
           Dream.redirect ~status:`See_Other request album_route
       | Error _ -> Dream.empty `Bad_Request)
   | _ -> Dream.empty `Bad_Request
 
-let upload_image ~config request user _album =
+let upload_image ~config request user album =
   let open Lwt.Syntax in
   let rec iter_on_chunks ~f () =
     match%lwt Dream.upload_part request with
@@ -37,7 +40,7 @@ let upload_image ~config request user _album =
       let+ () = iter_on_chunks ~f () in
       Buffer.contents buf
   in
-  let stream_file ~temp_dir user item_uuid =
+  let stream_file ~temp_dir item_uuid =
     (* TODO enforce max file size and user quota *)
     let temp_file = Fpath.(temp_dir / Utils.Uuid.to_string item_uuid) in
     let temp_file_str = Fpath.to_string temp_file in
@@ -45,16 +48,17 @@ let upload_image ~config request user _album =
       ~flags:[ O_WRONLY; O_CREAT; O_TRUNC; O_NONBLOCK ]
       ~perm:0o600 temp_file_str (fun file ->
         let stream = Lwt_stream.from (fun () -> Dream.upload_part request) in
-        let+ () = Lwt_stream.iter_s (Lwt_io.write file) stream in
-        if Utils.Mime.is_jpeg temp_file_str then
-          let dest_dir = Files.Paths.Managed.item ~config user ~item_uuid in
-          Files.Process_queue.push item_uuid
-            (Files.Process.on_upload ~config temp_file dest_dir))
+        let* () = Lwt_stream.iter_s (Lwt_io.write file) stream in
+        if Utils.Mime.is_jpeg temp_file_str then Lwt.return (Some temp_file)
+        else begin
+          let+ () = Lwt_unix.unlink temp_file_str in
+          None
+        end)
   in
   let* temp_dir = Config.temp_dir in
   let rec get_images () =
     match%lwt Dream.upload request with
-    | Some (_form_field_name, _filename, headers) ->
+    | Some (_form_field_name, Some filename, headers) ->
         let is_image =
           List.assoc_opt ~eq:String.equal "Content-Type" headers
           |> Option.map_or ~default:false (String.equal "image/jpeg")
@@ -63,10 +67,42 @@ let upload_image ~config request user _album =
         if is_image then
           let deterministic = Config.is_deterministic config in
           let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
-          let* () = stream_file ~temp_dir user uuid in
-          get_images ()
+          let* temp_file = stream_file ~temp_dir uuid in
+          match temp_file with
+          | None -> get_images ()
+          | Some temp_file ->
+              let original_name = Filename.chop_extension filename in
+              let dest_dir =
+                Files.Paths.Managed.item ~config user ~item_uuid:uuid
+              in
+              let* img =
+                Dream.sql request
+                @@ Model.Image.create_placeholder ~uuid ~original_name ~user
+                     ~album
+                |> Utils.Error_handling.lwt_log_caqti_error log
+              in
+              let () =
+                match img with
+                | Error _ -> ()
+                | Ok ({ id; _ } as img) ->
+                    let id = Option.get_exn_or "Image must have id" id in
+                    Files.Process_queue.push (Initial_processing id) (fun () ->
+                        let* img =
+                          Files.Process.on_upload ~config temp_file dest_dir img
+                        in
+
+                        let+ _ =
+                          Dream.sql request (fun db ->
+                              Schemas.Image.update db img)
+                        in
+                        ())
+              in
+              get_images ()
         else Dream.empty `Bad_Request
-    | None -> Dream.empty `OK
+    | Some _ -> Dream.empty `Bad_Request
+    | None ->
+        let album_route = album_route album in
+        Dream.redirect ~status:`See_Other request album_route
   in
   (* The token should be the first part *)
   match%lwt Dream.upload request with

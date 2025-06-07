@@ -12,7 +12,10 @@ let show ~config request ({ Model.Album.id = album_id; _ } as album) =
   Session.handle_with_user_if_authorized request
     (Model.Rights.Album (album, `Read))
   @@ fun (Registered_user _) ->
-  match%lwt Dream.sql request @@ Model.Image.images_of_album ~album_id with
+  match%lwt
+    Dream.sql request @@ Model.Image.images_of_album ~album_id
+    |> Utils.Error_handling.lwt_log_caqti_error log
+  with
   | Ok images ->
       let context =
         (* todo: why are we doing that ? *)
