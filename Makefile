@@ -21,7 +21,7 @@ start: killall
 serve: start
 	fswatch -o ./photocaml.exe www/static/** www -l 1 | xargs -L1 bash -c \
 	"killall photocaml.exe || true; \
-	(./photocaml.exe --log-level=debug || true) &"
+	(CAQTI_DEBUG_PARAM=true ./photocaml.exe --log-level=debug || true) &"
 
 clean-test-caches:
 	rm -rf db.sqlite cache
