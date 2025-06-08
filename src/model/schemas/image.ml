@@ -153,7 +153,9 @@ module Query = struct
 
   let update =
     (caqti_type ->. unit)
-    @@ "UPDATE items VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) WHERE id = $1"
+    @@ "UPDATE items SET \
+        (uuid,owner_id,name,source_path,path_in_library,st_size,st_mtime,st_ctime,metadata) \
+        = ($2,$3,$4,$5,$6,$7,$8,$9,$10) WHERE id = $1"
 
   let select_by_id =
     (int ->! t2 caqti_type Account.t)

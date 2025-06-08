@@ -67,7 +67,8 @@ let dummy_path = Fpath.v "/dummy"
 
 (** Used for images uploaded via the web interface which have not yet been
     processed *)
-let create_placeholder ~uuid ~original_name ?album ~(user : Account.t) db =
+let create_placeholder ~uuid ~original_name ?album ~(user : Account.t) metadata
+    db =
   let source =
     {
       name = original_name;
@@ -77,10 +78,6 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t) db =
       st_mtime = 0.;
       st_ctime = 0.;
     }
-  in
-  let metadata =
-    (* TODO we could at least check the dimension and angle of the image *)
-    Metadata.{ width = 0; height = 0; angle = D0; exif = String.Map.empty }
   in
   let img = { id = None; owner_id = user.id; uuid; source; metadata } in
   let open Lwt_result.Syntax in

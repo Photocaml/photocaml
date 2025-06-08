@@ -76,9 +76,10 @@ let upload_image ~config request user album =
                 |> Utils.sanitize_filename
               in
               let* img =
+                let* metadata = Files.Process.get_metadata temp_file in
                 Dream.sql request
                 @@ Model.Image.create_placeholder ~uuid ~original_name ~user
-                     ~album
+                     ~album metadata
                 |> Utils.Error_handling.lwt_log_caqti_error log
               in
               let () =
@@ -90,10 +91,10 @@ let upload_image ~config request user album =
                         let* img =
                           Files.Process.on_upload ~config temp_file dest_dir img
                         in
-
                         let+ _ =
                           Dream.sql request (fun db ->
                               Schemas.Image.update db img)
+                          |> Utils.Error_handling.lwt_log_caqti_error log
                         in
                         ())
               in
