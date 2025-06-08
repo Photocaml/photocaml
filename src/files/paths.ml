@@ -79,9 +79,10 @@ let path_of_variant ~config ~source (item : Image.t) (variant : Variant.t) =
       Fpath.(user_dir / Variant.jpeg Full)
   | Managed_directory user_dir, ((Source | Full) as variant) ->
       Fpath.(user_dir / Variant.jpeg variant)
-  | _, ((Thumbnail | Tiles) as variant) ->
+  | _, Thumbnail ->
       let cache_dir = Managed.item_in_cache ~config item in
-      Fpath.(cache_dir / Variant.jpeg variant)
+      Fpath.(cache_dir / Variant.jpeg Thumbnail)
+  | _, Tiles -> Fpath.(Managed.item_in_cache ~config item / "tiles")
 
 let path_of_item ~config item variant =
   let open Lwt.Syntax in

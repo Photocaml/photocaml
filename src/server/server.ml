@@ -60,7 +60,11 @@ let main (config : Config.t) interface port base_url single () =
            scope "/" [ sql_sessions ]
              [
                scope "/store" []
-                 [ get "/:item_key/:size" @@ Files.Store.handle ~config ];
+                 [
+                   get "/:item_key/:size" @@ Files.Store.handle ~config;
+                   get "/:item_key/tiles/:x/:y/:z"
+                   @@ Files.Store.handle_tile ~config;
+                 ];
                scope "/share" []
                  [
                    get "" Views.Home.html;

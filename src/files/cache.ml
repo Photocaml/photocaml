@@ -38,6 +38,12 @@ let warmup ~(make : Fpath.t -> unit Lwt.t) path_in_cache =
 
 open Lwt.Syntax
 
+let tiles ~config ~source item dir =
+  let source = Paths.path_of_variant ~config ~source item Source in
+  let* () = Utils.Path.mkdirs ~perm:0o700 (Fpath.parent dir) in
+  Process.mk_tiles ~source ~dir
+
+(* TODO we should probably use the process queue to prevent duplicating work *)
 let get ~config item variant =
   let open Paths in
   let* source = source_when_ready ~config item in
@@ -55,6 +61,12 @@ let get ~config item variant =
         Process.mk_full ~size ~source ~dest
       in
       let+ () = warmup ~make path in
+      let () =
+        Lwt.async (fun () ->
+            (* Usually, tiles will be needed soon after the full image *)
+            let make = tiles ~config ~source item in
+            warmup ~make path)
+      in
       path
   | Thumbnail ->
       let make dest =
@@ -65,4 +77,7 @@ let get ~config item variant =
       in
       let+ () = warmup ~make path in
       path
-  | _ -> failwith "not implemented"
+  | Tiles ->
+      let make = tiles ~config ~source item in
+      let+ () = warmup ~make path in
+      path

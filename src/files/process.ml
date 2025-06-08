@@ -55,8 +55,8 @@ let vips_dzsave ~source ~dir name =
       "dzsave";
       source;
       Fpath.to_string dest;
-      "--tile-size=256";
-      "--overlap=0";
+      "--tile-size=254";
+      "--overlap=1";
       "--centre=true";
       "--strip=true";
       "--suffix=.jpg[Q=85]";
@@ -116,6 +116,8 @@ let mk_thumb ~size ~source ~dest =
 
 let mk_full ~size ~source ~dest =
   run_with_log @@ vips_fine_resize ~size ~source ~dest
+
+let mk_tiles ~source ~dir = run_with_log @@ vips_dzsave ~source ~dir ""
 
 let reencode_image ~(config : Config.t) source dest =
   ignore config;

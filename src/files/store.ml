@@ -45,3 +45,21 @@ let handle ~config request =
            (fun _ ->
              let%lwt path = Cache.get ~config item variant in
              from_filesystem (Fpath.to_string path)))
+
+let handle_tile ~config request =
+  let open Option in
+  Option.get_or ~default:(Dream.empty `Bad_Request)
+    (let* uuid = Dream.param request "item_key" |> Uuidm.of_string in
+     let* x = Dream.param request "x" |> int_of_string_opt in
+     let* y = Dream.param request "y" |> int_of_string_opt in
+     let+ z = Dream.param request "z" |> int_of_string_opt in
+     match%lwt Dream.sql request (Image.find_by_key ~uuid) with
+     | Error _ -> Dream.empty `Bad_Request
+     | Ok None -> Dream.empty `Not_Found
+     | Ok (Some item) ->
+         Session.handle_with_user_if_authorized request (can_read item)
+           (fun _ ->
+             let%lwt path = Cache.get ~config item Tiles in
+             let file = Format.sprintf "%i_%i.jpg" x y in
+             let path = Fpath.(path / "tiles_files" / string_of_int z / file) in
+             from_filesystem (Fpath.to_string path)))

@@ -16,11 +16,7 @@ let prepare_image ~comment_count ~config (image : Image.t) =
   let maxWidth = fst @@ Image.size image in
   let maxHeight = snd @@ Image.size image in
   let maxZoomWidth = int_of_float (float_of_int maxWidth *. 4.) in
-  let tileUrl =
-    (* Format.sprintf "%a/{z}/{x}_{y}.jpg" Fpath.pp
-    @@ Cache.tiles_for ~root ~config image *)
-    ""
-  in
+  let tileUrl = Format.sprintf "%s/{x}/{y}/{z}" @@ Route.item image Tiles in
   let key = Utils.Uuid.to_string image.uuid in
   Messages.Image.
     {
@@ -31,8 +27,8 @@ let prepare_image ~comment_count ~config (image : Image.t) =
       msrc;
       tileType = "deepzoom";
       tileUrl;
-      tileSize = 256;
-      tileOverlap = 0;
+      tileSize = 254;
+      tileOverlap = 1;
       maxWidth;
       maxHeight;
       maxZoomWidth;
