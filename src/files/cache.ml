@@ -2,39 +2,6 @@ open Model
 
 let log = Config.sub_log "photocaml.cache"
 
-type component = Thumbnail | Full | Tiles
-
-let component_of_string = function
-  | "thumb" -> Some Thumbnail
-  | "full" -> Some Full
-  | "tiles" -> Some Tiles
-  | _ -> None
-
-let component_to_string = function
-  | Thumbnail -> "thumb"
-  | Full -> "full"
-  | Tiles -> "tiles"
-
-let folder_for ?root ~(config : Config.t) (image : Image.t) =
-  let root = Option.value ~default:config.cache_folder root in
-  let uuid = Utils.Uuid.to_string image.uuid in
-  Fpath.(root / uuid)
-
-let thumbnail_for ?root ~(config : Config.t) image =
-  let folder = folder_for ?root ~config image in
-  let name = "thumbs.jpg" in
-  Fpath.(folder / name)
-
-let full_for ?root ~(config : Config.t) image =
-  let folder = folder_for ?root ~config image in
-  let name = "full.jpg" in
-  Fpath.(folder / name)
-
-let tiles_for ?root ~(config : Config.t) image =
-  let folder = folder_for ?root ~config image in
-  let name = "files" in
-  Fpath.(folder / name)
-
 (* todo: factor these in utils *)
 let full_size ~(config : Config.t) image =
   let source_width, source_height = Image.size image in
@@ -60,13 +27,42 @@ let thumb_size ~(config : Config.t) image =
     let factor = float_of_int max_size /. float_of_int source_height in
     (int_of_float (factor *. float_of_int source_width) + 1, max_size)
 
-let try_ (type a) ~cache_path ~(make : Fpath.t -> a Lwt.t)
-    ~(read : Fpath.t -> a Lwt.t) image =
+let warmup ~(make : Fpath.t -> unit Lwt.t) path_in_cache =
   let open Lwt.Syntax in
-  let path_in_cache = cache_path image in
   let* file_exists = Lwt_unix.file_exists @@ Fpath.to_string path_in_cache in
   if not file_exists then (
     let name = Fpath.basename path_in_cache in
     log.info (fun log -> log "Creating %S in cache" name);
     make path_in_cache)
-  else read path_in_cache
+  else Lwt.return_unit
+
+open Lwt.Syntax
+
+let get ~config item variant =
+  let open Paths in
+  let* source = source_when_ready ~config item in
+  (* Source and Full variants should be ready once the initial processing
+     finished, they are not dynamically cached because their creation process is
+     quite slow. *)
+  let path = path_of_variant ~config ~source item variant in
+  match variant with
+  | Source -> Lwt.return path
+  | Full ->
+      let make dest =
+        let size = config.full_image_max_size in
+        let source = path_of_variant ~config ~source item Source in
+        let* () = Utils.Path.mkdirs ~perm:0o700 (Fpath.parent dest) in
+        Process.mk_full ~size ~source ~dest
+      in
+      let+ () = warmup ~make path in
+      path
+  | Thumbnail ->
+      let make dest =
+        let size = config.thumb_max_size in
+        let source = path_of_variant ~config ~source item Source in
+        let* () = Utils.Path.mkdirs ~perm:0o700 (Fpath.parent dest) in
+        Process.mk_thumb ~size ~source ~dest
+      in
+      let+ () = warmup ~make path in
+      path
+  | _ -> failwith "not implemented"

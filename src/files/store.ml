@@ -11,25 +11,37 @@ let mime_lookup filename =
   in
   [ ("Content-Type", content_type) ]
 
-let from_filesystem file =
-  Lwt.catch
-    (fun () ->
-      Lwt_io.(with_file ~mode:Input file) (fun channel ->
-          (* TODO stream *)
-          (* TODO cache *)
-          let%lwt content = Lwt_io.read channel in
-          Dream.response ~headers:(mime_lookup file) content |> Lwt.return))
-    (fun _exn -> Dream.empty `Not_Found)
+let from_filesystem =
+  let cache = CCCache.lru ~eq:String.equal 256 in
+  (* TODO different caches for small images *)
+  fun file ->
+    let open Lwt.Syntax in
+    let* opt =
+      CCCache.with_cache cache
+        (fun file ->
+          Lwt.catch
+            (fun () ->
+              Lwt_io.(with_file ~mode:Input file) (fun channel ->
+                  (* TODO stream *)
+                  let%lwt content = Lwt_io.read channel in
+                  Some (mime_lookup file, content) |> Lwt.return))
+            (fun _exn -> Lwt.return None))
+        file
+    in
+    Option.map_or ~default:(Dream.empty `Not_Found)
+      (fun (headers, c) -> Dream.response ~headers c |> Lwt.return)
+      opt
 
 let handle ~config request =
   let open Option in
   Option.get_or ~default:(Dream.empty `Bad_Request)
     (let* uuid = Dream.param request "item_key" |> Uuidm.of_string in
-     let+ _size = Dream.param request "size" |> Cache.component_of_string in
+     let+ variant = Dream.param request "size" |> Paths.Variant.of_string in
      match%lwt Dream.sql request (Image.find_by_key ~uuid) with
      | Error _ -> Dream.empty `Bad_Request
      | Ok None -> Dream.empty `Not_Found
-     | Ok (Some img) ->
-         Session.handle_with_user_if_authorized request (can_read img) (fun _ ->
-             let path = Cache.thumbnail_for ~config img in
+     | Ok (Some item) ->
+         Session.handle_with_user_if_authorized request (can_read item)
+           (fun _ ->
+             let%lwt path = Cache.get ~config item variant in
              from_filesystem (Fpath.to_string path)))

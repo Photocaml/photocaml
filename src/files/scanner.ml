@@ -44,7 +44,7 @@ let list_images ~config ~folder () =
 
 type in_db = Yes of Image.t | No of Image.source
 
-let full_scan pool ~(config : Config.t) ?cache ~folder () =
+let full_scan pool ~(config : Config.t) ?cache:_ ~folder () =
   let%lwt images, folders = list_images ~config ~folder () in
   let deterministic = Option.is_some config.seed in
   let size = if deterministic then 1 else 10 in
@@ -76,10 +76,12 @@ let full_scan pool ~(config : Config.t) ?cache ~folder () =
   (* And then the images *)
   let%lwt l =
     Lwt_list.map_p
-      (fun image ->
+      (fun _image ->
         Lwt_pool.use lwt_pool (fun () ->
             Caqti_lwt_unix.Pool.use
-              (fun db -> Lwt_result.ok (Process.source db ~config ?cache image))
+              (fun _db ->
+                assert false
+                (* Lwt_result.ok (Process.source db ~config ?cache image) *))
               pool))
       images
   in
@@ -94,7 +96,9 @@ let offline_scan (config : Config.t) warmup folder =
     (* todo: error out when not in the library folder *)
     if Fpath.is_rooted ~root folder then folder else root
   in
-  let cache = if warmup then Some [ Cache.Thumbnail; Full; Tiles ] else None in
+  let cache =
+    if warmup then Some [ Paths.Variant.Thumbnail; Full; Tiles ] else None
+  in
   let pool = Db.connect_pool config in
   Lwt_main.run
   @@ let* _ =

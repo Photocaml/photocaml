@@ -8,9 +8,8 @@ let log = Config.sub_log "photocaml.album_view"
 
 (** Prepare the image for the client side *)
 let prepare_image ~comment_count ~config (image : Image.t) =
-  let root = Fpath.v "/cache" in
-  let src = Cache.full_for ~root ~config image |> Fpath.to_string in
-  let msrc = Cache.thumbnail_for ~root ~config image |> Fpath.to_string in
+  let src = Route.item image Full in
+  let msrc = Route.item image Thumbnail in
   (* todo, this is ugly *)
   let width = fst @@ Cache.full_size ~config image in
   let height = snd @@ Cache.full_size ~config image in
@@ -18,8 +17,9 @@ let prepare_image ~comment_count ~config (image : Image.t) =
   let maxHeight = snd @@ Image.size image in
   let maxZoomWidth = int_of_float (float_of_int maxWidth *. 4.) in
   let tileUrl =
-    Format.sprintf "%a/{z}/{x}_{y}.jpg" Fpath.pp
-    @@ Cache.tiles_for ~root ~config image
+    (* Format.sprintf "%a/{z}/{x}_{y}.jpg" Fpath.pp
+    @@ Cache.tiles_for ~root ~config image *)
+    ""
   in
   let key = Utils.Uuid.to_string image.uuid in
   Messages.Image.
@@ -122,10 +122,7 @@ let html request ~share_key ?item_key:active_item_key ~config ~all_comments
     let comments =
       List.map all_comments ~f:(fun (c : Comment.t) ->
           let key = Utils.Uuid.to_string c.item.uuid in
-          let src =
-            Cache.thumbnail_for ~root:(Fpath.v "/cache") ~config c.item
-            |> Fpath.to_string
-          in
+          let src = Route.item c.item Thumbnail in
           Comment.to_message c |> Fragment.comment_with_thumbnail ~key ~src)
     in
     Tag.section
@@ -142,10 +139,7 @@ let html request ~share_key ?item_key:active_item_key ~config ~all_comments
   let additional_meta_items =
     match !current_item with
     | Some item ->
-        let src =
-          Cache.full_for ~root:(Fpath.v "/cache") ~config item
-          |> Fpath.segs |> Dream.to_path
-        in
+        let src = Route.item item Full in
         let src = Format.sprintf "%s%s" config.base_url src in
         let width, height = Cache.full_size ~config item in
         Html_utils.Tag.Meta.og_image ~src ~width ~height

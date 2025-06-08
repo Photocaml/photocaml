@@ -75,9 +75,6 @@ let upload_image ~config request user album =
                 Filename.basename filename |> Filename.remove_extension
                 |> Utils.sanitize_filename
               in
-              let dest_dir =
-                Files.Paths.Managed.item ~config user ~item_uuid:uuid
-              in
               let* img =
                 Dream.sql request
                 @@ Model.Image.create_placeholder ~uuid ~original_name ~user
@@ -88,6 +85,7 @@ let upload_image ~config request user album =
                 match img with
                 | Error _ -> ()
                 | Ok ({ id; _ } as img) ->
+                    let dest_dir = Files.Paths.Managed.item ~config img () in
                     Files.Process_queue.push (Initial_processing id) (fun () ->
                         let* img =
                           Files.Process.on_upload ~config temp_file dest_dir img

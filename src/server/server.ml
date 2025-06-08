@@ -57,9 +57,6 @@ let main (config : Config.t) interface port base_url single () =
          [
            get "/favicon.ico" not_found;
            get "/static/**" @@ static "www/static";
-           scope "/cache"
-             [ Cache.middleware ~config ]
-             [ get "/**" @@ static (Fpath.to_string config.cache_folder) ];
            scope "/" [ sql_sessions ]
              [
                scope "/store" []

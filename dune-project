@@ -24,6 +24,7 @@
    (>= "2.1.1"))
   cmdliner
   containers
+  containers-data
   conf-libev ; Required for Lwt
   (dream
    (>= "1.0.0~alpha7"))
