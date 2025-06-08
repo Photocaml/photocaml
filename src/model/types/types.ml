@@ -76,7 +76,9 @@ module Comment = struct
   type t = {
     id : int;
     item : Image.t;
-    (* parent_comment : int option; todo*)
+    (* TODO this is quite wasteful. We should design a way to always retrieve
+       the minimum necessary amount of data from the database. *)
+    (* TODO parent_comment : int option; *)
     post_time : float;
     author : User.id;
     text : string;

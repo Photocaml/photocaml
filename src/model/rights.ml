@@ -59,11 +59,12 @@ let check_policy (type b) _request user (action : b action) :
       (* todo: abstract type for id ?  *)
       | Some id when Int.equal id account.id -> Some (Registered_user account)
       | _ -> None)
-  | Image (_image, _), Registered _account ->
+  | Image (image, _), (Registered account as id) ->
       (* To read an image a registered user must own it, or have access to a
          share containing that image. *)
-      (* if Int.equal image.owner. *)
-      Lwt_result.return None
+      if Int.equal image.owner.id account.id then
+        Lwt_result.return (Some (User { id }))
+      else Lwt_result.return None
   | _ -> Lwt_result.return None
 
 let check_policy_opt request user action =

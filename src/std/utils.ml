@@ -77,3 +77,33 @@ module Mime = struct
   let is_jpeg filename =
     match check_file_type filename with Ok Jpeg -> true | _ -> false
 end
+
+(* [sanitize_filename ?replacement filename] replaces all characters in
+   [filename] by [replacement] (defaults to ['_']) except for letters, numbers,
+   latin1 accents, dashes and spaces.
+
+   TODO: this feels very hackish *)
+let sanitize_filename ?(replacement = '_') filename =
+  let replacement = Uchar.of_char replacement in
+  let buf = Buffer.create (String.length filename) in
+  let () =
+    Uutf.String.fold_utf_8
+      (fun () _ -> function
+        | `Malformed _ -> ()
+        | `Uchar uc -> (
+            try
+              let char = Uchar.to_char uc in
+              let c = Char.to_int char in
+              if
+                not
+                  (c = 32 || c = 45
+                  || (c >= 65 && c <= 90)
+                  || (c >= 97 && c <= 122)
+                  || (c >= 48 && c <= 57)
+                  || (c >= 192 && c <= 255))
+              then Uutf.Buffer.add_utf_8 buf replacement
+              else Uutf.Buffer.add_utf_8 buf uc
+            with Invalid_argument _ -> Uutf.Buffer.add_utf_8 buf replacement))
+      () filename
+  in
+  Buffer.contents buf

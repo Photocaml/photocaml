@@ -71,7 +71,10 @@ let upload_image ~config request user album =
           match temp_file with
           | None -> get_images ()
           | Some temp_file ->
-              let original_name = Filename.chop_extension filename in
+              let original_name =
+                Filename.basename filename |> Filename.remove_extension
+                |> Utils.sanitize_filename
+              in
               let dest_dir =
                 Files.Paths.Managed.item ~config user ~item_uuid:uuid
               in
