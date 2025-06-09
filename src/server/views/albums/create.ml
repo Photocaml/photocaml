@@ -21,7 +21,7 @@ let form request =
     ]
 
 let html request =
-  Session.handle_with_user_if_authorized request (Model.Rights.Albums `Edit)
+  Session.handle_with_authorized_user_exn request (Model.Rights.Albums `Edit)
   @@ fun (Registered_user user) ->
   let html =
     Layouts.Main.make (Registered user) ~can_create_albums:true ~css:"_home.css"

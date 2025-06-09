@@ -55,19 +55,28 @@ let user_is_signed_in t =
   | None -> false
   | Some _ -> true
 
-let with_user ~default request f =
+let with_user ~fallback request f =
   let session = of_request request in
-  match%lwt get_user session with Ok user -> f user | Error _ -> default
+  match%lwt get_user session with
+  | Ok user -> f user
+  | Error _ -> fallback request
 
-let handle_with_user ?(default = Dream.empty `Unauthorized) request f =
-  with_user ~default request f
+let handle_with_user ~fallback request f = with_user ~fallback request f
 
-let handle_with_user_if_authorized ?(default = Dream.empty `Unauthorized)
-    request action f =
+let handle_with_user_or_unauthorized request f =
+  let fallback = fun _ -> Dream.empty `Unauthorized in
+  with_user ~fallback request f
+
+let handle_with_user_if_authorized ~else_ request action f =
   let f user =
     let* check = Model.Rights.check_policy request user action in
     match check with
-    | Error _ | Ok None -> default
+    | Error _ | Ok None -> else_ request
     | Ok (Some auth_infos) -> f auth_infos
   in
-  with_user ~default request f
+  with_user ~fallback:else_ request f
+
+let handle_with_authorized_user_exn request action f =
+  handle_with_user_if_authorized
+    ~else_:(fun _ -> Dream.empty `Unauthorized)
+    request action f

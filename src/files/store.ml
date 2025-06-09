@@ -41,7 +41,7 @@ let handle ~config request =
      | Error _ -> Dream.empty `Bad_Request
      | Ok None -> Dream.empty `Not_Found
      | Ok (Some item) ->
-         Session.handle_with_user_if_authorized request (can_read item)
+         Session.handle_with_authorized_user_exn request (can_read item)
            (fun _ ->
              let%lwt path = Cache.get ~config item variant in
              from_filesystem (Fpath.to_string path)))
@@ -57,7 +57,7 @@ let handle_tile ~config request =
      | Error _ -> Dream.empty `Bad_Request
      | Ok None -> Dream.empty `Not_Found
      | Ok (Some item) ->
-         Session.handle_with_user_if_authorized request (can_read item)
+         Session.handle_with_authorized_user_exn request (can_read item)
            (fun _ ->
              let%lwt path = Cache.get ~config item Tiles in
              let file = Format.sprintf "%i_%i.jpg" x y in

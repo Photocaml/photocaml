@@ -13,16 +13,30 @@ val renew_session_after_login : Dream.request -> Model.Account.t -> unit Lwt.t
 val user_is_signed_in : t -> bool
 
 val with_user :
-  default:'a Lwt.t -> Dream.request -> (Model.User.id -> 'a Lwt.t) -> 'a Lwt.t
+  fallback:(Dream.request -> 'a Lwt.t) ->
+  Dream.request ->
+  (Model.User.id -> 'a Lwt.t) ->
+  'a Lwt.t
 
 val handle_with_user :
-  ?default:Dream.response Lwt.t ->
+  fallback:(Dream.request -> 'a Lwt.t) ->
+  Dream.request ->
+  (Model.User.id -> 'a Lwt.t) ->
+  'a Lwt.t
+
+val handle_with_user_or_unauthorized :
   Dream.request ->
   (Model.User.id -> Dream.response Lwt.t) ->
   Dream.response Lwt.t
 
 val handle_with_user_if_authorized :
-  ?default:Dream.response Lwt.t ->
+  else_:(Dream.request -> 'b Lwt.t) ->
+  Dream.request ->
+  'a Model.Rights.action ->
+  ('a Model.Rights.authorized -> 'b Lwt.t) ->
+  'b Lwt.t
+
+val handle_with_authorized_user_exn :
   Dream.request ->
   'a Model.Rights.action ->
   ('a Model.Rights.authorized -> Dream.response Lwt.t) ->

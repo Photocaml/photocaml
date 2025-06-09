@@ -10,7 +10,7 @@ let with_album ~config ~f (request : Dream.request) =
   | _ -> Dream.not_found request
 
 let show ~config request ({ Model.Album.id = album_id; _ } as album) =
-  Session.handle_with_user_if_authorized request
+  Session.handle_with_authorized_user_exn request
     (Model.Rights.Album (album, `Read))
   @@ fun (Registered_user _) ->
   match%lwt
@@ -26,7 +26,7 @@ let show ~config request ({ Model.Album.id = album_id; _ } as album) =
   | _ -> Dream.empty `Internal_Server_Error
 
 let upload_image ~config:_ request album =
-  Session.handle_with_user_if_authorized request
+  Session.handle_with_authorized_user_exn request
     (Model.Rights.Album (album, `Edit))
   @@ fun (Registered_user user) ->
   let* can_create_albums =
@@ -35,7 +35,7 @@ let upload_image ~config:_ request album =
   Albums.Upload_image.html request user ~can_create_albums album
 
 let upload_image_api ~config request album =
-  Session.handle_with_user_if_authorized request
+  Session.handle_with_authorized_user_exn request
     (Model.Rights.Album (album, `Edit))
   @@ fun (Registered_user user) ->
   Api.Album.upload_image ~config request user album

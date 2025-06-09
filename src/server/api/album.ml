@@ -7,7 +7,7 @@ let album_route (album : Album.t) =
   Format.sprintf "/album/%s" uuid
 
 let create ~(config : Config.t) request =
-  Session.handle_with_user_if_authorized request (Model.Rights.Albums `Edit)
+  Session.handle_with_authorized_user_exn request (Model.Rights.Albums `Edit)
   @@ fun (Registered_user account) ->
   match%lwt Dream.form request with
   | `Ok [ ("f_album_name", name) ] -> (

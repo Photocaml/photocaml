@@ -150,6 +150,6 @@ let show request =
   log.debug (fun log -> log "Item key is %S" item_key);
   (* TODO Authorization should be reworked now that there are user accounts *)
   if%lwt Api.Comment.authorized request ~item_key then
-    Session.handle_with_user request @@ fun user ->
+    Session.handle_with_user_or_unauthorized request @@ fun user ->
     Dream.html @@ html_to_string @@ html request user item_key
   else Dream.empty `Unauthorized
