@@ -62,12 +62,12 @@ let html request ~share_key ?item_key:active_item_key ~config ~all_comments
   let%lwt images =
     Lwt_list.map_p
       (fun (img : Image.t) ->
-        let item_key = Uuidm.to_binary_string img.uuid in
         let%lwt comment_count =
-          Dream.sql request (Comment.count_for_item ~item_key)
+          Dream.sql request (Comment.count_for_item ~item_id:img.id)
         in
         Option.iter
           (fun uuid ->
+            let item_key = Uuidm.to_binary_string img.uuid in
             if String.equal item_key uuid then current_item := Some img)
           active_item_key;
         let comment_count = Result.get_or ~default:0 comment_count in

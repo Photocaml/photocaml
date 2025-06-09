@@ -6,13 +6,13 @@ module Schema = struct
   let table =
     {| CREATE TABLE comments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      item_key VARCHAR(255),
+      item_id VARCHAR(255),
       post_time FLOAT,
       anonymous BOOLEAN,
       anon_id VARCHAR(255),
       anon_name VARCHAR(255),
       text BLOB,
-      FOREIGN KEY(item_key) REFERENCES items(key)) |}
+      FOREIGN KEY(item_id) REFERENCES items(key)) |}
 
   let table_v2 =
     {| CREATE TABLE comments_v2 (
@@ -37,7 +37,7 @@ module Schema = struct
       Migration.Query
         {| INSERT INTO comments_v2
            SELECT comments.id, items.id, post_time, anonymous, NULL, anon_id, anon_name, text
-           FROM comments INNER JOIN items ON hex(comments.item_key) = hex(items.key) |}
+           FROM comments INNER JOIN items ON hex(comments.item_id) = hex(items.key) |}
     in
     Migration_utils.alter_table ~table_name:"comments"
       ~temp_table_name:"comments_v2" ~temp_table:table_v2 ~copy ()
@@ -96,41 +96,41 @@ module Query = struct
     custom ~encode ~decode rep
 
   let insert =
-    (t4 string float caqti_author string ->! int)
-    @@ "INSERT INTO comments (item_key, post_time, anonymous, anon_id, \
+    (t4 int float caqti_author string ->! int)
+    @@ "INSERT INTO comments (item_id, post_time, anonymous, anon_id, \
         anon_name, account_id, text) VALUES (?,?,?,?,?,?,?) RETURNING id"
 
   let select_by_id =
     Caqti_type.(int ->! t3 caqti_type Image.t Account.t)
     @@ {|SELECT comments.*, author.*, items.*, item_owner.* FROM comments
-      INNER JOIN items ON items.key = comments.item_key
+      INNER JOIN items ON items.id = comments.item_id
       INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
       INNER JOIN accounts AS author ON author.id = comments.account_id
-      WHERE item_key IS ? ORDER BY post_time DESC |}
+      WHERE item_id IS ? ORDER BY post_time DESC |}
 
   let select_by_item =
-    Caqti_type.(string ->* t3 caqti_type Image.t Account.t)
+    Caqti_type.(int ->* t3 caqti_type Image.t Account.t)
     @@ {|SELECT comments.*, author.*, items.*, item_owner.* FROM comments
-      INNER JOIN items ON items.key = comments.item_key
+      INNER JOIN items ON items.id = comments.item_id
       INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
       INNER JOIN accounts AS author ON author.id = comments.account_id
-      WHERE item_key IS ? ORDER BY post_time DESC |}
+      WHERE item_id IS ? ORDER BY post_time DESC |}
 
   let count_by_item =
-    Caqti_type.(string ->! int)
-    @@ "SELECT COUNT(*) FROM comments WHERE item_key IS ?"
+    Caqti_type.(int ->! int)
+    @@ "SELECT COUNT(*) FROM comments WHERE item_id IS ?"
 
   let select_by_share =
     (string ->* t3 caqti_type Image.t Account.t)
     @@ {|
       SELECT comments.*, author.*, items.*, item_owner.* FROM comments
-      INNER JOIN items ON items.key = comments.item_key
+      INNER JOIN items ON items.id = comments.item_id
       INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
       LEFT JOIN accounts AS author ON author.id = comments.account_id
-      WHERE item_key IN (
+      WHERE item_id IN (
         SELECT items.key FROM shares
         INNER JOIN items_of_album ON items_of_album.album_id = shares.album_id
-        INNER JOIN items ON items.key = items_of_album.item_key
+        INNER JOIN items ON items.id = items_of_album.item_id
         WHERE shares.key IS ?)
       ORDER BY post_time DESC |}
 
@@ -141,14 +141,14 @@ end
 
 open Lwt_result.Syntax
 
-let insert (module Db : Caqti_lwt.CONNECTION) ~item_key ~post_time ~author ~body
+let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~post_time ~author ~body
     =
-  let* id = Db.find Query.insert (item_key, post_time, author, body) in
+  let* id = Db.find Query.insert (item_id, post_time, author, body) in
   let+ comment, item, item_owner = Db.find Query.select_by_id id in
   to_comment comment (Image.to_item (item, item_owner))
 
-let for_item ~item_key (module Db : Caqti_lwt.CONNECTION) =
-  let+ results = Db.collect_list Query.select_by_item item_key in
+let for_item ~item_id (module Db : Caqti_lwt.CONNECTION) =
+  let+ results = Db.collect_list Query.select_by_item item_id in
   List.map
     ~f:(fun (comment, item, item_owner) ->
       to_comment comment (Image.to_item (item, item_owner)))
@@ -161,8 +161,8 @@ let for_share ~share_key (module Db : Caqti_lwt.CONNECTION) =
       to_comment comment (Image.to_item (item, item_owner)))
     results
 
-let count_for_item ~item_key (module Db : Caqti_lwt.CONNECTION) =
-  Db.find Query.count_by_item item_key
+let count_for_item ~item_id (module Db : Caqti_lwt.CONNECTION) =
+  Db.find Query.count_by_item item_id
 
 let delete ~id ~session_id (module Db : Caqti_lwt.CONNECTION) =
   Db.exec Query.delete (id, session_id)

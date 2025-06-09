@@ -6,14 +6,14 @@ module Schema : Table_intf.Schema
 
 val insert :
   (module Caqti_lwt.CONNECTION) ->
-  item_key:string ->
+  item_id:int ->
   post_time:float ->
   author:bool * string option * string option * int option ->
   body:string ->
   (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val for_item :
-  item_key:string ->
+  item_id:int ->
   (module Caqti_lwt.CONNECTION) ->
   (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
@@ -23,7 +23,7 @@ val for_share :
   (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val count_for_item :
-  item_key:string ->
+  item_id:int ->
   (module Caqti_lwt.CONNECTION) ->
   (int, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
