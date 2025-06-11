@@ -118,7 +118,7 @@ module Query = struct
     (fpath ->? caqti_type) @@ "SELECT * FROM albums WHERE path_in_library IS ?"
 
   let select_by_uuid =
-    (octets ->? caqti_type) @@ "SELECT * FROM albums WHERE uuid IS ?"
+    (octets ->! caqti_type) @@ "SELECT * FROM albums WHERE uuid IS ?"
 end
 
 let t = Query.caqti_type
@@ -136,6 +136,4 @@ let find_by_path (module Db : Caqti_lwt.CONNECTION) path =
   Db.find_opt Query.select_by_path path
 
 let find_by_uuid (module Db : Caqti_lwt.CONNECTION) ~uuid =
-  match Uuidm.of_string uuid with
-  | None -> Lwt_result.return None
-  | Some uuid -> Uuidm.to_binary_string uuid |> Db.find_opt Query.select_by_uuid
+  Db.find Query.select_by_uuid (Uuidm.to_binary_string uuid)

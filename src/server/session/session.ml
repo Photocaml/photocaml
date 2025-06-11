@@ -38,6 +38,7 @@ let get_user t =
              id = Dream.session_id t;
              username = Option.value ~default:"" (get_username t);
              (* TODO default username ?*)
+             shares = get_shares t;
            }
   | Some id ->
       let id : int = Marshal.from_string id 0 in

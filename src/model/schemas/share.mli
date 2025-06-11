@@ -2,7 +2,7 @@ open Types
 
 type t = {
   id : int option;
-  key : string;
+  key : Uuidm.t;
   enabled : bool;
   anon_comments_enabled : bool;
   anon_comments_locked : bool;
@@ -20,11 +20,16 @@ val list :
 
 val insert :
   (module Caqti_lwt.CONNECTION) ->
-  key:string ->
+  key:Uuidm.t ->
   album:Album.t ->
   (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val of_key :
   (module Caqti_lwt.CONNECTION) ->
-  share_key:string ->
+  share_key:Uuidm.t ->
   (t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val with_album :
+  (module Caqti_lwt.CONNECTION) ->
+  album:Album.t ->
+  (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t

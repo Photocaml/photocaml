@@ -1,13 +1,15 @@
 type t = {
   id : int option;
-  key : string;
+  key : Uuidm.t;
   enabled : bool;
   anon_comments_enabled : bool;
   anon_comments_locked : bool;
   album : Types.Album.t;
 }
 
-let print fmt t = Format.fprintf fmt "%s\t%s" t.key t.album.name
+let print fmt t =
+  let key = Utils.Uuid.to_string t.key in
+  Format.fprintf fmt "%s\t%s" key t.album.name
 
 module Schema = struct
   let table =
@@ -75,7 +77,7 @@ module Query = struct
         { id; key; enabled; anon_comments_enabled; anon_comments_locked; album }
         =
       Ok
-        ( ( (id, key),
+        ( ( (id, Uuidm.to_binary_string key),
             enabled,
             anon_comments_enabled,
             (anon_comments_locked, album.id) ),
@@ -87,11 +89,15 @@ module Query = struct
             anon_comments_enabled,
             (anon_comments_locked, _album_id) ),
           album ) =
+      let key =
+        Uuidm.of_binary_string key
+        |> Option.get_exn_or "Invalid UUID in database"
+      in
       Ok
         { id; key; enabled; anon_comments_enabled; anon_comments_locked; album }
     in
     let rep =
-      t2 (t4 (t2 (option int) string) bool bool (t2 bool int)) Album.t
+      t2 (t4 (t2 (option int) octets) bool bool (t2 bool int)) Album.t
     in
     custom ~encode ~decode rep
 
@@ -114,12 +120,24 @@ module Query = struct
     SELECT shares.*, albums.* FROM shares
     INNER JOIN albums ON albums.id = shares.album_id
     WHERE shares.uuid IS ?|}
+
+  let find_album_shares =
+    (int ->* caqti_type)
+    @@ {|
+    SELECT shares.*,albums.* FROM shares
+    INNER JOIN albums ON albums.id = shares.album_id
+    WHERE album_id IS ?|}
 end
 
 let list (module Db : Caqti_lwt.CONNECTION) () = Db.collect_list Query.list ()
 
 let insert (module Db : Caqti_lwt.CONNECTION) ~key ~album =
+  let key = Uuidm.to_binary_string key in
   Db.exec Query.insert (key, album.Types.Album.id)
 
 let of_key (module Db : Caqti_lwt.CONNECTION) ~share_key =
-  Db.find_opt Query.find_share share_key
+  let key = Uuidm.to_binary_string share_key in
+  Db.find_opt Query.find_share key
+
+let with_album (module Db : Caqti_lwt.CONNECTION) ~(album : Types.Album.t) =
+  Db.collect_list Query.find_album_shares album.id

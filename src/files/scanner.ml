@@ -67,7 +67,7 @@ let full_scan pool ~(config : Config.t) ?cache:_ ~folder () =
                       Option.get_exn_or "Scanner: album should have a path"
                         album.path_in_library
                     in
-                    log "New share: %S -> %a" key Fpath.pp path);
+                    log "New share: %a -> %a" Utils.Uuid.pp key Fpath.pp path);
                 Share.insert db ~key ~album)
           pool
         |> Lwt_result.iter (fun () -> Lwt.return ()))

@@ -12,13 +12,23 @@ val insert :
   body:string ->
   (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
+val by_id :
+  (module Caqti_lwt.CONNECTION) ->
+  id:int ->
+  (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) Lwt_result.t
+
 val for_item :
   item_id:int ->
   (module Caqti_lwt.CONNECTION) ->
   (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val for_share :
-  share_key:string ->
+  share_key:Uuidm.t ->
+  (module Caqti_lwt.CONNECTION) ->
+  (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val for_album :
+  album_id:int ->
   (module Caqti_lwt.CONNECTION) ->
   (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
@@ -29,6 +39,5 @@ val count_for_item :
 
 val delete :
   id:int ->
-  session_id:string ->
   (module Caqti_lwt.CONNECTION) ->
   (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t

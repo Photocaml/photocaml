@@ -60,7 +60,7 @@ module Album = struct
 end
 
 module User = struct
-  type anon = { id : string; username : string }
+  type anon = { id : string; username : string; shares : String.Set.t }
   type id = Anonymous of anon | Registered of Account.t
   type t = { id : id }
 

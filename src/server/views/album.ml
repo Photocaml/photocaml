@@ -48,8 +48,8 @@ let gallery images =
 
 let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
-let html request ~share_key ?item_key:active_item_key ~config ~all_comments
-    album images =
+let html request ~share_key ~is_share ?item_key:active_item_key ~config
+    ~all_comments album images =
   let csrf_token = Dream.csrf_token request in
   let session = Session.of_request request in
   let%lwt user = Session.get_user session in
@@ -116,10 +116,11 @@ let html request ~share_key ?item_key:active_item_key ~config ~all_comments
   in
   let columns =
     let comments =
+      log.debug (fun l -> l "Found %i comments" (List.length all_comments));
       List.map all_comments ~f:(fun (c : Comment.t) ->
           let key = Utils.Uuid.to_string c.item.uuid in
           let src = Route.item c.item Thumbnail in
-          Comment.to_message c |> Fragment.comment_with_thumbnail ~key ~src)
+          Comment.to_message user c |> Fragment.comment_with_thumbnail ~key ~src)
     in
     Tag.section
       [
@@ -131,7 +132,13 @@ let html request ~share_key ?item_key:active_item_key ~config ~all_comments
           ];
       ]
   in
-  let body_data = [ ("share-key", share_key) ] in
+  let body_data =
+    if is_share then [ ("share-key", share_key) ]
+    else
+      [
+        ("album-key", Utils.Uuid.to_string album.uuid); ("share-key", share_key);
+      ]
+  in
   let additional_meta_items =
     match !current_item with
     | Some item ->
@@ -156,8 +163,8 @@ let html request ~share_key ?item_key:active_item_key ~config ~all_comments
   in
   Lwt.return @@ Format.asprintf "%a" (Tyxml.Html.pp ()) html
 
-let show_images ~(context : Config.Context.t) ?item_key ~all_comments request
-    album images =
+let show_images ~(context : Config.Context.t) ?item_key ~is_share ~all_comments
+    request album images =
   let images =
     List.sort
       ~cmp:(fun i1 i2 ->
@@ -177,7 +184,7 @@ let show_images ~(context : Config.Context.t) ?item_key ~all_comments request
   in
   let share_key = Option.value ~default:"" context.share_key in
   let%lwt html =
-    html request ~config:context.config ~share_key ?item_key ~all_comments album
-      images
+    html request ~config:context.config ~share_key ?item_key ~is_share
+      ~all_comments album images
   in
   Dream.html html

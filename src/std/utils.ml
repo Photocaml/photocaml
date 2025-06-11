@@ -56,6 +56,17 @@ module Error_handling = struct
 
   let lwt_log_caqti_error (log : Dream.sub_log) f =
     Lwt_result.map_error (log_caqti_error log) f
+
+  let log_call_or_retrieve_error (log : Dream.sub_log) err =
+    Lwt_result.map_error
+      (fun err ->
+        log.error (fun log ->
+            match err with
+            | #Caqti_error.call_or_retrieve as err ->
+                log "%a" Caqti_error.pp err
+            | _ -> ());
+        err)
+      err
 end
 
 module Mime = struct

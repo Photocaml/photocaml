@@ -46,6 +46,7 @@ struct
     El.fold_find_by_selector bind_delete_button ~root selector ()
 
   let show_comments coms =
+    Console.log [ "Show comment"; coms ];
     let for_item item =
       let item_comments =
         List.filter coms ~f:(fun { Messages.Comment.item_key; _ } ->

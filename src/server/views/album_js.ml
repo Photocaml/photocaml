@@ -6,10 +6,12 @@ open Html_utils
 
 module Comments_source (S : sig
   val share_key : string
+  val album_key : string option
 end) =
 struct
   module Comment = Messages.Comment
 
+  let () = ignore S.share_key
   let comments = ref @@ Fut.ok []
   let subscribers = ref []
 
@@ -25,7 +27,12 @@ struct
     let open Brr_io in
     let open Fut.Result_syntax in
     Console.log [ "Fetching comments" ];
-    let url = Format.sprintf "/api/share/%s/comments" S.share_key in
+
+    let url =
+      match S.album_key with
+      | Some key -> Format.sprintf "/api/comments/album/%s" key
+      | None -> Format.sprintf "/api/share/%s/comments" S.share_key
+    in
     let result =
       let* response = Fetch.url @@ Jstr.v url in
       let+ json = Fetch.Response.as_body response |> Fetch.Body.text in
@@ -86,6 +93,9 @@ module On_load () = struct
   let share_key =
     El.at (Jstr.v "data-share-key") body
     |> Option.get_exn_or "" |> Jstr.to_string
+
+  let album_key =
+    El.at (Jstr.v "data-album-key") body |> Option.map Jstr.to_string
 
   let on_url_copied () =
     Bindings.El.set_inner_html share_btn "<strong>Lien copié !</strong>";
@@ -169,6 +179,7 @@ module Main () = struct
 
   module Comments = Comments_source (struct
     let share_key = share_key
+    let album_key = album_key
   end)
 
   module Sidebar = Sidebar_js.On_load (Comments)

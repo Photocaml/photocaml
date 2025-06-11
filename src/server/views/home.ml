@@ -1,5 +1,5 @@
 let share_card { Model.Share.album; key; _ } =
-  let uri = Format.sprintf "/share/%s" key in
+  let uri = Format.sprintf "/share/%a" Utils.Uuid.pp key in
   let open Tyxml.Html in
   a
     ~a:[ a_class [ "button"; "is-larged"; "is-outlined" ]; a_href uri ]

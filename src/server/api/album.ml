@@ -19,6 +19,9 @@ let create ~(config : Config.t) request =
         Dream.sql request (Album.insert ~uuid ~name ~owner ~description)
       with
       | Ok album ->
+          let open Lwt.Syntax in
+          let key = Utils.Uuid.new_random_uuid_v4 () in
+          let* _ = Dream.sql request (Share.insert ~key ~album) in
           let album_route = album_route album in
           Dream.redirect ~status:`See_Other request album_route
       | Error _ -> Dream.empty `Bad_Request)

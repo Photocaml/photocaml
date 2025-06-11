@@ -25,7 +25,7 @@ val update :
 
 val images_of_share :
   (module Caqti_lwt.CONNECTION) ->
-  key:string ->
+  key:Uuidm.t ->
   (Types.Image.t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val images_of_album :
@@ -49,7 +49,7 @@ val find_by_key :
   (Types.Image.t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val is_image_of_share :
-  image_key:string ->
+  image_id:int ->
   Share.t ->
   (module Caqti_lwt.CONNECTION) ->
   (bool, [> Caqti_error.call_or_retrieve ]) result Lwt.t

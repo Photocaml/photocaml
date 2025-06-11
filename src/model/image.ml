@@ -98,3 +98,8 @@ let is_image_of_share = is_image_of_share
 let images_of_share = images_of_share
 let images_of_album = images_of_album
 let find_by_key = find_by_key
+
+let with_item request ~default uuid f =
+  let open Lwt.Syntax in
+  let* result = Dream.sql request (find_by_key ~uuid) in
+  match result with Ok (Some item) -> f item | Error _ | Ok None -> default

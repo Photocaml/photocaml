@@ -4,10 +4,12 @@ open Lwt.Syntax
 let log = Config.sub_log "photocaml.album"
 
 let with_album ~config ~f (request : Dream.request) =
-  let uuid = Dream.param request "album_uuid" in
-  match%lwt Dream.sql request (Model.Album.find_by_uuid ~uuid) with
-  | Ok (Some album) -> f ~config request album
-  | _ -> Dream.not_found request
+  match Uuidm.of_string (Dream.param request "album_uuid") with
+  | None -> Dream.not_found request
+  | Some uuid -> (
+      match%lwt Dream.sql request (Model.Album.find_by_uuid ~uuid) with
+      | Ok album -> f ~config request album
+      | _ -> Dream.not_found request)
 
 let show ~config request ({ Model.Album.id = album_id; _ } as album) =
   Session.handle_with_authorized_user_exn request
@@ -18,11 +20,24 @@ let show ~config request ({ Model.Album.id = album_id; _ } as album) =
     |> Utils.Error_handling.lwt_log_caqti_error log
   with
   | Ok images ->
+      let* all_comments =
+        let+ result =
+          Dream.sql request (Model.Comment.for_album ~album_id:album.id)
+        in
+        Result.get_exn result
+      in
+      let* shares = Dream.sql request (Model.Share.with_album ~album) in
+      let share_key =
+        match shares with
+        | Ok (s :: _) -> s.key |> Utils.Uuid.to_string
+        | _ -> ""
+      in
       let context =
         (* todo: why are we doing that ? *)
-        Config.Context.make ~share_key:"" config
+        Config.Context.make ~share_key config
       in
-      Views.Album.show_images ~context ~all_comments:[] request album images
+      Views.Album.show_images ~context ~all_comments ~is_share:false request
+        album images
   | _ -> Dream.empty `Internal_Server_Error
 
 let upload_image ~config:_ request album =

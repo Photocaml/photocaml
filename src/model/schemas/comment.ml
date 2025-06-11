@@ -75,7 +75,8 @@ module Query = struct
     let encode { id; item_id; post_time; author; text } =
       let author =
         match author with
-        | Anonymous { id; username } -> (true, Some id, Some username, None)
+        | Anonymous { id; username; shares = _ } ->
+            (true, Some id, Some username, None)
         | Registered { id; _ } -> (false, None, None, Some id)
       in
       Ok (id, item_id, post_time, author, text, None)
@@ -84,7 +85,7 @@ module Query = struct
       let author =
         match (author, account) with
         | (true, Some id, Some username, None), None ->
-            User.Anonymous { id; username }
+            User.Anonymous { id; username; shares = String.Set.empty }
         | (false, None, None, Some _), Some account -> Registered account
         | _ -> raise (Invalid_argument "Must be anon or author")
       in
@@ -105,38 +106,47 @@ module Query = struct
     @@ {|SELECT comments.*, author.*, items.*, item_owner.* FROM comments
       INNER JOIN items ON items.id = comments.item_id
       INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
-      INNER JOIN accounts AS author ON author.id = comments.account_id
-      WHERE item_id IS ? ORDER BY post_time DESC |}
+      LEFT JOIN accounts AS author ON author.id = comments.account_id
+      WHERE comments.id IS ? |}
 
   let select_by_item =
     Caqti_type.(int ->* t3 caqti_type Image.t Account.t)
     @@ {|SELECT comments.*, author.*, items.*, item_owner.* FROM comments
       INNER JOIN items ON items.id = comments.item_id
       INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
-      INNER JOIN accounts AS author ON author.id = comments.account_id
-      WHERE item_id IS ? ORDER BY post_time DESC |}
+      LEFT JOIN accounts AS author ON author.id = comments.account_id
+      WHERE comments.item_id IS ? ORDER BY post_time DESC |}
 
   let count_by_item =
     Caqti_type.(int ->! int)
     @@ "SELECT COUNT(*) FROM comments WHERE item_id IS ?"
 
   let select_by_share =
-    (string ->* t3 caqti_type Image.t Account.t)
+    (octets ->* t3 caqti_type Image.t Account.t)
     @@ {|
       SELECT comments.*, author.*, items.*, item_owner.* FROM comments
       INNER JOIN items ON items.id = comments.item_id
       INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
       LEFT JOIN accounts AS author ON author.id = comments.account_id
       WHERE item_id IN (
-        SELECT items.key FROM shares
+        SELECT items.id FROM shares
         INNER JOIN items_of_album ON items_of_album.album_id = shares.album_id
         INNER JOIN items ON items.id = items_of_album.item_id
-        WHERE shares.key IS ?)
+        WHERE shares.uuid IS ?)
+      ORDER BY post_time DESC |}
+
+  let select_by_album =
+    (int ->* t3 caqti_type Image.t Account.t)
+    @@ {|
+      SELECT comments.*, author.*, items.*, item_owner.* FROM comments
+      INNER JOIN items ON items.id = comments.item_id
+      INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
+      LEFT JOIN accounts AS author ON author.id = comments.account_id
+      WHERE item_id IN (SELECT item_id FROM items_of_album WHERE album_id IS ?)
       ORDER BY post_time DESC |}
 
   let delete =
-    Caqti_type.(t2 int string ->. unit)
-    @@ "DELETE FROM comments WHERE id IS ? AND anon_id IS ?"
+    Caqti_type.(int ->. unit) @@ "DELETE FROM comments WHERE id IS ? "
 end
 
 open Lwt_result.Syntax
@@ -144,6 +154,10 @@ open Lwt_result.Syntax
 let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~post_time ~author ~body
     =
   let* id = Db.find Query.insert (item_id, post_time, author, body) in
+  let+ comment, item, item_owner = Db.find Query.select_by_id id in
+  to_comment comment (Image.to_item (item, item_owner))
+
+let by_id (module Db : Caqti_lwt.CONNECTION) ~id =
   let+ comment, item, item_owner = Db.find Query.select_by_id id in
   to_comment comment (Image.to_item (item, item_owner))
 
@@ -155,7 +169,18 @@ let for_item ~item_id (module Db : Caqti_lwt.CONNECTION) =
     results
 
 let for_share ~share_key (module Db : Caqti_lwt.CONNECTION) =
+  let share_key = Uuidm.to_binary_string share_key in
   let+ results = Db.collect_list Query.select_by_share share_key in
+  List.map
+    ~f:(fun (comment, item, item_owner) ->
+      to_comment comment (Image.to_item (item, item_owner)))
+    results
+
+let for_album ~album_id (module Db : Caqti_lwt.CONNECTION) =
+  let+ results =
+    Db.collect_list Query.select_by_album album_id
+    |> Utils.Error_handling.log_call_or_retrieve_error log
+  in
   List.map
     ~f:(fun (comment, item, item_owner) ->
       to_comment comment (Image.to_item (item, item_owner)))
@@ -164,5 +189,4 @@ let for_share ~share_key (module Db : Caqti_lwt.CONNECTION) =
 let count_for_item ~item_id (module Db : Caqti_lwt.CONNECTION) =
   Db.find Query.count_by_item item_id
 
-let delete ~id ~session_id (module Db : Caqti_lwt.CONNECTION) =
-  Db.exec Query.delete (id, session_id)
+let delete ~id (module Db : Caqti_lwt.CONNECTION) = Db.exec Query.delete id

@@ -3,21 +3,30 @@ open Schemas.Comment
 
 let log = Config.sub_log "model"
 
-let to_message ?session_id { text; id; item; author; _ } =
+let to_message (user : Types.User.id) { text; id; item; author; _ } =
   match author with
-  | Anonymous { id = user_id; username } ->
+  | Anonymous { id = author_id; username; _ } ->
       let editor =
-        Option.map_or ~default:false (String.equal user_id) session_id
+        match user with
+        | Anonymous { id; _ } when String.equal author_id id -> true
+        | _ -> false
       in
-      let item_key = Uuidm.to_binary_string item.uuid in
+      let item_key = Utils.Uuid.to_string item.uuid in
       { Messages.Comment.id; item_key; text; username; editor }
-  | _ -> failwith "not implemented"
+  | Registered { id = author_id; username; _ } ->
+      let editor =
+        match user with
+        | Registered { id; _ } when Int.equal author_id id -> true
+        | _ -> false
+      in
+      let item_key = Utils.Uuid.to_string item.uuid in
+      { Messages.Comment.id; item_key; text; username; editor }
 
 let insert (item : Image.t) ~body author db =
   let post_time = Unix.gettimeofday () in
   let author =
     match author with
-    | User.Anonymous { id; username } -> (true, Some id, Some username, None)
+    | User.Anonymous { id; username; _ } -> (true, Some id, Some username, None)
     | Registered { id; _ } -> (false, None, None, Some id)
   in
   insert db ~item_id:item.id ~post_time ~author ~body
@@ -25,4 +34,6 @@ let insert (item : Image.t) ~body author db =
 let delete = delete
 let for_item = for_item
 let for_share = for_share
+let for_album = for_album
 let count_for_item = count_for_item
+let by_id = by_id

@@ -3,15 +3,20 @@ open Import
 let log = Config.sub_log "photocaml.share"
 
 let handler ~config (request : Dream.request) =
-  let share_key = Dream.param request "sharing_key" in
+  let share_key =
+    Dream.param request "sharing_key"
+    |> Uuidm.of_string
+    |> Option.get_exn_or "should be a correct uuid"
+  in
   let item_key = Option.wrap (Dream.param request) "item_key" in
 
   match%lwt Dream.sql request (Model.Share.of_key ~share_key) with
   | Ok (Some share) -> (
       (* We add the share key to the session *)
-      log.debug (fun log -> log "Adding share key to session %s" share_key);
+      let key = Utils.Uuid.to_string share_key in
+      log.debug (fun log -> log "Adding share key to session %s" key);
       let session = Session.of_request request in
-      let%lwt () = Session.add_share session ~share_key in
+      let%lwt () = Session.add_share session ~share_key:key in
       match%lwt
         Dream.sql request @@ Model.Image.images_of_share ~key:share_key
       with
@@ -37,9 +42,9 @@ let handler ~config (request : Dream.request) =
           in
 
           (* todo: seems like a bad use of a "context", better store the session itself  *)
-          let context = Config.Context.make ~share_key config in
-          Views.Album.show_images ~context ?item_key ~all_comments request
-            share.album images
+          let context = Config.Context.make ~share_key:key config in
+          Views.Album.show_images ~context ?item_key ~is_share:true
+            ~all_comments request share.album images
       | Error err ->
           log.error (fun log -> log "Oups: %a" Caqti_error.pp err);
           Dream.not_found request)

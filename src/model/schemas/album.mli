@@ -22,5 +22,5 @@ val find_by_path :
 
 val find_by_uuid :
   (module Caqti_lwt.CONNECTION) ->
-  uuid:string ->
-  (t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  uuid:Uuidm.t ->
+  (t, [> Caqti_error.call_or_retrieve ]) result Lwt.t

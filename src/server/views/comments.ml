@@ -148,8 +148,11 @@ let html_to_string html = Format.asprintf "%a" (Tyxml.Html.pp ()) html
 let show request =
   let item_key = Dream.param request "item_key" in
   log.debug (fun log -> log "Item key is %S" item_key);
-  (* TODO Authorization should be reworked now that there are user accounts *)
-  if%lwt Api.Comment.authorized request ~item_key then
-    Session.handle_with_user_or_unauthorized request @@ fun user ->
-    Dream.html @@ html_to_string @@ html request user item_key
-  else Dream.empty `Unauthorized
+  match Uuidm.of_string item_key with
+  | None -> Dream.empty `Bad_Request
+  | Some uuid ->
+      Model.Image.with_item request uuid ~default:(Dream.empty `Not_Found)
+      @@ fun item ->
+      Session.handle_with_authorized_user_exn request (Image (item, `Comment))
+      @@ fun (User u) ->
+      Dream.html @@ html_to_string @@ html request u.id item_key

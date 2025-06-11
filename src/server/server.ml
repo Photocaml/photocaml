@@ -88,8 +88,9 @@ let main (config : Config.t) interface port base_url single () =
                    @@ Album.upload_image_api ~config;
                    post "/comment/post" @@ Api.Comment.post;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
-                   get "/share/:share_key/comments" Api.Comment.of_share;
                    get "/comments/:item_key" Api.Comment.list;
+                   get "/comments/album/:album_key" Api.Comment.of_album;
+                   get "/share/:share_key/comments" Api.Comment.of_share;
                  ];
                get "/comments/form/:item_key" Views.Comments.show;
                get "/comments/form" not_found;

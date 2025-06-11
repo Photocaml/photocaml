@@ -178,7 +178,7 @@ module Query = struct
   let _select_all = (unit ->* caqti_type) @@ "SELECT * FROM items"
 
   let images_of_share =
-    (string ->* t2 caqti_type Account.t)
+    (octets ->* t2 caqti_type Account.t)
     @@ "SELECT items.*,accounts.* FROM shares\n\
        \    INNER JOIN items_of_album ON items_of_album.album_id = \
         shares.album_id\n\
@@ -194,13 +194,13 @@ module Query = struct
        \    WHERE items.id IS items_of_album.item_id"
 
   let is_image_of_share =
-    (t2 string string ->! bool)
+    (t2 int octets ->! bool)
     @@ {|
         SELECT EXISTS(
           SELECT 1
             FROM items_of_album
           INNER JOIN albums ON albums.id = items_of_album.album_id
-          INNER JOIN items  ON items.item_uuid = ?
+          INNER JOIN items  ON items.id = ?
           INNER JOIN shares ON shares.album_id = albums.id
             WHERE items_of_album.item_id IS items.id
               AND shares.uuid IS ?)|}
@@ -226,6 +226,7 @@ let update (module Db : Caqti_lwt.CONNECTION) t =
   Db.exec Query.update (to_db_repr t)
 
 let images_of_share (module Db : Caqti_lwt.CONNECTION) ~key =
+  let key = Uuidm.to_binary_string key in
   let+ results = Db.collect_list Query.images_of_share key in
   List.map ~f:to_item results
 
@@ -245,6 +246,7 @@ let find_by_key (module DB : Caqti_lwt.CONNECTION) ~uuid =
   let+ result = DB.find_opt Query.select_by_key (Uuidm.to_binary_string uuid) in
   Option.map to_item result
 
-let is_image_of_share ~image_key (share : Share.t)
+let is_image_of_share ~image_id (share : Share.t)
     (module Db : Caqti_lwt.CONNECTION) =
-  Db.find Query.is_image_of_share (image_key, share.key)
+  let key = Uuidm.to_binary_string share.key in
+  Db.find Query.is_image_of_share (image_id, key)
