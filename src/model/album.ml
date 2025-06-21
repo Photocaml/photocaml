@@ -2,7 +2,13 @@ open Schemas.Album
 include Types.Album
 
 let log = Config.sub_log "photocaml.model.album"
-let validate_album_name name = not (String.is_empty name)
+
+let validate_album_name name =
+  (* TODO we are better than that. *)
+  (not (String.contains name '/'))
+  && (not (String.contains name '.'))
+  && (not (String.contains name '\\'))
+  && not (String.is_empty name)
 
 let insert ?owner ?path ?path_in_library ~uuid ~name ~description db =
   if validate_album_name name then
