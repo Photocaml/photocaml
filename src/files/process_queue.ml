@@ -23,3 +23,7 @@ let max_concurrency =
 
 let queue = Lwt_stream.iter_n ~max_concurrency (fun f -> f ()) queue
 (* TODO should we wait for this at some point ? Before closing the server ? *)
+(* Does closing the stream allows for the iteration to finish ? *)
+
+let wait_for_current () =
+  Hashtbl.values_list current |> Lwt.all |> Lwt.map ignore

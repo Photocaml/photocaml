@@ -100,10 +100,6 @@ let log_error err =
 
 let log_error_lwt err = Lwt.return @@ log_error err
 
-let provision (module Db : Caqti_lwt.CONNECTION) =
-  log.info (fun log -> log "Provisioning database");
-  Lwt_result.return ()
-
 let init config (module Db : Caqti_lwt.CONNECTION) =
   let%lwt _ = set_foreign (module Db) `On in
   let db = (module Db : Caqti_lwt.CONNECTION) in

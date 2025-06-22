@@ -31,7 +31,7 @@ let list_images ~config ~folder () =
     log.debug (fun log -> log "Found %a" Fpath.pp file);
     Lwt.return
     @@
-    if String.equal_caseless ".jpg" @@ Fpath.get_ext file then
+    if Utils.Mime.is_jpeg @@ Fpath.to_string file then
       (Model.Image.(make_source ~config ~path:file stats) :: acc_file, acc_dir)
     else (acc_file, acc_dir)
   in
@@ -102,6 +102,11 @@ let add_or_update_item ~config caqti_pool (source : Image.source) =
                  source)
               caqti_pool
           in
+          let () =
+            Process_queue.push (Initial_processing image.id) (fun () ->
+                let dest_dir = Paths.Managed.item ~config image () in
+                Process.on_scan ~config ~dest_dir image)
+          in
           Option.some image
         end
       | _ ->
@@ -162,7 +167,5 @@ let offline_scan (config : Config.t) warmup folder =
         pool
     in
     let* images = full_scan pool ~config ?cache ~folder () in
-    let+ _ =
-      Caqti_lwt_unix.Pool.use (* todo should be optional*) Db.provision pool
-    in
+    let+ () = Process_queue.wait_for_current () in
     ignore images

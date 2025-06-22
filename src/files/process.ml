@@ -154,3 +154,10 @@ let on_upload ~config temp_file dest_dir (db_placeholder : Model.Image.t) =
     metadata;
     source = { db_placeholder.source with st_ctime; st_mtime; st_size };
   }
+
+let on_scan ~(config : Config.t) ~dest_dir (img : Image.t) =
+  let* () = Utils.Path.mkdirs ~perm:0o700 dest_dir in
+  let size = config.full_image_max_size in
+  let source = Fpath.(config.library_folder // img.source.path_in_library) in
+  let dest = Fpath.(dest_dir / Paths.Variant.jpeg Full) in
+  run_with_log @@ vips_fine_resize ~size ~source ~dest

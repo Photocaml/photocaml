@@ -21,7 +21,8 @@
   otocaml.scanner  INFO Found new image with path local_user/album1/DSC_1265.JPG
   l.model.account  INFO Successfully created new user: "local_user"
   aml.model.album  INFO Creating album local_user/album1/
-         database  INFO Provisioning database
+  otocaml.process  INFO Processing file2333 local_user/album1/DSC_1265.JPG
+  otocaml.process  INFO Processing file ../test_library/local_user/album1/DSC_1265.JPG
 
   $ ls cache/*/*
   ls: cache/*/*: No such file or directory
@@ -33,11 +34,25 @@ Perform a full warmup
   otocaml.scanner  INFO Scanning folder ../test_library/, library folder is ../test_library/
          database  INFO Expected/Current schema version 3/3
   otocaml.scanner  INFO Found known image with path local_user/album1/DSC_1265.JPG
-         database  INFO Provisioning database
 
   $ ls cache/*/*
   ls: cache/*/*: No such file or directory
   [1]
+
+  $ tree data
+  data
+  |-- db.sqlite
+  |-- db.sqlite.bak
+  `-- users
+      `-- B0
+          `-- 17
+              `-- 00000000-0001-788E-B017-4B0EE21DD15C
+                  `-- B6
+                      `-- A9
+                          `-- 00000000-0003-7964-B6A9-0395460B70A0
+                              `-- full.jpeg
+  
+  8 directories, 3 files
 
 $ code data/db.sqlite
 
@@ -47,4 +62,3 @@ No caching when calling again
   otocaml.scanner  INFO Scanning folder ../test_library/, library folder is ../test_library/
          database  INFO Expected/Current schema version 3/3
   otocaml.scanner  INFO Found known image with path local_user/album1/DSC_1265.JPG
-         database  INFO Provisioning database
