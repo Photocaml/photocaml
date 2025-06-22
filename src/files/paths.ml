@@ -64,7 +64,11 @@ let source_when_ready ~config (image : Image.t) =
         | Some waiter -> waiter
       in
       Managed_directory (Managed.item ~config image ())
-  | _ -> Lwt.return (Source_file image.source.path)
+  | _ ->
+      let local_path =
+        Fpath.(config.library_folder // image.source.path_in_library)
+      in
+      Lwt.return (Source_file local_path)
 
 (* [path_of_variant ~source variant] returns the complete path to a file:
    - [Source] are in the source folder. [Managed] source files names are
@@ -72,6 +76,8 @@ let source_when_ready ~config (image : Image.t) =
    - [Full] are in a managed data/users folder
    - [Thumbnail] and [Tiles] are *)
 let path_of_variant ~config ~source (item : Image.t) (variant : Variant.t) =
+  (* TODO This matching shows that the "kind" abstrzaction is not the good one
+     *)
   match (source, variant) with
   | Source_file src, Source -> src
   | Source_file _, Full ->
