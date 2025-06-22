@@ -24,7 +24,8 @@ let create_account (config : Config.t) =
   let* () = Lwt_io.print "Enter password (min 16 characters)\n" in
   let* password = Lwt_io.(read_line stdin) in
   let* result =
-    Model.Account.create ~config db ~username ~password ~email:None ()
+    Model.Account.create ~config db ~username ~local:false
+      ~password:(Some password) ~email:None ()
   in
   match result with
   | Error `Existing_username -> Lwt_io.print "Error: Already existing username."

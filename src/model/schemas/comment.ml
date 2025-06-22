@@ -6,13 +6,13 @@ module Schema = struct
   let table =
     {| CREATE TABLE comments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      item_id VARCHAR(255),
+      item_key VARCHAR(255),
       post_time FLOAT,
       anonymous BOOLEAN,
       anon_id VARCHAR(255),
       anon_name VARCHAR(255),
       text BLOB,
-      FOREIGN KEY(item_id) REFERENCES items(key)) |}
+      FOREIGN KEY(item_key) REFERENCES items(key)) |}
 
   let table_v2 =
     {| CREATE TABLE comments_v2 (
@@ -37,7 +37,7 @@ module Schema = struct
       Migration.Query
         {| INSERT INTO comments_v2
            SELECT comments.id, items.id, post_time, anonymous, NULL, anon_id, anon_name, text
-           FROM comments INNER JOIN items ON hex(comments.item_id) = hex(items.key) |}
+           FROM comments INNER JOIN items ON hex(comments.item_key) = hex(items.key) |}
     in
     Migration_utils.alter_table ~table_name:"comments"
       ~temp_table_name:"comments_v2" ~temp_table:table_v2 ~copy ()
@@ -155,17 +155,17 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~post_time ~author ~body
     =
   let* id = Db.find Query.insert (item_id, post_time, author, body) in
   let+ comment, item, item_owner = Db.find Query.select_by_id id in
-  to_comment comment (Image.to_item (item, item_owner))
+  to_comment comment (Image.to_item (item, item_owner, None))
 
 let by_id (module Db : Caqti_lwt.CONNECTION) ~id =
   let+ comment, item, item_owner = Db.find Query.select_by_id id in
-  to_comment comment (Image.to_item (item, item_owner))
+  to_comment comment (Image.to_item (item, item_owner, None))
 
 let for_item ~item_id (module Db : Caqti_lwt.CONNECTION) =
   let+ results = Db.collect_list Query.select_by_item item_id in
   List.map
     ~f:(fun (comment, item, item_owner) ->
-      to_comment comment (Image.to_item (item, item_owner)))
+      to_comment comment (Image.to_item (item, item_owner, None)))
     results
 
 let for_share ~share_key (module Db : Caqti_lwt.CONNECTION) =
@@ -173,7 +173,7 @@ let for_share ~share_key (module Db : Caqti_lwt.CONNECTION) =
   let+ results = Db.collect_list Query.select_by_share share_key in
   List.map
     ~f:(fun (comment, item, item_owner) ->
-      to_comment comment (Image.to_item (item, item_owner)))
+      to_comment comment (Image.to_item (item, item_owner, None)))
     results
 
 let for_album ~album_id (module Db : Caqti_lwt.CONNECTION) =
@@ -183,7 +183,7 @@ let for_album ~album_id (module Db : Caqti_lwt.CONNECTION) =
   in
   List.map
     ~f:(fun (comment, item, item_owner) ->
-      to_comment comment (Image.to_item (item, item_owner)))
+      to_comment comment (Image.to_item (item, item_owner, None)))
     results
 
 let count_for_item ~item_id (module Db : Caqti_lwt.CONNECTION) =

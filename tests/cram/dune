@@ -4,7 +4,7 @@
  (applies_to :whole_subtree)
  (deps
   %{bin:photocaml}
-  (source_tree data)))
+  (source_tree test_library)))
 
 (cram
  (applies_to share)

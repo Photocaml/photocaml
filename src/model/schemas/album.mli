@@ -9,6 +9,7 @@ val insert :
   (module Caqti_lwt.CONNECTION) ->
   uuid:Uuidm.t ->
   owner:int option ->
+  is_local:bool ->
   name:string ->
   description:string ->
   path:Fpath.t option ->

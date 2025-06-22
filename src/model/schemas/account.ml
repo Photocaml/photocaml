@@ -2,7 +2,7 @@ open Types.Account
 
 let log = Config.sub_log "photocaml.model.account"
 
-type with_password = { account : t; password : Argon2.ID.encoded }
+type with_password = { account : t; password : Argon2.ID.encoded option }
 
 module Schema = struct
   let table =
@@ -11,6 +11,7 @@ module Schema = struct
       uuid BLOB UNIQUE NOT NULL,
       active BOOLEAN DEFAULT true,
       username VARCHAR(255) UNIQUE,
+      is_local BOOLEAN DEFAULT false,
       password BLOB,
       email VARCHAR(255) DEFAULT NULL UNIQUE,
       email_verified FLOAT DEFAULT NULL,
@@ -32,7 +33,8 @@ module Query = struct
 
   let typ_v1 =
     let open Caqti_type.Std in
-    t9 int octets bool string octets (option string) (option float) float quota
+    t10 int octets bool string bool (option octets) (option string)
+      (option float) float quota
 
   let caqti_type =
     let encode
@@ -43,6 +45,7 @@ module Query = struct
               uuid;
               active;
               username;
+              is_local;
               email;
               email_verified;
               date_created;
@@ -55,7 +58,8 @@ module Query = struct
           Uuidm.to_binary_string uuid,
           active,
           username,
-          Marshal.to_string password [],
+          is_local,
+          Option.map (fun password -> Marshal.to_string password []) password,
           email,
           email_verified,
           date_created,
@@ -66,6 +70,7 @@ module Query = struct
           uuid,
           active,
           username,
+          is_local,
           password,
           email,
           email_verified,
@@ -75,7 +80,9 @@ module Query = struct
         Uuidm.of_binary_string uuid
         |> Option.get_exn_or "Invalid UUID in database"
       in
-      let password : Argon2.ID.encoded = Marshal.from_string password 0 in
+      let password : Argon2.ID.encoded option =
+        Option.map (fun password -> Marshal.from_string password 0) password
+      in
       Ok
         {
           account =
@@ -84,6 +91,7 @@ module Query = struct
               uuid;
               active;
               username;
+              is_local;
               email;
               email_verified;
               date_created;
@@ -101,6 +109,7 @@ module Query = struct
           uuid,
           active,
           username,
+          is_local,
           _password,
           email,
           email_verified,
@@ -116,6 +125,7 @@ module Query = struct
           uuid;
           active;
           username;
+          is_local;
           email;
           email_verified;
           date_created;
@@ -123,21 +133,25 @@ module Query = struct
         }
     in
     let rep =
-      t9 int octets bool string octets (option string) (option float) float
-        quota
+      t10 int octets bool string bool (option octets) (option string)
+        (option float) float quota
     in
     custom ~encode ~decode rep
 
   let insert =
     (* TODO should we enforce validation via types ? *)
-    t8 octets bool string octets (option string) (option float) float quota
+    t9 octets bool string bool (option octets) (option string) (option float)
+      float quota
     ->! int
-    @@ "INSERT INTO accounts (uuid,active, username, password, email, \
-        email_verified, date_created, quota_mb) VALUES (?,?,?,?,?,?,?,?) \
-        RETURNING id"
+    @@ "INSERT INTO accounts (uuid,active, username, is_local, password, \
+        email, email_verified, date_created, quota_mb) VALUES \
+        (?,?,?,?,?,?,?,?,?) RETURNING id"
 
   let select_by_name =
     "SELECT * FROM accounts WHERE username IS ?" |> string ->? caqti_type
+
+  let select_by_name_no_password =
+    "SELECT * FROM accounts WHERE username IS ?" |> string ->? without_password
 
   let select_by_email =
     "SELECT * FROM accounts WHERE email IS ?" |> string ->? without_password
@@ -154,11 +168,14 @@ let find_by_id (module Db : Caqti_lwt.CONNECTION) ~id =
 let find_by_username (module Db : Caqti_lwt.CONNECTION) ~username =
   Db.find_opt Query.select_by_name username
 
+let find_by_name (module Db : Caqti_lwt.CONNECTION) ~name =
+  Db.find_opt Query.select_by_name_no_password name
+
 let find_by_email (module Db : Caqti_lwt.CONNECTION) ~email =
   Db.find_opt Query.select_by_email email
 
-let create (module Db : Caqti_lwt.CONNECTION) ~uuid ~active ~username ~password
-    ~email ~email_verified ~date_created ~quota =
+let create (module Db : Caqti_lwt.CONNECTION) ~uuid ~active ~username ~is_local
+    ~password ~email ~email_verified ~date_created ~quota =
   let open Lwt_result.Syntax in
   let+ id =
     let uuid = Uuidm.to_binary_string uuid in
@@ -166,10 +183,21 @@ let create (module Db : Caqti_lwt.CONNECTION) ~uuid ~active ~username ~password
       ( uuid,
         active,
         username,
+        is_local,
         password,
         email,
         email_verified,
         date_created,
         quota )
   in
-  { id; uuid; active; username; email; email_verified; date_created; quota }
+  {
+    id;
+    uuid;
+    active;
+    username;
+    is_local;
+    email;
+    email_verified;
+    date_created;
+    quota;
+  }

@@ -4,12 +4,13 @@ type t = {
   id : int option;
   uuid : Uuidm.t;
   owner_id : int;
+  primary_album_id : int option;
   source : Types.Image.source;
   metadata : Types.Metadata.t;
 }
 
 val t : t Caqti_type.t
-val to_item : t * Types.Account.t -> Types.Image.t
+val to_item : t * Types.Account.t * Types.Album.t option -> Types.Image.t
 
 module Schema : Table_intf.Schema
 

@@ -33,9 +33,10 @@ module Schema = struct
       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
       uuid BLOB UNIQUE NOT NULL,
       owner_id INTEGER,
+      primary_album INTEGER,
       name VARCHAR(255),
       source_path VARCHAR(255),
-      path_in_library VARCHAR(255),
+      path_in_library VARCHAR(255) UNIQUE,
       st_size INT,
       st_mtime FLOAT,
       st_ctime FLOAT,
@@ -43,7 +44,8 @@ module Schema = struct
 
   let v3_type =
     Caqti_type.Std.(
-      t10 (option int) octets int string fpath fpath int float float octets)
+      t11 (option int) octets int (option int) string fpath fpath int float
+        float octets)
 
   let to_v2 =
     let copy =
@@ -68,7 +70,7 @@ module Schema = struct
             let open Caqti_request.Infix in
             t9 (option int) octets string fpath fpath int float float octets
             ->. unit
-            @@ "INSERT INTO items_v3 VALUES (?,?,?,?,?,?,?,?,?)"
+            @@ "INSERT INTO items_v3 VALUES (?,?,?,NULL,NULL,?,?,?,?,?,?)"
           in
           Lwt_list.fold_left_s (fun _ item -> Db.exec insert item) (Ok ()) items)
     in
@@ -90,6 +92,7 @@ type t = {
   id : int option;
   uuid : Uuidm.t;
   owner_id : int;
+  primary_album_id : int option;
   source : Types.Image.source;
   metadata : Types.Metadata.t;
 }
@@ -104,6 +107,7 @@ module Query = struct
           id;
           uuid;
           owner_id;
+          primary_album_id;
           source = { name; path; path_in_library; st_size; st_mtime; st_ctime };
           metadata;
         } =
@@ -112,6 +116,7 @@ module Query = struct
         ( id,
           Uuidm.to_binary_string uuid,
           owner_id,
+          primary_album_id,
           name,
           path,
           path_in_library,
@@ -124,6 +129,7 @@ module Query = struct
         ( id,
           uuid,
           owner_id,
+          primary_album_id,
           name,
           path,
           path_in_library,
@@ -141,56 +147,62 @@ module Query = struct
           id;
           uuid;
           owner_id;
+          primary_album_id;
           source = { name; path; path_in_library; st_size; st_mtime; st_ctime };
           metadata;
         }
     in
     custom ~encode ~decode Schema.v3_type
 
+  let full = t3 caqti_type Account.t (option Album.t)
+
   let insert =
     (caqti_type ->! int)
-    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?) RETURNING items.id"
+    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?) RETURNING items.id"
 
   let update =
     (caqti_type ->. unit)
     @@ "UPDATE items SET \
         (uuid,owner_id,name,source_path,path_in_library,st_size,st_mtime,st_ctime,metadata) \
-        = ($2,$3,$4,$5,$6,$7,$8,$9,$10) WHERE id = $1"
+        = ($2,$3,$4,$5,$6,$7,$8,$9,$10) WHERE items.id = $1"
 
   let select_by_id =
-    (int ->! t2 caqti_type Account.t)
-    @@ "SELECT items.*,accounts.* FROM items \n\
+    (int ->! full)
+    @@ "SELECT items.*,accounts.*,albums.* FROM items \n\
        \  INNER JOIN accounts ON accounts.id = items.owner_id\n\
+       \  INNER JOIN albums ON albums.id = items.primary_album\n\
        \  WHERE items.id IS ?"
 
   let select_by_path =
-    (fpath ->? t2 caqti_type Account.t)
-    @@ "SELECT items.*,accounts.* FROM items \n\
+    (fpath ->? full)
+    @@ "SELECT items.*,accounts.*,albums.* FROM items \n\
        \  INNER JOIN accounts ON accounts.id = items.owner_id\n\
-       \  WHERE path_in_library IS ?"
+       \  INNER JOIN albums ON albums.id = items.primary_album\n\
+       \  WHERE items.path_in_library IS ?"
 
   let select_by_key =
-    (octets ->! t2 caqti_type Account.t)
-    @@ "SELECT items.*,accounts.* FROM items \n\
+    (octets ->! full)
+    @@ "SELECT items.*,accounts.*,albums.* FROM items \n\
        \  INNER JOIN accounts ON accounts.id = items.owner_id\n\
+       \  INNER JOIN albums ON albums.id = items.primary_album\n\
        \  WHERE items.uuid IS ?"
 
-  let _select_all = (unit ->* caqti_type) @@ "SELECT * FROM items"
-
   let images_of_share =
-    (octets ->* t2 caqti_type Account.t)
-    @@ "SELECT items.*,accounts.* FROM shares\n\
+    (octets ->* full)
+    @@ "SELECT items.*,accounts.*,albums.* FROM shares\n\
        \    INNER JOIN items_of_album ON items_of_album.album_id = \
         shares.album_id\n\
        \    INNER JOIN items ON items.id = items_of_album.item_id\n\
        \    INNER JOIN accounts ON accounts.id = items.owner_id\n\
+       \    INNER JOIN albums ON albums.id = items.primary_album\n\
        \    WHERE shares.uuid IS ?"
 
   let images_of_album =
-    (int ->* t2 caqti_type Account.t)
-    @@ "SELECT items.*,accounts.* FROM items\n\
+    (int ->* full)
+    @@ "SELECT items.*,accounts.*,albums.* FROM items\n\
        \    INNER JOIN items_of_album ON items_of_album.album_id = ?\n\
        \    INNER JOIN accounts ON accounts.id = items.owner_id\n\
+       \    INNER JOIN albums ON albums.id = items.primary_album\n\
        \    WHERE items.id IS items_of_album.item_id"
 
   let is_image_of_share =
@@ -210,12 +222,23 @@ open Lwt_result.Syntax
 
 let t = Query.caqti_type
 
-let to_item ({ id; uuid; source; metadata; _ }, owner) =
+let to_item ({ id; uuid; source; metadata; _ }, owner, primary_album) =
   let id = Option.get_exn_or "Item must have an id" id in
-  { Types.Image.id; uuid; owner; source; metadata }
+  { Types.Image.id; uuid; owner; primary_album; source; metadata }
 
-let to_db_repr { Types.Image.id; uuid; owner; source; metadata } =
-  { id = Some id; uuid; owner_id = owner.id; source; metadata }
+let to_db_repr { Types.Image.id; uuid; owner; primary_album; source; metadata }
+    =
+  let primary_album_id =
+    Option.map (fun { Types.Album.id; _ } -> id) primary_album
+  in
+  {
+    id = Some id;
+    uuid;
+    owner_id = owner.id;
+    primary_album_id;
+    source;
+    metadata;
+  }
 
 let insert (module Db : Caqti_lwt.CONNECTION) t =
   let* id = Db.find Query.insert t in

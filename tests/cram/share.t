@@ -1,4 +1,4 @@
-  $ photocaml scan --deterministic --log-level=info --library-root=data 2>&1 |
+  $ photocaml scan --deterministic --log-level=info --library-root=test_library 2>&1 |
   > cut -f 3- -d\ 
   otocaml.scanner  INFO Scanning folder ./, library folder is data/
          database  INFO Expected/Current schema version 3/0
@@ -12,7 +12,7 @@
   ./
   otocaml.scanner  INFO New share: "C1BEC8F0-F456-41F2-82D5-8F766842F965" -> ./
   photocaml.cache  INFO Creating "DSC_1265_thumbs.jpg" in cache
-         database  INFO Provisionning database
+         database  INFO Provisioning database
 
   $ photocaml --single --deterministic --port=54236 --log-level=info 2>&1 &
   11.02.25 15:38:16.441                  WARN Current LWT version lacks support for the 'libev' backend. Running this server with the 'select' backend is not recommended due to the ge number of file descriptors used. You should check that lwt is built with libev support. See https://github.com/ocsigen/lwt/issues/740

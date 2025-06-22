@@ -44,7 +44,8 @@ let add_image_to_album db image =
           log "Not found album %S" @@ Fpath.to_string album_path_in_library);
       Lwt_result.return ()
 
-let make (config : Config.t) db ~get_metadata source =
+let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
+    ~get_metadata source db =
   let open Lwt.Syntax in
   let* img = find_by_path db ~path:source.path_in_library in
   match img with
@@ -56,9 +57,20 @@ let make (config : Config.t) db ~get_metadata source =
       let* metadata = get_metadata source.path in
       let deterministic = Option.is_some config.seed in
       let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
-      let img = { id = None; owner_id = -1; uuid; source; metadata } in
+      let img =
+        {
+          id = None;
+          owner_id = owner.id;
+          primary_album_id = Some album.id;
+          uuid;
+          source;
+          metadata;
+        }
+      in
       let open Lwt_result.Syntax in
-      let* img = insert db img in
+      let* img =
+        Utils.Error_handling.lwt_log_caqti_error log @@ insert db img
+      in
       let+ () = add_image_to_album db img in
       img
   | Error err -> raise @@ Caqti_error.Exn err
@@ -79,7 +91,9 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t) metadata
       st_ctime = 0.;
     }
   in
-  let img = { id = None; owner_id = user.id; uuid; source; metadata } in
+  let primary_album_id = Option.map (fun { Types.Album.id; _ } -> id) album in
+  let owner_id = user.id in
+  let img = { id = None; owner_id; primary_album_id; uuid; source; metadata } in
   let open Lwt_result.Syntax in
   let (module Db : Caqti_lwt.CONNECTION) = db in
   Db.with_transaction @@ fun () ->
@@ -98,6 +112,7 @@ let is_image_of_share = is_image_of_share
 let images_of_share = images_of_share
 let images_of_album = images_of_album
 let find_by_key = find_by_key
+let find_by_path = find_by_path
 
 let with_item request ~default uuid f =
   let open Lwt.Syntax in

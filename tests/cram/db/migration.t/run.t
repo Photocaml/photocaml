@@ -9,10 +9,9 @@ Migrate v1 --> vX
          database  INFO Expected/Current schema version 3/1
          database  INFO Migrating to schema version 2
          database  INFO Migrating to schema version 3
-  aml.model.album  INFO Album already library/album1/ in Db
-  aml.model.album  INFO Album already library/ in Db
-  photocaml.cache  INFO Creating "DSC_1265_thumbs.jpg" in cache
-         database  INFO Provisionning database
+  otocaml.scanner  INFO Found new image with path album1/DSC_1265.JPG
+  otocaml.scanner ERROR Invalid item path album1/DSC_1265.JPG
+         database  INFO Provisioning database
 
 
   $ photocaml scan --log-level=info library 2>&1 |
@@ -34,7 +33,7 @@ Items are correctly transferred
   > SELECT id, name, uuid FROM items;
   > SELECT * FROM items_of_album;
   > EOF
-  1|DSC_1265|2FFE362B-1DE9-410F-987B-2CF0C46CF456
+  1||2FFE362B-1DE9-410F-987B-2CF0C46CF456
   1|1
 
 Albums v2 have a new uuid field
@@ -48,7 +47,7 @@ Albums v2 have a new uuid field
   $ sqlite3 data/db.sqlite .schema >schema_v2.sql
 
   $ diff schema_v1.sql schema_v2.sql
-  9,10c9,61
+  9,10c9,62
   < CREATE TABLE items (
   <       key VARCHAR(255) UNIQUE PRIMARY KEY,
   ---
@@ -105,19 +104,25 @@ Albums v2 have a new uuid field
   >       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
   >       uuid BLOB UNIQUE NOT NULL,
   >       owner_id INTEGER,
-  11a63
+  >       is_local BOOLEAN DEFAULT false,
+  11a64
   >       description TEXT,
-  13a66,74
+  13c66,77
+  <       path_in_library VARCHAR(255),
+  ---
+  >       path_in_library VARCHAR(255) UNIQUE,
   >       FOREIGN KEY(owner_id) REFERENCES accounts(id)
   >         ON UPDATE CASCADE
   >         ON DELETE CASCADE);
   > CREATE TABLE IF NOT EXISTS "items" (
   >       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
   >       uuid BLOB UNIQUE NOT NULL,
+  >       owner_id INTEGER,
+  >       primary_album INTEGER,
   >       name VARCHAR(255),
   >       source_path VARCHAR(255),
-  >       path_in_library VARCHAR(255),
-  18,25c79,93
+  >       path_in_library VARCHAR(255) UNIQUE,
+  18,25c82,98
   < CREATE TABLE albums (
   <       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
   <       name VARCHAR(255),
@@ -129,8 +134,10 @@ Albums v2 have a new uuid field
   ---
   > CREATE TABLE accounts (
   >       id INTEGER PRIMARY KEY,
+  >       uuid BLOB UNIQUE NOT NULL,
   >       active BOOLEAN DEFAULT true,
   >       username VARCHAR(255) UNIQUE,
+  >       is_local BOOLEAN DEFAULT false,
   >       password BLOB,
   >       email VARCHAR(255) DEFAULT NULL UNIQUE,
   >       email_verified FLOAT DEFAULT NULL,
@@ -142,11 +149,11 @@ Albums v2 have a new uuid field
   > CREATE INDEX albums_uuid_index
   >             ON albums(uuid) ;
   > CREATE TABLE IF NOT EXISTS "items_of_album" (
-  27c95
+  27c100
   <       image_key VARCHAR(255),
   ---
   >       item_id INTEGER,
-  29,44c97,105
+  29,44c102,110
   <       FOREIGN KEY(image_key) REFERENCES items(key));
   < CREATE TABLE shares (
   <       key VARCHAR(255) NOT NULL PRIMARY KEY,

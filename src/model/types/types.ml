@@ -18,10 +18,24 @@ module Account = struct
     uuid : Uuidm.t;
     active : bool;
     username : string;
+    is_local : bool;
     email : string option;
     email_verified : float option;
     date_created : float;
     quota : quota;
+  }
+end
+
+module Album = struct
+  type t = {
+    id : int;
+    uuid : Uuidm.t;
+    owner : int option;
+    is_local : bool;
+    name : string;
+    description : string;
+    source_path : Fpath.t option;
+    path_in_library : Fpath.t option;
   }
 end
 
@@ -39,24 +53,13 @@ module Image = struct
     id : int; (* TODO: move to int *)
     uuid : Uuidm.t;  (** Warning: these should not be used for authorization. *)
     owner : Account.t;
+    primary_album : Album.t option;
     source : source;
         (** TODO files handled by the user should be handled separately *)
     metadata : Metadata.t;
   }
 
   type images = t list
-end
-
-module Album = struct
-  type t = {
-    id : int;
-    uuid : Uuidm.t;
-    owner : int option;
-    name : string;
-    description : string;
-    source_path : Fpath.t option;
-    path_in_library : Fpath.t option;
-  }
 end
 
 module User = struct

@@ -8,6 +8,15 @@ let fpath_dir =
           of_string p >|= to_dir_path),
         pp )
 
+let fpath_dir_opt =
+  Arg.conv
+    Fpath.
+      ( (fun p ->
+          let open Result in
+          if String.is_empty p then Ok None
+          else of_string p >|= to_dir_path >|= Option.some),
+        Format.pp_print_option pp )
+
 module Common = struct
   let log_level =
     let doc =
@@ -90,7 +99,7 @@ module Scan = struct
       Cmd.Env.info "DIR" ~doc
     in
     let doc = "The folder to scan. It must be a subfoldder of the library" in
-    Arg.(value & pos 0 fpath_dir (Fpath.v "./") & info [] ~env ~docv:"DIR" ~doc)
+    Arg.(value & pos 0 fpath_dir_opt None & info [] ~env ~docv:"DIR" ~doc)
 
   let warmup =
     let doc =
