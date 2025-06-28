@@ -16,12 +16,12 @@ killall:
 	killall photocaml.exe || true
 
 start: killall
-	./photocaml.exe --log-level=debug  &
+	./photocaml.exe --interface=0.0.0.0 --log-level=debug  &
 
 serve: start
 	fswatch -o ./photocaml.exe www/static/** www -l 1 | xargs -L1 bash -c \
 	"killall photocaml.exe || true; \
-	(CAQTI_DEBUG_PARAM=true ./photocaml.exe --log-level=debug || true) &"
+	(CAQTI_DEBUG_PARAM=true ./photocaml.exe --interface=0.0.0.0 --log-level=debug || true) &"
 
 clean-test-caches:
 	rm -rf db.sqlite cache
