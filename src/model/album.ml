@@ -38,8 +38,14 @@ let for_local_path ~(config : Config.t) (owner : Account.t) path db =
       let deterministic = Option.is_some config.seed in
       let owner = Some owner.id in
       let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
-      insert db ~uuid ~owner ~is_local:true ~name ~description:"" ~path
-        ~path_in_library
+      let open Lwt_result.Syntax in
+      let* album =
+        insert db ~uuid ~owner ~is_local:true ~name ~description:"" ~path
+          ~path_in_library
+      in
+      let key = Utils.Uuid.new_random_uuid_v4 () in
+      let+ () = Share.insert ~key ~album db in
+      album
   | Error err ->
       log.error (fun log ->
           log "Cannot fetch album %a in Db" Fpath.pp path_in_library);
