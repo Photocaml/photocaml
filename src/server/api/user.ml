@@ -40,7 +40,17 @@ let signup ~config request =
 
 let sign_in ~config:_ request =
   let open Lwt.Syntax in
-  match%lwt Dream.form request with
+  let* must_check_csrf =
+    let csrf_token = Dream.header request "X-CSRF-Token" in
+    match%lwt
+      Option.map_or ~default:(Lwt.return `Invalid)
+        (Dream.verify_csrf_token request)
+        csrf_token
+    with
+    | `Ok -> Lwt.return false
+    | _ -> Lwt.return true
+  in
+  match%lwt Dream.form ~csrf:must_check_csrf request with
   | `Ok [ ("f_password", pwd); ("f_username", username) ] -> (
       match%lwt Dream.sql request (Model.Account.check_auth ~username ~pwd) with
       | Ok account ->

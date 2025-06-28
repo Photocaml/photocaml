@@ -80,6 +80,7 @@ let main (config : Config.t) interface port base_url single () =
                  ];
                scope "/api" []
                  [
+                   get "/token" @@ Api.Common.get_token ~config;
                    post "/user/new" @@ Api.User.signup ~config;
                    post "/user/signin" @@ Api.User.sign_in ~config;
                    get "/user/signout" @@ Api.User.sign_out ~config;
