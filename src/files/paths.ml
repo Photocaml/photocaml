@@ -56,8 +56,8 @@ type kind = Managed_directory of Fpath.t | Source_file of Fpath.t
 
 let source_when_ready ~config (image : Image.t) =
   let open Lwt.Syntax in
-  match Fpath.to_string image.source.path with
-  | "/dummy" ->
+  match image.source.path_in_library with
+  | None ->
       let+ () =
         match
           Hashtbl.find_opt Process_queue.current (Initial_processing image.id)
@@ -69,10 +69,8 @@ let source_when_ready ~config (image : Image.t) =
             waiter
       in
       Managed_directory (Managed.item ~config image ())
-  | _ ->
-      let local_path =
-        Fpath.(config.library_folder // image.source.path_in_library)
-      in
+  | Some path_in_library ->
+      let local_path = Fpath.(config.library_folder // path_in_library) in
       Lwt.return (Source_file local_path)
 
 (* [path_of_variant ~source variant] returns the complete path to a file:

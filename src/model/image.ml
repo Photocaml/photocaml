@@ -8,12 +8,9 @@ let size t =
   | D0 | D180 -> (t.metadata.width, t.metadata.height)
   | D90 | D270 -> (t.metadata.height, t.metadata.width)
 
-let path_to_file ~(config : Config.t) t =
-  Fpath.append config.library_folder t.path_in_library
-
 let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
   let name = Fpath.(rem_ext path |> basename) in
-  let path_in_library = Config.path_in_library ~config path in
+  let path_in_library = Some (Config.path_in_library ~config path) in
   {
     name;
     path;
@@ -24,13 +21,16 @@ let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
   }
 
 let add_image_to_album db image =
+  let path_in_library =
+    Option.get_exn_or "local files should have a  path in library"
+      image.source.path_in_library
+  in
   log.debug (fun log ->
-      log "Image.path_in_data = %S"
-      @@ Fpath.to_string image.source.path_in_library);
-  let album_path_in_library = Fpath.parent image.source.path_in_library in
+      log "Image.path_in_data = %S" @@ Fpath.to_string path_in_library);
+  let album_path_in_library = Fpath.parent path_in_library in
   log.debug (fun log ->
       log "Image.path_in_data = %a\nAlbum.path_inlibrary = %a" Fpath.pp
-        image.source.path_in_library Fpath.pp album_path_in_library);
+        path_in_library Fpath.pp album_path_in_library);
   let open Lwt_result.Syntax in
   let* album = Schemas.Album.find_by_path db album_path_in_library in
   match album with
@@ -47,7 +47,11 @@ let add_image_to_album db image =
 let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
     ~get_metadata source db =
   let open Lwt.Syntax in
-  let* img = find_by_path db ~path:source.path_in_library in
+  let* img =
+    Option.map_or ~default:(Lwt_result.return None)
+      (fun path -> find_by_path db ~path)
+      source.path_in_library
+  in
   match img with
   | Ok (Some t) ->
       log.debug (fun log -> log "Image already in db\n");
@@ -85,7 +89,7 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t) metadata
     {
       name = original_name;
       path = dummy_path;
-      path_in_library = dummy_path;
+      path_in_library = None;
       st_size = 0;
       st_mtime = 0.;
       st_ctime = 0.;

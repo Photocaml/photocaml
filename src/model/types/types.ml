@@ -43,7 +43,7 @@ module Image = struct
   type source = {
     name : string;  (** name of the file without the extension *)
     path : Fpath.t;
-    path_in_library : Fpath.t;
+    path_in_library : Fpath.t option;
     st_size : int;
     st_mtime : float;
     st_ctime : float;

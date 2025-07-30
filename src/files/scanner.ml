@@ -64,23 +64,25 @@ let add_or_update_item ~config caqti_pool (source : Image.source) =
       - The last folder segment of the image path is the album's name.
 
     User managed albums are uniquely identified by their path in the library. *)
-  let segs = Fpath.segs source.path_in_library in
+  let path =
+    Option.get_exn_or "local files should have a  path in library"
+      source.path_in_library
+  in
+  let segs = Fpath.segs path in
   let open Lwt_result.Syntax in
   let* img =
     Caqti_lwt_unix.Pool.use
       (fun db ->
         Utils.Error_handling.lwt_log_caqti_error log
-        @@ Model.Image.find_by_path ~path:source.path_in_library db)
+        @@ Model.Image.find_by_path ~path db)
       caqti_pool
   in
   match img with
   | Some img ->
-      log.info (fun l ->
-          l "Found known image with path %a" Fpath.pp source.path_in_library);
+      log.info (fun l -> l "Found known image with path %a" Fpath.pp path);
       Lwt_result.return (Some img)
   | None -> (
-      log.info (fun l ->
-          l "Found new image with path %a" Fpath.pp source.path_in_library);
+      log.info (fun l -> l "Found new image with path %a" Fpath.pp path);
       match segs with
       | username :: _ :: _ :: _ -> begin
           let open Lwt_result.Syntax in
@@ -104,14 +106,14 @@ let add_or_update_item ~config caqti_pool (source : Image.source) =
           in
           let () =
             Process_queue.push (Initial_processing image.id) (fun () ->
+                log.info (fun l -> l "Processing image %a" Fpath.pp path);
                 let dest_dir = Paths.Managed.item ~config image () in
                 Process.on_scan ~config ~dest_dir image)
           in
           Option.some image
         end
       | _ ->
-          log.error (fun log ->
-              log "Invalid item path %a" Fpath.pp source.path_in_library);
+          log.error (fun log -> log "Invalid item path %a" Fpath.pp path);
           Lwt_result.return None)
 (* Lwt_result.ok (Process.source db ~config ?cache image) *)
 
