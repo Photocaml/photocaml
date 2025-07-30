@@ -10,6 +10,7 @@ val insert :
   uuid:Uuidm.t ->
   owner:int option ->
   is_local:bool ->
+  device_id:Uuidm.t option ->
   name:string ->
   description:string ->
   path:Fpath.t option ->
@@ -25,3 +26,9 @@ val find_by_uuid :
   (module Caqti_lwt.CONNECTION) ->
   uuid:Uuidm.t ->
   (t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val find_by_device_id_and_owner :
+  (module Caqti_lwt.CONNECTION) ->
+  device_id:Uuidm.t ->
+  Types.Account.t ->
+  (t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t

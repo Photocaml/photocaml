@@ -10,16 +10,33 @@ let validate_album_name name =
   && (not (String.contains name '\\'))
   && not (String.is_empty name)
 
-let insert ~owner ?path ?path_in_library ~is_local ~uuid ~name ~description db =
+let insert ~owner ?path ?path_in_library ~is_local ~device_id ~uuid ~name
+    ~description db =
   if validate_album_name name then
     Utils.Error_handling.lwt_log_caqti_error log
-    @@ insert db ~uuid ~owner ~is_local ~name ~description ~path
+    @@ insert db ~uuid ~owner ~is_local ~device_id ~name ~description ~path
          ~path_in_library
   else (
     log.info (fun log -> log "Invalid album name %S" name);
     Lwt_result.fail `Invalid_name)
 
 let find_by_uuid = find_by_uuid
+let device_album_name ~device_name = Printf.sprintf "My %s" device_name
+
+let find_device_album ~device_id owner db =
+  find_by_device_id_and_owner db ~device_id owner
+
+let create_device_album config ~device_name ~device_id (owner : Account.t) db =
+  let name = device_album_name ~device_name in
+  let uuid =
+    let deterministic = Config.is_deterministic config in
+    Utils.Uuid.new_random_uuid_v7 ~deterministic ()
+  in
+  let description = Printf.sprintf "Photos from %s" name in
+  let device_id = Some device_id in
+  (* TODO What if there is a local folder with that name already ? *)
+  insert ~owner:(Some owner.id) ~is_local:owner.is_local ~device_id ~uuid ~name
+    ~description db
 
 let for_local_path ~(config : Config.t) (owner : Account.t) path db =
   let open Lwt.Syntax in
@@ -40,8 +57,8 @@ let for_local_path ~(config : Config.t) (owner : Account.t) path db =
       let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
       let open Lwt_result.Syntax in
       let* album =
-        insert db ~uuid ~owner ~is_local:true ~name ~description:"" ~path
-          ~path_in_library
+        insert db ~uuid ~owner ~is_local:true ~device_id:None ~name
+          ~description:"" ~path ~path_in_library
       in
       let key = Utils.Uuid.new_random_uuid_v4 () in
       let+ () = Share.insert ~key ~album db in

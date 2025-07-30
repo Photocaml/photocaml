@@ -32,6 +32,11 @@ module Album = struct
     uuid : Uuidm.t;
     owner : int option;
     is_local : bool;
+        (** Local albums are synchronized with the server filesystem. They must
+            have a unique name *)
+    device_id : Uuidm.t option;
+        (** Device albums are synchronized from a device such as a smartphone.
+            They must have a unique name *)
     name : string;
     description : string;
     source_path : Fpath.t option;

@@ -32,9 +32,10 @@ let order = [ `Edit; `Upload; `Comment; `Read ]
 type _ action =
   | Albums : [ `Read | `Edit ] -> Account.t action
   | Album : Album.t * common -> Account.t action
-  | Share : Uuidm.t * String.Set.t * common -> User.t action
+  | Share : Uuidm.t * String.Set.t * [ `Read | `Comment ] -> User.t action
   | Image : Image.t * common -> User.t action
   | Comment : Comment.t * common -> User.t action
+  | Device_upload : unit -> Account.t action
 
 type _ authorized =
   | User : User.t -> User.t authorized
@@ -52,6 +53,7 @@ let compare (r : t) (r' : t) =
 let check_policy (type b) request user (action : b action) :
     (b authorized option, _) Lwt_result.t =
   match (action, user) with
+  | (Albums _ | Album _), User.Anonymous _ -> Lwt_result.return None
   | Albums _, User.Registered account ->
       (* Todo: finer control *)
       Lwt_result.return (Some (Registered_user account))
@@ -99,6 +101,7 @@ let check_policy (type b) request user (action : b action) :
           | _ -> Lwt.return false)
         (String.Set.to_list anon.shares)
       |> Lwt.map (function false -> Ok None | true -> Ok (Some (User { id })))
+  | Image _, _ -> Lwt_result.return None
   | Comment (comment, `Edit), user ->
       let authorized =
         match (user, comment.author) with
@@ -110,7 +113,13 @@ let check_policy (type b) request user (action : b action) :
       in
       if authorized then Lwt_result.return (Some (User { id = user }))
       else Lwt_result.return None
-  | _ -> Lwt_result.return None
+  | Comment _, _ -> Lwt_result.return None
+  | Device_upload (), user -> (
+      Lwt_result.return
+      @@
+      match user with
+      | Anonymous _ -> None
+      | Registered account -> Some (Registered_user account))
 
 let check_policy_opt request user action =
   check_policy request user action |> Lwt.map (Result.get_or ~default:None)
