@@ -58,8 +58,18 @@ let sign_in ~config:_ request =
           (* https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#renew-the-session-id-after-any-privilege-level-change *)
           let* () = Session.renew_session_after_login request account in
           Dream.redirect ~status:`See_Other request "/"
-      | _ -> Dream.empty `Unauthorized)
-  | _ -> Dream.empty `Bad_Request
+      | Error `Incorrect_password ->
+          log.info (fun log -> log "Wrong password");
+          Dream.empty `Unauthorized
+      | _ ->
+          log.info (fun log -> log "Bad form fields");
+          Dream.empty `Unauthorized)
+  | `Invalid_token _ ->
+      log.info (fun log -> log "Invalid CSRF token");
+      Dream.empty `Bad_Request
+  | _ ->
+      log.info (fun log -> log "Bad form fields");
+      Dream.empty `Bad_Request
 
 let sign_out ~config:_ request =
   let open Lwt.Syntax in
