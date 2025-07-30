@@ -146,6 +146,9 @@ let on_upload ~config temp_file dest_dir (db_placeholder : Model.Image.t) =
     run_with_log @@ vips_fine_resize ~size ~source ~dest
   in
   let* metadata = get_metadata reencoded_original in
+  log.debug (fun l ->
+      l "Image %S has size %ix%i" db_placeholder.source.name metadata.width
+        metadata.height);
   let+ { st_ctime; st_mtime; st_size; _ } =
     Lwt_unix.stat (Fpath.to_string reencoded_original)
   in
