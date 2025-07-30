@@ -44,8 +44,8 @@ module Schema = struct
 
   let v3_type =
     Caqti_type.Std.(
-      t11 (option int) octets int (option int) string fpath fpath int float
-        float octets)
+      t11 (option int) octets int (option int) string fpath (option fpath) int
+        float float octets)
 
   let to_v2 =
     let copy =
@@ -163,8 +163,8 @@ module Query = struct
   let update =
     (caqti_type ->. unit)
     @@ "UPDATE items SET \
-        (uuid,owner_id,name,source_path,path_in_library,st_size,st_mtime,st_ctime,metadata) \
-        = ($2,$3,$4,$5,$6,$7,$8,$9,$10) WHERE items.id = $1"
+        (uuid,owner_id,primary_album,name,source_path,path_in_library,st_size,st_mtime,st_ctime,metadata) \
+        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11) WHERE items.id = $1"
 
   let select_by_id =
     (int ->! full)
@@ -246,6 +246,7 @@ let insert (module Db : Caqti_lwt.CONNECTION) t =
   to_item result
 
 let update (module Db : Caqti_lwt.CONNECTION) t =
+  log.debug (fun l -> l "Going to update");
   Db.exec Query.update (to_db_repr t)
 
 let images_of_share (module Db : Caqti_lwt.CONNECTION) ~key =
