@@ -43,7 +43,10 @@ let handle ~config request =
      | Ok (Some item) ->
          Session.handle_with_authorized_user_exn request (can_read item)
            (fun _ ->
+             log.debug (fun l -> l "Requesting cache for %S" item.source.name);
              let%lwt path = Cache.get ~config item variant in
+             log.debug (fun l ->
+                 l "Serving %S from the filesystem" item.source.name);
              from_filesystem (Fpath.to_string path)))
 
 let handle_tile ~config request =

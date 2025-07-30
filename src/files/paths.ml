@@ -12,6 +12,8 @@
 
 *)
 
+let log = Config.sub_log "photocaml.files.paths"
+
 module Image = Model.Image
 
 module Managed = struct
@@ -61,7 +63,10 @@ let source_when_ready ~config (image : Image.t) =
           Hashtbl.find_opt Process_queue.current (Initial_processing image.id)
         with
         | None -> Lwt.return_unit
-        | Some waiter -> waiter
+        | Some waiter ->
+            log.debug (fun log ->
+                log "Waiting for the initial processing to finish.");
+            waiter
       in
       Managed_directory (Managed.item ~config image ())
   | _ ->

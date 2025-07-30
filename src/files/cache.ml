@@ -44,9 +44,10 @@ let tiles ~config ~source item dir =
   Process.mk_tiles ~source ~dir
 
 (* TODO we should probably use the process queue to prevent duplicating work *)
-let get ~config item variant =
+let get ~config (item : Image.t) variant =
   let open Paths in
   let* source = source_when_ready ~config item in
+  log.debug (fun l -> l "Source ready for %S" item.source.name);
   (* Source and Full variants should be ready once the initial processing
      finished, they are not dynamically cached because their creation process is
      quite slow. *)
