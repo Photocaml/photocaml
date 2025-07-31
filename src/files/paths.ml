@@ -102,24 +102,24 @@ end
 
 type kind = Managed_directory of Fpath.t | Source_file of Fpath.t
 
-let source_when_ready ~config (image : Image.t) =
+let source_folder ~config (image : Image.t) =
+  match (Model.Image.is_local image, image.primary_album) with
+  | true, Some _ -> Local.item ~config image
+  | _ -> Managed.item ~config image ()
+
+let source_when_ready ~config (item : Image.t) =
   let open Lwt.Syntax in
-  match image.source.path_in_library with
-  | None ->
-      let+ () =
-        match
-          Hashtbl.find_opt Process_queue.current (Initial_processing image.id)
-        with
-        | None -> Lwt.return_unit
-        | Some waiter ->
-            log.debug (fun log ->
-                log "Waiting for the initial processing to finish.");
-            waiter
-      in
-      Managed_directory (Managed.item ~config image ())
-  | Some path_in_library ->
-      let local_path = Fpath.(config.library_folder // path_in_library) in
-      Lwt.return (Source_file local_path)
+  let+ () =
+    match
+      Hashtbl.find_opt Process_queue.current (Initial_processing item.id)
+    with
+    | None -> Lwt.return_unit
+    | Some waiter ->
+        log.debug (fun log ->
+            log "Waiting for the initial processing to finish.");
+        waiter
+  in
+  source_folder ~config item
 
 (* [path_of_variant ~source variant] returns the complete path to a file:
    - [Source] are in the source folder. [Managed] source files names are
