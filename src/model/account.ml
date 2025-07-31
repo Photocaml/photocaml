@@ -16,18 +16,32 @@ let validate_email =
   let f mail = Emile.address_of_string mail |> Result.is_ok in
   fun mail -> if f mail then Ok mail else Error `Invalid_email
 
+let validate_and_hash_password password =
+  let open Lwt_result.Syntax in
+  let open Argon2 in
+  let* pwd = Lwt.return @@ validate_password password in
+  let salt = Mirage_crypto_rng.generate 16 in
+  let hash_len = 32 in
+  let t_cost (* minimum number of iterations *) = 2 in
+  let m_cost (* minimum amount of memory *) = 19456 in
+  let parallelism (* degree of parallelism *) = 1 in
+  let salt_len = String.length salt in
+  let encoded_len =
+    encoded_len ~t_cost ~m_cost ~parallelism ~salt_len ~hash_len ~kind:ID
+  in
+  let result =
+    ID.hash_encoded ~t_cost ~m_cost ~parallelism ~pwd ~salt ~hash_len
+      ~encoded_len
+    |> Result.map (fun encoded -> Marshal.to_string encoded [])
+  in
+  Lwt.return @@ Result.map_err (fun err -> `Argon2_error err) result
+
 let create ~config db ?(active = true) ~username ~local ~email ?email_verified
     ~password () =
   let open Lwt_result.Syntax in
   Utils.Error_handling.lwt_log_caqti_error log
   @@
-  let* username = Lwt.return @@ validate_username username in
-  let* () =
-    let* result = find_by_username db ~username in
-    match result with
-    | None -> Lwt_result.return ()
-    | Some _ -> Lwt_result.fail `Existing_username
-  in
+  let* name = Lwt.return @@ validate_username username in
   let* () =
     match email with
     | Some email -> (
@@ -38,28 +52,17 @@ let create ~config db ?(active = true) ~username ~local ~email ?email_verified
         | Some _ -> Lwt_result.fail `Existing_email)
     | None -> Lwt_result.return ()
   in
-  let salt = Mirage_crypto_rng.generate 16 in
   let* password =
     match password with
     | None -> Lwt.return (Ok None)
     | Some password ->
-        let open Argon2 in
-        let* pwd = Lwt.return @@ validate_password password in
-        let hash_len = 32 in
-        let t_cost (* minimum number of iterations *) = 2 in
-        let m_cost (* minimum amount of memory *) = 19456 in
-        let parallelism (* degree of parallelism *) = 1 in
-        let salt_len = String.length salt in
-        let encoded_len =
-          encoded_len ~t_cost ~m_cost ~parallelism ~salt_len ~hash_len ~kind:ID
-        in
-        let result =
-          ID.hash_encoded ~t_cost ~m_cost ~parallelism ~pwd ~salt ~hash_len
-            ~encoded_len
-          |> Result.map (fun encoded -> Marshal.to_string encoded [])
-          |> Result.map Option.some
-        in
-        Lwt.return @@ Result.map_err (fun err -> `Argon2_error err) result
+        validate_and_hash_password password |> Lwt_result.map Option.some
+  in
+  let* () =
+    let* result = find_by_name db ~name in
+    match result with
+    | None -> Lwt_result.return ()
+    | Some user -> Lwt_result.fail (`Existing_user user)
   in
   let date_created = Unix.time () in
   let uuid =
