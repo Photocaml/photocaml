@@ -32,3 +32,8 @@ val find_by_device_id_and_owner :
   device_id:Uuidm.t ->
   Types.Account.t ->
   (t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val of_user :
+  owner_id:int ->
+  (module Caqti_lwt.CONNECTION) ->
+  (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t

@@ -180,6 +180,9 @@ module Query = struct
 
   let select_by_uuid =
     (octets ->! caqti_type) @@ "SELECT * FROM albums WHERE uuid IS ?"
+
+  let select_by_owner =
+    (int ->* caqti_type) @@ "SELECT * FROM albums WHERE owner_id IS ?"
 end
 
 let t = Query.caqti_type
@@ -223,3 +226,7 @@ let find_by_device_id_and_owner (module Db : Caqti_lwt.CONNECTION) ~device_id
     (owner : Types.Account.t) =
   Db.find_opt Query.select_by_device_id_and_owner
     (Uuidm.to_binary_string device_id, owner.id)
+
+let of_user ~owner_id (module Db : Caqti_lwt.CONNECTION) =
+  Utils.Error_handling.log_call_or_retrieve_error log
+  @@ Db.rev_collect_list Query.select_by_owner owner_id
