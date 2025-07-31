@@ -1,15 +1,44 @@
 (*
 
-  Local photos:
-  Root: <library>
+  File handling is a bit tricky because Photocaml targets two kinds of users:
 
-  Managed photos:
+  - Users who want a way to manage and share their "local" photo library. Photos
+    should be "naturally" organized on the server filesystem in a simple
+    hierarchy. These are called "local" users and files.
 
-  Root:   <data>
-  Users:  <data>/users
-  User:   <data>/users/FA/3C/<uuid>
-  Item:  <data>/users/FA/3C/<uuid>/uploads/FA/3C/<uuid>
+  - Users of Photocaml as a SaaS. These users never interact physically with the
+    server. Their files don't need to be organized in a meaningful hierarchy and
+    we store them according to their UUID in a git objects fashion.
 
+  Local photos folders: 
+
+  Root: <library>/ User: <library>/<username>/ Album:
+  <library>/<username>/<album_name>/ (should support nested albums) Item:
+  <library>/<username>/<album_name>/<original_item_name>
+
+
+  Managed photos folders:
+
+  Root:   <data>/ Users:  <data>/users/ User:   <data>/users/FA/3C/<uuid>/ Item:
+  <data>/users/FA/3C/<user-uuid>/FA/3C/<item-uuid>/
+
+  Note that only the original files are organized in an album hierarchy when
+  manipulating "local" items. Resized images and are still stored in the <data>
+  folders.
+
+  - "Originals" or "Sources" are kept untouched in the <library> folder when
+    "local" and re-encoded in the <data> folder otherwise.
+
+  - "Full" size versions, served before zooming on the tiles are generated when
+    an original is uploaded and stores in the <data> folder. 
+
+  - "Thumbs" and "Tiles" are generated on the fly and kept in the <cache>
+    folder.
+
+  !!!!
+  It is important to update the location of physical files when the "locality"
+  of an album changes.
+  !!!!
 *)
 
 let log = Config.sub_log "photocaml.files.paths"
