@@ -14,6 +14,7 @@ depends: [
   "caqti-driver-sqlite3" {>= "2.1.1"}
   "cmdliner"
   "containers"
+  "containers-data"
   "conf-libev"
   "dream" {>= "1.0.0~alpha7"}
   "dream-encoding"
