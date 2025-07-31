@@ -28,7 +28,23 @@ let create_account (config : Config.t) =
       ~password:(Some password) ~email:None ()
   in
   match result with
-  | Error `Existing_username -> Lwt_io.print "Error: Already existing username."
+  | Error (`Existing_user user) ->
+      let* () =
+        Lwt_io.print
+          "Error: User already exists. Do you want to change her password ? \
+           [y/N]\n"
+      in
+      let* yn = Lwt_io.(read_line stdin) in
+      Printf.eprintf "\n%s %b\n" yn (String.equal yn "y");
+      if not (String.equal yn "y") then Lwt.return_unit
+      else begin
+        match%lwt Model.Account.change_password ~password user db with
+        | Ok () ->
+            Lwt_io.print
+            @@ Printf.sprintf "User %S password changed." user.username
+        | Error `Invalid_password -> Lwt_io.print "Error: Invalid password."
+        | _ -> Lwt.return_unit
+      end
   | Error `Existing_email -> Lwt_io.print "Error: Already existing email."
   | Error `Invalid_username -> Lwt_io.print "Error: Invalid username."
   | Error `Invalid_email -> Lwt_io.print "Error: Invalid email."
@@ -36,3 +52,4 @@ let create_account (config : Config.t) =
   | Ok t ->
       Lwt_io.print @@ Printf.sprintf "User %S succesfully created" t.username
   | _ -> Lwt.return_unit
+(* azertyuiopqsdfghjklm *)

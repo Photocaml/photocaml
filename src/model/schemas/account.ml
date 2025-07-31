@@ -158,6 +158,10 @@ module Query = struct
 
   let select_by_id =
     "SELECT * FROM accounts WHERE id IS ?" |> int ->! without_password
+
+  let update_password =
+    "UPDATE accounts SET password = $2 WHERE id IS $1"
+    |> t2 int (option octets) ->. unit
 end
 
 let t = Query.without_password
@@ -173,6 +177,9 @@ let find_by_name (module Db : Caqti_lwt.CONNECTION) ~name =
 
 let find_by_email (module Db : Caqti_lwt.CONNECTION) ~email =
   Db.find_opt Query.select_by_email email
+
+let update_password (module Db : Caqti_lwt.CONNECTION) ~id ~password =
+  Db.exec Query.update_password (id, password)
 
 let create (module Db : Caqti_lwt.CONNECTION) ~uuid ~active ~username ~is_local
     ~password ~email ~email_verified ~date_created ~quota =

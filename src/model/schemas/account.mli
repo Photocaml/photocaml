@@ -28,6 +28,12 @@ val find_by_email :
   email:string ->
   (t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
+val update_password :
+  (module Caqti_lwt.CONNECTION) ->
+  id:int ->
+  password:string option ->
+  (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
 val create :
   (module Caqti_lwt.CONNECTION) ->
   uuid:Uuidm.t ->

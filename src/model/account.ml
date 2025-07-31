@@ -77,6 +77,11 @@ let create ~config db ?(active = true) ~username ~local ~email ?email_verified
   log.info (fun log -> log "Successfully created new user: %S" user.username);
   user
 
+let change_password user ~password db =
+  let open Lwt_result.Syntax in
+  let* password = validate_and_hash_password password in
+  update_password db ~id:user.id ~password:(Some password)
+
 let check_auth db ~username ~pwd =
   let open Lwt_result.Syntax in
   let* user = find_by_username db ~username in
