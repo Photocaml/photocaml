@@ -23,8 +23,8 @@
   <data>/users/FA/3C/<user-uuid>/FA/3C/<item-uuid>/
 
   Note that only the original files are organized in an album hierarchy when
-  manipulating "local" items. Resized images and are still stored in the <data>
-  folders.
+  manipulating "local" items. Resized images and tiles are still stored in the
+  <data> folders.
 
   - "Originals" or "Sources" are kept untouched in the <library> folder when
     "local" and re-encoded in the <data> folder otherwise.
@@ -34,6 +34,9 @@
 
   - "Thumbs" and "Tiles" are generated on the fly and kept in the <cache>
     folder.
+
+  An item I is "local" if its [primary_album] is local and has the same (local)
+  owner as I.
 
   !!!!
   It is important to update the location of physical files when the "locality"
@@ -60,6 +63,10 @@ module Managed = struct
   let item_in_cache ~(config : Config.t) (item : Image.t) =
     let uuid_path = Uuid_store.dir_of_uuid item.uuid in
     Fpath.(config.cache_folder // uuid_path)
+end
+
+module Local = struct
+  let root ~(config : Config.t) = config.library_folder
 end
 
 module Variant = struct

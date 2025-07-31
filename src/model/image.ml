@@ -3,6 +3,13 @@ include Types.Image
 
 let log = Config.sub_log "photocaml.model.image"
 
+(** An item [t] is "local" if its [primary_album] is local and has the same
+    (local) owner as [t].*)
+let is_local t =
+  t.primary_album
+  |> Option.map_or ~default:false @@ fun (album : Album.t) ->
+     album.is_local && Int.equal album.owner t.owner.id && t.owner.is_local
+
 let size t =
   match t.metadata.angle with
   | D0 | D180 -> (t.metadata.width, t.metadata.height)
