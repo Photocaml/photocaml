@@ -1,3 +1,7 @@
+module Account = Model.Account
+module Album = Model.Album
+module User = Model.User
+
 let log = Config.sub_log "photocaml.api.common"
 
 let get_token ~config:_ request =
@@ -42,12 +46,16 @@ module Multipart = struct
           None
         end)
 
-  let rec get_images ~config ~temp_dir user album request =
+  let rec get_images ~config ~temp_dir (user : Account.t)
+      (album : Model.Album.t) request =
     match%lwt Dream.upload request with
     | Some (_form_field_name, Some filename, headers) ->
         let is_image =
           List.assoc_opt ~eq:String.equal "Content-Type" headers
           |> Option.map_or ~default:false (String.equal "image/jpeg")
+        in
+        let _is_local =
+          album.is_local && User.owns_album user album && user.is_local
         in
         log.info (fun log -> log "is_image: %b" is_image);
         if is_image then
