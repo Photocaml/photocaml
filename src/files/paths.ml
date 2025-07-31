@@ -121,25 +121,22 @@ let source_when_ready ~config (item : Image.t) =
   in
   source_folder ~config item
 
-(* [path_of_variant ~source variant] returns the complete path to a file:
-   - [Source] are in the source folder. [Managed] source files names are
-     standardized, [Manual] source files names are the original ones.
-   - [Full] are in a managed data/users folder
-   - [Thumbnail] and [Tiles] are *)
-let path_of_variant ~config ~source (item : Image.t) (variant : Variant.t) =
-  (* TODO This matching shows that the "kind" abstrzaction is not the good one
-     *)
-  match (source, variant) with
-  | Source_file src, Source -> src
-  | Source_file _, Full ->
-      let user_dir = Managed.item ~config item () in
-      Fpath.(user_dir / Variant.jpeg Full)
-  | Managed_directory user_dir, ((Source | Full) as variant) ->
-      Fpath.(user_dir / Variant.jpeg variant)
-  | _, Thumbnail ->
+let path_of_variant ~config (item : Image.t) (variant : Variant.t) =
+  match variant with
+  | Source ->
+      if Model.Image.is_local item then
+        let item_dir = Local.item ~config item in
+        Fpath.(item_dir / Variant.jpeg Source)
+      else
+        let item_dir = Managed.item ~config item () in
+        Fpath.(item_dir / Variant.jpeg Source)
+  | Full ->
+      let item_dir = Managed.item ~config item () in
+      Fpath.(item_dir / Variant.jpeg Full)
+  | Thumbnail ->
       let cache_dir = Managed.item_in_cache ~config item in
       Fpath.(cache_dir / Variant.jpeg Thumbnail)
-  | _, Tiles -> Fpath.(Managed.item_in_cache ~config item / "tiles")
+  | Tiles -> Fpath.(Managed.item_in_cache ~config item / "tiles")
 
 let path_of_item ~config item variant =
   let open Lwt.Syntax in
