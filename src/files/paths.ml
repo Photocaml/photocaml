@@ -67,6 +67,18 @@ end
 
 module Local = struct
   let root ~(config : Config.t) = config.library_folder
+
+  let user ~config (user : Model.Account.t) =
+    Fpath.(root ~config / user.username)
+
+  let item ~(config : Config.t) (item : Image.t) =
+    (* TODO beurk *)
+    let album =
+      Option.get_exn_or "Local item must have a primary album"
+        item.primary_album
+    in
+    (* TODO handle nested albums *)
+    Fpath.(user ~config item.owner / album.name)
 end
 
 module Variant = struct
