@@ -57,13 +57,12 @@ let check_policy (type b) request user (action : b action) :
   | Albums _, User.Registered account ->
       (* Todo: finer control *)
       Lwt_result.return (Some (Registered_user account))
-  | Album (album, _), Registered account -> (
+  | Album (album, _), Registered account ->
       Lwt_result.return
       @@
-      match album.owner with
       (* todo: abstract type for id ?  *)
-      | Some id when Int.equal id account.id -> Some (Registered_user account)
-      | _ -> None)
+      if Int.equal album.owner account.id then Some (Registered_user account)
+      else None
   | Share (share_key, shares, (`Read | `Comment)), id ->
       let share_is_allowed =
         String.Set.mem (Utils.Uuid.to_string share_key) shares

@@ -35,7 +35,7 @@ let create_device_album config ~device_name ~device_id (owner : Account.t) db =
   let description = Printf.sprintf "Photos from %s" name in
   let device_id = Some device_id in
   (* TODO What if there is a local folder with that name already ? *)
-  insert ~owner:(Some owner.id) ~is_local:owner.is_local ~device_id ~uuid ~name
+  insert ~owner:owner.id ~is_local:owner.is_local ~device_id ~uuid ~name
     ~description db
 
 let for_local_path ~(config : Config.t) (owner : Account.t) path db =
@@ -53,11 +53,10 @@ let for_local_path ~(config : Config.t) (owner : Account.t) path db =
       log.info (fun log -> log "Creating album %a" Fpath.pp path_in_library);
       let name = Fpath.basename path in
       let deterministic = Option.is_some config.seed in
-      let owner = Some owner.id in
       let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
       let open Lwt_result.Syntax in
       let* album =
-        insert db ~uuid ~owner ~is_local:true ~device_id:None ~name
+        insert db ~uuid ~owner:owner.id ~is_local:true ~device_id:None ~name
           ~description:"" ~path ~path_in_library
       in
       let key = Utils.Uuid.new_random_uuid_v4 () in

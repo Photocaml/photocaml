@@ -12,13 +12,12 @@ let create ~(config : Config.t) request =
   match%lwt Dream.form request with
   | `Ok [ ("f_album_name", name) ] -> (
       let description = "" in
-      let owner = Some account.id in
       let deterministic = Option.is_some config.seed in
       let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
       match%lwt
         Dream.sql request
-          (Album.insert ~uuid ~name ~owner ~is_local:false ~device_id:None
-             ~description)
+          (Album.insert ~uuid ~name ~owner:account.id ~is_local:false
+             ~device_id:None ~description)
       with
       | Ok album ->
           let open Lwt.Syntax in

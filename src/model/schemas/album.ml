@@ -36,8 +36,8 @@ module Schema = struct
 
   let v2_type_no_id =
     Caqti_type.Std.(
-      t8 octets (option int) (option bool) (option octets) string string
-        (option fpath) (option fpath))
+      t8 octets int (option bool) (option octets) string string (option fpath)
+        (option fpath))
 
   let v2_type = Caqti_type.Std.(t2 int v2_type_no_id)
 
@@ -61,7 +61,7 @@ module Schema = struct
               in
               ( id,
                 ( uuid,
-                  None,
+                  -1,
                   None,
                   None,
                   name,
