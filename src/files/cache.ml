@@ -38,8 +38,8 @@ let warmup ~(make : Fpath.t -> unit Lwt.t) path_in_cache =
 
 open Lwt.Syntax
 
-let tiles ~config ~source item dir =
-  let source = Paths.path_of_variant ~config ~source item Source in
+let tiles ~config item dir =
+  let source = Paths.path_of_variant ~config item Source in
   let* () = Utils.Path.mkdirs ~perm:0o700 (Fpath.parent dir) in
   Process.mk_tiles ~source ~dir
 
@@ -51,34 +51,32 @@ let get ~config (item : Image.t) variant =
   (* Source and Full variants should be ready once the initial processing
      finished, they are not dynamically cached because their creation process is
      quite slow. *)
-  let path = path_of_variant ~config ~source item variant in
+  let path = path_of_variant ~config item variant in
   match variant with
   | Source -> Lwt.return path
   | Full ->
       let make dest =
         let size = config.full_image_max_size in
-        let source = path_of_variant ~config ~source item Source in
         let* () = Utils.Path.mkdirs ~perm:0o700 (Fpath.parent dest) in
-        Process.mk_full ~size ~source ~dest
+        Process.mk_full ~source ~size ~dest
       in
       let+ () = warmup ~make path in
       let () =
         Lwt.async (fun () ->
             (* Usually, tiles will be needed soon after the full image *)
-            let make = tiles ~config ~source item in
+            let make = tiles ~config item in
             warmup ~make path)
       in
       path
   | Thumbnail ->
       let make dest =
         let size = config.thumb_max_size in
-        let source = path_of_variant ~config ~source item Source in
         let* () = Utils.Path.mkdirs ~perm:0o700 (Fpath.parent dest) in
-        Process.mk_thumb ~size ~source ~dest
+        Process.mk_thumb ~source ~size ~dest
       in
       let+ () = warmup ~make path in
       path
   | Tiles ->
-      let make = tiles ~config ~source item in
+      let make = tiles ~config item in
       let+ () = warmup ~make path in
       path

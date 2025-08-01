@@ -124,12 +124,8 @@ let source_when_ready ~config (item : Image.t) =
 let path_of_variant ~config (item : Image.t) (variant : Variant.t) =
   match variant with
   | Source ->
-      if Model.Image.is_local item then
-        let item_dir = Local.item ~config item in
-        Fpath.(item_dir / Variant.jpeg Source)
-      else
-        let item_dir = Managed.item ~config item () in
-        Fpath.(item_dir / Variant.jpeg Source)
+      let item_dir = source_folder ~config item in
+      Fpath.(item_dir / Variant.jpeg Source)
   | Full ->
       let item_dir = Managed.item ~config item () in
       Fpath.(item_dir / Variant.jpeg Full)
@@ -137,8 +133,3 @@ let path_of_variant ~config (item : Image.t) (variant : Variant.t) =
       let cache_dir = Managed.item_in_cache ~config item in
       Fpath.(cache_dir / Variant.jpeg Thumbnail)
   | Tiles -> Fpath.(Managed.item_in_cache ~config item / "tiles")
-
-let path_of_item ~config item variant =
-  let open Lwt.Syntax in
-  let+ source = source_when_ready ~config item in
-  path_of_variant ~config ~source item variant
