@@ -14,11 +14,11 @@ let post request ~body ~username uuid =
   | Error _ -> Lwt_result.ok @@ Dream.empty `Bad_Request
   | Ok None -> Lwt_result.ok @@ Dream.empty `Not_Found
   | Ok (Some item) ->
+      let%lwt () = S.update_username ~username @@ S.of_request request in
       Session.handle_with_user_if_authorized request (can `Comment item)
         ~else_:(fun _ -> Lwt_result.ok @@ Dream.empty `Unauthorized)
         (function
           | User { id = user } ->
-          let%lwt () = S.update_username ~username @@ S.of_request request in
           let open Lwt_result.Syntax in
           let* _ = Dream.sql request (Comment.insert item ~body user) in
           Lwt_result.ok @@ Dream.empty `OK)
