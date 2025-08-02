@@ -148,18 +148,18 @@ let on_upload ~config temp_file (db_placeholder : Model.Image.t) =
   let* () =
     (* Local users are trusted, we keep the original file *)
     if Image.is_local db_placeholder then
-      Lwt_unix.rename
-        (Fpath.to_string temp_file)
-        (Fpath.to_string original_file_path)
+      Lwt_io.with_file ~mode:Input (Fpath.to_string temp_file) @@ fun input ->
+      Lwt_io.with_file ~mode:Output (Fpath.to_string original_file_path)
+      @@ fun output -> Lwt_io.read_chars input |> Lwt_io.write_chars output
     else
       (* Otherwise we reencode it. TODO more security measures should be taken
          here:
           - Sandbox vips processes
           - Virus scan ?
           - Metadata filter *)
-      let* () = reencode_image ~config temp_file original_file_path in
-      Lwt_unix.unlink (Fpath.to_string temp_file)
+      reencode_image ~config temp_file original_file_path
   in
+  let* () = Lwt_unix.unlink (Fpath.to_string temp_file) in
   let* () =
     let size = config.full_image_max_size in
     let source = original_file_path in
