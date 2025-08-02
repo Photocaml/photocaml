@@ -10,7 +10,7 @@
     server. Their files don't need to be organized in a meaningful hierarchy and
     we store them according to their UUID in a git objects fashion.
 
-  Local photos folders: 
+  Local photos folders:
 
   Root: <library>/ User: <library>/<username>/ Album:
   <library>/<username>/<album_name>/ (should support nested albums) Item:
@@ -30,7 +30,7 @@
     "local" and re-encoded in the <data> folder otherwise.
 
   - "Full" size versions, served before zooming on the tiles are generated when
-    an original is uploaded and stores in the <data> folder. 
+    an original is uploaded and stores in the <data> folder.
 
   - "Thumbs" and "Tiles" are generated on the fly and kept in the <cache>
     folder.
