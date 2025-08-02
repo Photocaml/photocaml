@@ -124,6 +124,7 @@ let images_of_share = images_of_share
 let images_of_album = images_of_album
 let find_by_key = find_by_key
 let find_by_path = find_by_path
+let exists_in_primary_album = image_exists_in_primary_album
 
 let with_item request ~default uuid f =
   let open Lwt.Syntax in

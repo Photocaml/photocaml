@@ -25,7 +25,8 @@ let with_file request f =
 let handle_upload ~config user album request =
   let open Lwt.Syntax in
   let* temp_dir = Config.temp_dir in
-  Api.Common.Multipart.get_images ~config ~temp_dir user album request
+  Api.Common.Multipart.get_images ~config ~temp_dir ~dedup_strategy:Skip user
+    album request
 
 let get_or_create_device_album config request owner ~device_name ~device_id =
   match%lwt

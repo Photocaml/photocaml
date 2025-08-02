@@ -54,3 +54,9 @@ val is_image_of_share :
   Share.t ->
   (module Caqti_lwt.CONNECTION) ->
   (bool, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val image_exists_in_primary_album :
+  name:string ->
+  album_id:int ->
+  (module Caqti_lwt.CONNECTION) ->
+  (bool, [> Caqti_error.call_or_retrieve ]) result Lwt.t

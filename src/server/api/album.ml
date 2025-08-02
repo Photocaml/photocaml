@@ -33,7 +33,8 @@ let upload_image ~config request user album =
   let* temp_dir = Config.temp_dir in
   let get_images () =
     match%lwt
-      Common.Multipart.get_images ~config ~temp_dir user album request
+      Common.Multipart.get_images ~config ~temp_dir ~dedup_strategy:Skip user
+        album request
     with
     | `OK ->
         let album_route = album_route album in

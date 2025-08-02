@@ -205,6 +205,15 @@ module Query = struct
        \    INNER JOIN albums ON albums.id = items.primary_album\n\
        \    WHERE items.id IS items_of_album.item_id"
 
+  let exists_with_name_in_primary_album =
+    (t2 string int ->! bool)
+    @@ {|
+      SELECT EXISTS(
+        SELECT 1
+          FROM items
+          WHERE items.name IS ?
+            AND items.primary_album IS ?)|}
+
   let is_image_of_share =
     (t2 int octets ->! bool)
     @@ {|
@@ -274,3 +283,7 @@ let is_image_of_share ~image_id (share : Share.t)
     (module Db : Caqti_lwt.CONNECTION) =
   let key = Uuidm.to_binary_string share.key in
   Db.find Query.is_image_of_share (image_id, key)
+
+let image_exists_in_primary_album ~name ~album_id
+    (module Db : Caqti_lwt.CONNECTION) =
+  Db.find Query.exists_with_name_in_primary_album (name, album_id)

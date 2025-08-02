@@ -46,29 +46,47 @@ module Multipart = struct
           None
         end)
 
-  let rec get_images ~config ~temp_dir (user : Account.t)
+  (* TODO implement other deduplication strategies *)
+  type dedup_strategy =
+    | Skip
+        (** Images with the same filename as another one in the labum won't be
+            streamed at all. *)
+
+  let rec get_images ~config ~temp_dir ~dedup_strategy (user : Account.t)
       (album : Model.Album.t) request =
+    let get_images () =
+      get_images ~config ~temp_dir ~dedup_strategy user album request
+    in
     match%lwt Dream.upload request with
-    | Some (_form_field_name, Some filename, headers) ->
+    | Some (_form_field_name, Some filename, headers) -> (
         let is_image =
           List.assoc_opt ~eq:String.equal "Content-Type" headers
           |> Option.map_or ~default:false (String.equal "image/jpeg")
         in
-        let _is_local =
-          album.is_local && User.owns_album user album && user.is_local
+        let original_name =
+          Filename.basename filename |> Filename.remove_extension
+          |> Utils.sanitize_filename |> Printf.sprintf "%s.jpg"
         in
-        log.info (fun log -> log "is_image: %b" is_image);
-        if is_image then
+        let* existing_image_with_same_name =
+          (* TODO ideally we would identify dups by their sizes or hash *)
+          Dream.sql request
+            (Model.Image.exists_in_primary_album ~name:original_name
+               ~album_id:album.id)
+          |> Lwt.map (Result.get_or ~default:false)
+        in
+        if not is_image then Lwt.return `Bad_Request
+        else if existing_image_with_same_name && Equal.poly dedup_strategy Skip
+        then begin
+          log.info (fun l -> l "Skipping duplicate %S" original_name);
+          Lwt.return `OK
+        end
+        else
           let deterministic = Config.is_deterministic config in
           let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
           let* temp_file = stream_file request ~temp_dir uuid in
           match temp_file with
-          | None -> get_images ~config ~temp_dir user album request
+          | None -> get_images ()
           | Some temp_file ->
-              let original_name =
-                Filename.basename filename |> Filename.remove_extension
-                |> Utils.sanitize_filename |> Printf.sprintf "%s.jpg"
-              in
               let* img =
                 let* metadata = Files.Process.get_metadata temp_file in
                 Dream.sql request
@@ -100,8 +118,7 @@ module Multipart = struct
                             l "Finished processing img %S" img.source.name);
                         ())
               in
-              get_images ~config ~temp_dir user album request
-        else Lwt.return `Bad_Request
+              get_images ())
     | Some _ -> Lwt.return `Bad_Request
     | None -> Lwt.return `OK
 end
