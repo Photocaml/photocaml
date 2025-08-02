@@ -1,3 +1,5 @@
+let src = Logs.Src.create "photocaml.process_queue"
+
 type task = Initial_processing of int
 type action = unit -> unit Lwt.t
 
@@ -13,6 +15,7 @@ let push task f =
     let open Lwt.Syntax in
     let+ () = f () in
     Hashtbl.remove current task;
+    Logs.info ~src (fun l -> l "%i tasks remaining" (Hashtbl.length current));
     Lwt.wakeup_later resolver ()
   in
   push (Some f)
