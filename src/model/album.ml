@@ -26,6 +26,13 @@ let device_album_name ~device_name = Printf.sprintf "My %s" device_name
 let find_device_album ~device_id owner db =
   find_by_device_id_and_owner db ~device_id owner
 
+let update_device_id ~device_id album db =
+  update_device_id ~device_id ~album_id:album.id db
+
+let find_device_albums_by_name ~device_name (owner : Account.t) db =
+  let name = device_album_name ~device_name in
+  find_for_device_by_name_and_owner db ~name ~owner_id:owner.id
+
 let create_device_album config ~device_name ~device_id (owner : Account.t) db =
   let name = device_album_name ~device_name in
   let uuid =

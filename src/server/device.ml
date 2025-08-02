@@ -38,9 +38,26 @@ let get_or_create_device_album config request owner ~device_name ~device_id =
             album.uuid);
       Lwt_result.return album
   | _ ->
-      log.info (fun log -> log "Create new device album %S" device_name);
-      Dream.sql request
-        (Model.Album.create_device_album config ~device_name ~device_id owner)
+      (* There might already be an album for the same device name and user. It
+         is sometimes preferable to reuse it. For example, if a user reinstalled
+         the application and a new device id was generated. That user probably
+         wants to continue uploading to the same album. Ideally this should be
+         an option of the client. *)
+      begin
+        match%lwt
+          Dream.sql request
+            (Model.Album.find_device_albums_by_name ~device_name owner)
+        with
+        | Ok (album :: _) ->
+            log.info (fun log -> log "Reusing album %S" album.name);
+            Dream.sql request (Model.Album.update_device_id ~device_id album)
+            |> Lwt_result.map (fun () -> album)
+        | _ ->
+            log.info (fun log -> log "Create new device album %S" device_name);
+            Dream.sql request
+              (Model.Album.create_device_album config ~device_name ~device_id
+                 owner)
+      end
 
 (*
 let headers =
