@@ -26,7 +26,7 @@ let identity_command source =
 let vips_autorot ~quality ~source ~dest =
   let dest =
     Format.sprintf
-      "%a[Q=%i,interlace,optimize-coding,trellis-quant,optimize-scans,quant-table=2]"
+      "%a[Q=%i,optimize-coding,trellis-quant,optimize-scans,quant-table=2,keep=exif:xmp:iptc:icc]"
       Fpath.pp dest quality
   in
   ("", [| "vips"; "autorot"; Fpath.to_string source; dest |])
@@ -96,7 +96,7 @@ let vips_fine_resize ~size ~source ~dest =
   let dest =
     let open Fpath in
     Format.sprintf
-      "%a[Q=75,interlace,optimize-coding,trellis-quant,optimize-scans,quant-table=2,strip]"
+      "%a[Q=75,optimize-coding,trellis-quant,optimize-scans,quant-table=2,strip]"
       Fpath.pp
       (cwd () // dest)
   in
