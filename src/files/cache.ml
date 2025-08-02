@@ -57,7 +57,6 @@ let get ~config (item : Image.t) variant =
   | Full ->
       let make dest =
         let size = config.full_image_max_size in
-        let* () = Utils.Path.mkdirs ~perm:0o700 (Fpath.parent dest) in
         Process.mk_full ~source ~size ~dest
       in
       let+ () = warmup ~make path in
@@ -71,7 +70,6 @@ let get ~config (item : Image.t) variant =
   | Thumbnail ->
       let make dest =
         let size = config.thumb_max_size in
-        let* () = Utils.Path.mkdirs ~perm:0o700 (Fpath.parent dest) in
         Process.mk_thumb ~source ~size ~dest
       in
       let+ () = warmup ~make path in

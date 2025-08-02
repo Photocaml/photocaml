@@ -14,7 +14,7 @@ let run_with_log cmd =
   | WEXITED 0 -> ()
   | WEXITED i ->
       log.error (fun log ->
-          log "Command %a exited wity status %i" pp_command cmd i)
+          log "Command %a exited with status %i" pp_command cmd i)
   | WSIGNALED i | WSTOPPED i ->
       log.error (fun log ->
           log "Command %a was killed or stopped by signal %i" pp_command cmd i)
@@ -111,13 +111,19 @@ let vips_fine_resize ~size ~source ~dest =
       "--linear";
     |] )
 
+let mk_parent_dir_path dest = Utils.Path.mkdirs ~perm:0o700 (Fpath.parent dest)
+
 let mk_thumb ~size ~source ~dest =
+  let* () = mk_parent_dir_path dest in
   run_with_log @@ vips_resize ~size ~source ~dest
 
 let mk_full ~size ~source ~dest =
+  let* () = mk_parent_dir_path dest in
   run_with_log @@ vips_fine_resize ~size ~source ~dest
 
-let mk_tiles ~source ~dir = run_with_log @@ vips_dzsave ~source ~dir ""
+let mk_tiles ~source ~dir =
+  let* () = mk_parent_dir_path dir in
+  run_with_log @@ vips_dzsave ~source ~dir ""
 
 let reencode_image ~(config : Config.t) source dest =
   ignore config;
@@ -138,7 +144,7 @@ let on_upload ~config temp_file (db_placeholder : Model.Image.t) =
   let original_file_path =
     Paths.path_of_variant ~config db_placeholder Source
   in
-  let* () = Utils.Path.mkdirs ~perm:0o700 (Fpath.parent original_file_path) in
+  let* () = mk_parent_dir_path original_file_path in
   let* () =
     (* Local users are trusted, we keep the original file *)
     if Image.is_local db_placeholder then
@@ -158,6 +164,7 @@ let on_upload ~config temp_file (db_placeholder : Model.Image.t) =
     let size = config.full_image_max_size in
     let source = original_file_path in
     let dest = Paths.path_of_variant ~config db_placeholder Full in
+    let* () = mk_parent_dir_path dest in
     run_with_log @@ vips_fine_resize ~size ~source ~dest
   in
   let* metadata = get_metadata original_file_path in
@@ -182,4 +189,5 @@ let on_scan ~(config : Config.t) ~dest_dir (img : Image.t) =
   in
   let source = Fpath.(config.library_folder // path_in_library) in
   let dest = Fpath.(dest_dir / Paths.Variant.jpeg Full) in
+  let* () = mk_parent_dir_path dest in
   run_with_log @@ vips_fine_resize ~size ~source ~dest
