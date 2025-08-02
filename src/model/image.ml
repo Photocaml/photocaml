@@ -16,7 +16,7 @@ let size t =
   | D90 | D270 -> (t.metadata.height, t.metadata.width)
 
 let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
-  let name = Fpath.(rem_ext path |> basename) in
+  let name = Fpath.(filename path) in
   let path_in_library = Some (Config.path_in_library ~config path) in
   {
     name;

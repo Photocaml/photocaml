@@ -67,7 +67,7 @@ module Multipart = struct
           | Some temp_file ->
               let original_name =
                 Filename.basename filename |> Filename.remove_extension
-                |> Utils.sanitize_filename
+                |> Utils.sanitize_filename |> Printf.sprintf "%s.jpg"
               in
               let* img =
                 let* metadata = Files.Process.get_metadata temp_file in
@@ -80,12 +80,11 @@ module Multipart = struct
                 match img with
                 | Error _ -> ()
                 | Ok ({ id; _ } as img) ->
-                    let dest_dir = Files.Paths.Managed.item ~config img () in
                     Files.Process_queue.push (Initial_processing id) (fun () ->
                         log.debug (fun l ->
                             l "Processing img %S" img.source.name);
                         let* img =
-                          Files.Process.on_upload ~config temp_file dest_dir img
+                          Files.Process.on_upload ~config temp_file img
                         in
                         log.debug (fun l ->
                             l "Updating DB for img %S" img.source.name);

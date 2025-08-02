@@ -46,7 +46,7 @@ end
 
 module Image = struct
   type source = {
-    name : string;  (** name of the file without the extension *)
+    name : string;  (** name of the file with its extension *)
     path : Fpath.t;
     path_in_library : Fpath.t option;
     st_size : int;

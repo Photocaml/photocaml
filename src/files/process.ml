@@ -134,23 +134,38 @@ let reencode_image ~(config : Config.t) source dest =
 
 (* [on_upload] returns the updates image with metadata and source information
    for updating the database. *)
-let on_upload ~config temp_file dest_dir (db_placeholder : Model.Image.t) =
-  let reencoded_original = Fpath.(dest_dir / Paths.Variant.jpeg Source) in
-  let* () = Utils.Path.mkdirs ~perm:0o700 dest_dir in
-  let* () = reencode_image ~config temp_file reencoded_original in
-  let* () = Lwt_unix.unlink (Fpath.to_string temp_file) in
+let on_upload ~config temp_file (db_placeholder : Model.Image.t) =
+  let original_file_path =
+    Paths.path_of_variant ~config db_placeholder Source
+  in
+  let* () = Utils.Path.mkdirs ~perm:0o700 (Fpath.parent original_file_path) in
+  let* () =
+    (* Local users are trusted, we keep the original file *)
+    if Image.is_local db_placeholder then
+      Lwt_unix.rename
+        (Fpath.to_string temp_file)
+        (Fpath.to_string original_file_path)
+    else
+      (* Otherwise we reencode it. TODO more security measures should be taken
+         here:
+          - Sandbox vips processes
+          - Virus scan ?
+          - Metadata filter *)
+      let* () = reencode_image ~config temp_file original_file_path in
+      Lwt_unix.unlink (Fpath.to_string temp_file)
+  in
   let* () =
     let size = config.full_image_max_size in
-    let source = reencoded_original in
-    let dest = Fpath.(dest_dir / Paths.Variant.jpeg Full) in
+    let source = original_file_path in
+    let dest = Paths.path_of_variant ~config db_placeholder Full in
     run_with_log @@ vips_fine_resize ~size ~source ~dest
   in
-  let* metadata = get_metadata reencoded_original in
+  let* metadata = get_metadata original_file_path in
   log.debug (fun l ->
       l "Image %S has size %ix%i" db_placeholder.source.name metadata.width
         metadata.height);
   let+ { st_ctime; st_mtime; st_size; _ } =
-    Lwt_unix.stat (Fpath.to_string reencoded_original)
+    Lwt_unix.stat (Fpath.to_string original_file_path)
   in
   {
     db_placeholder with

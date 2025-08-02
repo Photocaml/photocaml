@@ -107,6 +107,23 @@ let source_folder ~config (image : Image.t) =
   | true, Some _ -> Local.item ~config image
   | _ -> Managed.item ~config image ()
 
+let path_of_variant ~config (item : Image.t) (variant : Variant.t) =
+  match variant with
+  | Source ->
+      let item_dir = source_folder ~config item in
+      let filename_ =
+        if Model.Image.is_local item then item.source.name
+        else Variant.jpeg Source
+      in
+      Fpath.(item_dir / filename_)
+  | Full ->
+      let item_dir = Managed.item ~config item () in
+      Fpath.(item_dir / Variant.jpeg Full)
+  | Thumbnail ->
+      let cache_dir = Managed.item_in_cache ~config item in
+      Fpath.(cache_dir / Variant.jpeg Thumbnail)
+  | Tiles -> Fpath.(Managed.item_in_cache ~config item / "tiles")
+
 let source_when_ready ~config (item : Image.t) =
   let open Lwt.Syntax in
   let+ () =
@@ -119,17 +136,4 @@ let source_when_ready ~config (item : Image.t) =
             log "Waiting for the initial processing to finish.");
         waiter
   in
-  source_folder ~config item
-
-let path_of_variant ~config (item : Image.t) (variant : Variant.t) =
-  match variant with
-  | Source ->
-      let item_dir = source_folder ~config item in
-      Fpath.(item_dir / Variant.jpeg Source)
-  | Full ->
-      let item_dir = Managed.item ~config item () in
-      Fpath.(item_dir / Variant.jpeg Full)
-  | Thumbnail ->
-      let cache_dir = Managed.item_in_cache ~config item in
-      Fpath.(cache_dir / Variant.jpeg Thumbnail)
-  | Tiles -> Fpath.(Managed.item_in_cache ~config item / "tiles")
+  path_of_variant ~config item Source
