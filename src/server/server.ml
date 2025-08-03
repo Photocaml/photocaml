@@ -47,7 +47,20 @@ let main (config : Config.t) interface port base_url single () =
       base_url
   in
   try_libev ();
-  Dream.run ?interface ?port ~stop:(Lwt_mvar.take stop)
+  let () =
+    let open Sys in
+    [ sigint; sigterm ]
+    |> List.iter ~f:(fun s ->
+           set_signal s
+             (Signal_handle (fun _ -> ignore @@ Lwt_mvar.put stop ())))
+  in
+  let stop =
+    let* () = Lwt_mvar.take stop in
+    log.info (fun l -> l "Waiting for tasks to finish before exiting.");
+
+    Files.Process_queue.wait_for_current ()
+  in
+  Dream.run ?interface ?port ~stop
   @@ Dream.logger @@ Dream_encoding.compress
   @@ Dream.sql_pool (Config.database_uri config)
   @@ initialize_db_middleware config
