@@ -2,5 +2,5 @@
  (name api)
  (flags :standard -open Std)
  (preprocess
-  (pps lwt_ppx))
+  (pps ppx_deriving_jsont lwt_ppx))
  (libraries std dream session messages model files))

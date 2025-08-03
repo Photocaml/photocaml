@@ -39,6 +39,8 @@
    (>= "1.2.0"))
   (ppx_yojson_conv
    (>= "v0.16.0"))
+  jsont
+  bytesrw
   ; tyxml
   uuidm
   ; argon2
