@@ -2,6 +2,14 @@ open Model
 
 let log = Config.sub_log "photocaml.api.album"
 
+let with_album ~config ~f (request : Dream.request) =
+  match Uuidm.of_string (Dream.param request "album_uuid") with
+  | None -> Dream.empty `Not_Found
+  | Some uuid -> (
+      match%lwt Dream.sql request (Model.Album.find_by_uuid ~uuid) with
+      | Ok album -> f ~config request album
+      | _ -> Dream.empty `Not_Found)
+
 let album_route (album : Album.t) =
   let uuid = Utils.Uuid.to_string album.uuid in
   Format.sprintf "/album/%s" uuid
@@ -51,3 +59,22 @@ let upload_image ~config request user album =
       | _ -> Dream.empty `Unauthorized
     end
   | _ -> Dream.empty `Unauthorized
+
+open Jsont_common
+
+type add_images_to_album_parameters = Uuidm.t list [@@deriving jsont]
+
+let add_images_to_album ~config:_ request _album =
+  let open Lwt.Syntax in
+  let* images =
+    let+ body = Dream.body request in
+    Jsont_bytesrw.decode_string add_images_to_album_parameters_jsont body
+  in
+  match images with
+  | Ok _ -> Dream.empty `OK
+  | Error s ->
+      log.warning (fun l -> l "Bad add_images_to_album_parameters: %s" s);
+      Dream.empty `Unauthorized
+
+let add_images ~config request =
+  with_album ~config request ~f:add_images_to_album

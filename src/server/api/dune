@@ -3,4 +3,4 @@
  (flags :standard -open Std)
  (preprocess
   (pps ppx_deriving_jsont lwt_ppx))
- (libraries std dream session messages model files))
+ (libraries std dream jsont jsont.bytesrw session messages model files))

@@ -3,14 +3,6 @@ open Lwt.Syntax
 
 let log = Config.sub_log "photocaml.album"
 
-let with_album ~config ~f (request : Dream.request) =
-  match Uuidm.of_string (Dream.param request "album_uuid") with
-  | None -> Dream.not_found request
-  | Some uuid -> (
-      match%lwt Dream.sql request (Model.Album.find_by_uuid ~uuid) with
-      | Ok album -> f ~config request album
-      | _ -> Dream.not_found request)
-
 let show ~config request ({ Model.Album.id = album_id; _ } as album) =
   Session.handle_with_authorized_user_exn request
     (Model.Rights.Album (album, `Read))
@@ -55,6 +47,6 @@ let upload_image_api ~config request album =
   @@ fun (Registered_user user) ->
   Api.Album.upload_image ~config request user album
 
-let show = with_album ~f:show
-let upload_image = with_album ~f:upload_image
-let upload_image_api = with_album ~f:upload_image_api
+let show = Api.Album.with_album ~f:show
+let upload_image = Api.Album.with_album ~f:upload_image
+let upload_image_api = Api.Album.with_album ~f:upload_image_api
