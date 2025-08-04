@@ -27,7 +27,7 @@ clean-test-caches:
 	rm -rf db.sqlite cache
 
 run-full-scan-test: clean-test-caches
-	dune exec src/bin/photocaml.exe -- scan --log-level=info
+	dune exec src/bin/photocaml.exe -- scan --log-level=debug
 
 docker-build:
 	docker build .
