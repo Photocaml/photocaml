@@ -35,7 +35,6 @@ let create_account (config : Config.t) =
            [y/N]\n"
       in
       let* yn = Lwt_io.(read_line stdin) in
-      Printf.eprintf "\n%s %b\n" yn (String.equal yn "y");
       if not (String.equal yn "y") then Lwt.return_unit
       else begin
         match%lwt Model.Account.change_password ~password user db with
