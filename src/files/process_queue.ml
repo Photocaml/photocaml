@@ -13,10 +13,18 @@ let push task f =
   Hashtbl.add current task promise;
   let f () =
     let open Lwt.Syntax in
-    let+ () = f () in
-    Hashtbl.remove current task;
-    Logs.info ~src (fun l -> l "%i tasks remaining" (Hashtbl.length current));
-    Lwt.wakeup_later resolver ()
+    let then_ () =
+      Hashtbl.remove current task;
+      Logs.info ~src (fun l -> l "%i tasks remaining" (Hashtbl.length current));
+      Lwt.wakeup_later resolver ();
+      Lwt.return ()
+    in
+    try%lwt
+      let* () = f () in
+      then_ ()
+    with exn ->
+      Logs.info ~src (fun l -> l "Task failed: %s%!" (Printexc.to_string exn));
+      then_ ()
   in
   push (Some f)
 

@@ -56,9 +56,13 @@ let main (config : Config.t) interface port base_url single () =
   in
   let stop =
     let* () = Lwt_mvar.take stop in
-    log.info (fun l -> l "Waiting for tasks to finish before exiting.");
+    log.info (fun l ->
+        l "Waiting for tasks to finish before exiting. (%i remaining)"
+          (Hashtbl.length Files.Process_queue.current));
+    let+ () = Files.Process_queue.wait_for_current () in
 
-    Files.Process_queue.wait_for_current ()
+    log.info (fun l -> l "All tasks finished.");
+    flush_all ()
   in
   Dream.run ?interface ?port ~stop
   @@ Dream.logger @@ Dream_encoding.compress

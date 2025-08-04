@@ -9,12 +9,18 @@ let pp_command (fmt : Format.formatter) (name, args) =
     args
 
 let run_with_log cmd =
-  let+ exit_status = Lwt_process.exec cmd in
+  let stderr_r, stderr_w = Lwt_unix.pipe_in ~cloexec:true () in
+  let* exit_status =
+    Lwt_process.exec ~stdout:`Dev_null ~stderr:(`FD_move stderr_w) cmd
+  in
+  let+ stderr = Lwt_io.(read (of_fd ~mode:Input stderr_r)) in
   match exit_status with
-  | WEXITED 0 -> ()
+  | WEXITED 0 ->
+      log.debug (fun log ->
+          log "Command %a successful.\nstderr: %s" pp_command cmd stderr)
   | WEXITED i ->
       log.error (fun log ->
-          log "Command %a exited with status %i" pp_command cmd i)
+          log "Command %a exited with status %i.\n%s" pp_command cmd i stderr)
   | WSIGNALED i | WSTOPPED i ->
       log.error (fun log ->
           log "Command %a was killed or stopped by signal %i" pp_command cmd i)
