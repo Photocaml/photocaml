@@ -16,8 +16,14 @@ let size t =
   | D90 | D270 -> (t.metadata.height, t.metadata.width)
 
 let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
+  let open Lwt.Syntax in
   let name = Fpath.(filename path) in
   let path_in_library = Some (Config.path_in_library ~config path) in
+  let+ hash =
+    Lwt_process.pread ("sha1sum", [| "sha1sum"; "-b"; Fpath.to_string path |])
+  in
+  let hash = String.trim hash |> String.split_on_char ~by:' ' |> List.hd in
+  let hash = Digestif.SHA1.of_hex hash in
   {
     name;
     path;
@@ -25,6 +31,7 @@ let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
     st_size = stats.st_size;
     st_mtime = stats.st_mtime;
     st_ctime = stats.st_ctime;
+    hash;
   }
 
 let add_image_to_album db image =
@@ -90,8 +97,8 @@ let dummy_path = Fpath.v "/dummy"
 
 (** Used for images uploaded via the web interface which have not yet been
     processed *)
-let create_placeholder ~uuid ~original_name ?album ~(user : Account.t) metadata
-    db =
+let create_placeholder ~uuid ~original_name ?album ~(user : Account.t) ~hash
+    metadata db =
   let source =
     {
       name = original_name;
@@ -100,6 +107,7 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t) metadata
       st_size = 0;
       st_mtime = 0.;
       st_ctime = 0.;
+      hash;
     }
   in
   let primary_album_id = Option.map (fun { Types.Album.id; _ } -> id) album in

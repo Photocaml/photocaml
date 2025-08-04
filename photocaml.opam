@@ -16,6 +16,7 @@ depends: [
   "containers"
   "containers-data"
   "conf-libev"
+  "digestif"
   "dream" {>= "1.0.0~alpha7"}
   "dream-encoding"
   "fpath"

@@ -40,12 +40,13 @@ module Schema = struct
       st_size INT,
       st_mtime FLOAT,
       st_ctime FLOAT,
+      initial_file_hash BLOB,
       metadata BLOB) |}
 
   let v3_type =
     Caqti_type.Std.(
-      t11 (option int) octets int (option int) string fpath (option fpath) int
-        float float octets)
+      t12 (option int) octets int (option int) string fpath (option fpath) int
+        float float octets octets)
 
   let to_v2 =
     let copy =
@@ -70,7 +71,7 @@ module Schema = struct
             let open Caqti_request.Infix in
             t9 (option int) octets string fpath fpath int float float octets
             ->. unit
-            @@ "INSERT INTO items_v3 VALUES (?,?,?,NULL,NULL,?,?,?,?,?,?)"
+            @@ "INSERT INTO items_v3 VALUES (?,?,?,NULL,NULL,?,?,?,?,?,NULL,?)"
           in
           Lwt_list.fold_left_s (fun _ item -> Db.exec insert item) (Ok ()) items)
     in
@@ -108,10 +109,12 @@ module Query = struct
           uuid;
           owner_id;
           primary_album_id;
-          source = { name; path; path_in_library; st_size; st_mtime; st_ctime };
+          source =
+            { name; path; path_in_library; st_size; st_mtime; st_ctime; hash };
           metadata;
         } =
       let metadata = Marshal.to_string metadata [] in
+      let hash = Digestif.SHA1.to_raw_string hash in
       Ok
         ( id,
           Uuidm.to_binary_string uuid,
@@ -123,6 +126,7 @@ module Query = struct
           st_size,
           st_mtime,
           st_ctime,
+          hash,
           metadata )
     in
     let decode
@@ -136,11 +140,16 @@ module Query = struct
           st_size,
           st_mtime,
           st_ctime,
+          hash,
           metadata ) =
       let metadata = Marshal.from_string metadata 0 in
       let uuid =
         Uuidm.of_binary_string uuid
         |> Option.get_exn_or "Invalid UUID in database"
+      in
+      let hash =
+        Digestif.SHA1.of_raw_string_opt hash
+        |> Option.get_exn_or "Invalid SHA1 in database"
       in
       Ok
         {
@@ -148,7 +157,8 @@ module Query = struct
           uuid;
           owner_id;
           primary_album_id;
-          source = { name; path; path_in_library; st_size; st_mtime; st_ctime };
+          source =
+            { name; path; path_in_library; st_size; st_mtime; st_ctime; hash };
           metadata;
         }
     in
@@ -158,13 +168,13 @@ module Query = struct
 
   let insert =
     (caqti_type ->! int)
-    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?) RETURNING items.id"
+    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?) RETURNING items.id"
 
   let update =
     (caqti_type ->. unit)
     @@ "UPDATE items SET \
-        (uuid,owner_id,primary_album,name,source_path,path_in_library,st_size,st_mtime,st_ctime,metadata) \
-        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11) WHERE items.id = $1"
+        (uuid,owner_id,primary_album,name,source_path,path_in_library,st_size,st_mtime,st_ctime,hash,metadata) \
+        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) WHERE items.id = $1"
 
   let select_by_id =
     (int ->! full)
