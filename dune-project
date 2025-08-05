@@ -35,6 +35,8 @@
   conan-database
   conan-unix
   emile
+  conf-libev
+  lwt
   lwt_ppx
   (mirage-crypto-rng
    (>= "1.2.0"))
