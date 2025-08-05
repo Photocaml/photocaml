@@ -26,7 +26,6 @@
   containers
   containers-data
   conf-libev ; Required for Lwt
-  digestif
   (dream
    (>= "1.0.0~alpha7"))
   dream-encoding

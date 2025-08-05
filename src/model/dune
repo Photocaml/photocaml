@@ -3,4 +3,4 @@
  (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx ppx_yojson_conv))
- (libraries digestif.c std re types schemas emile dream config messages))
+ (libraries std re types schemas emile dream config messages))

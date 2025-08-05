@@ -52,7 +52,7 @@ module Image = struct
     st_size : int;
     st_mtime : float;
     st_ctime : float;
-    hash : Digestif.SHA1.t;
+    hash : string;
   }
 
   type t = {

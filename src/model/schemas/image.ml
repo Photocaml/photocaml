@@ -40,13 +40,13 @@ module Schema = struct
       st_size INT,
       st_mtime FLOAT,
       st_ctime FLOAT,
-      initial_file_hash BLOB,
+      initial_file_hash VARCHAR(255),
       metadata BLOB) |}
 
   let v3_type =
     Caqti_type.Std.(
       t12 (option int) octets int (option int) string fpath (option fpath) int
-        float float octets octets)
+        float float string octets)
 
   let to_v2 =
     let copy =
@@ -114,7 +114,6 @@ module Query = struct
           metadata;
         } =
       let metadata = Marshal.to_string metadata [] in
-      let hash = Digestif.SHA1.to_raw_string hash in
       Ok
         ( id,
           Uuidm.to_binary_string uuid,
@@ -146,10 +145,6 @@ module Query = struct
       let uuid =
         Uuidm.of_binary_string uuid
         |> Option.get_exn_or "Invalid UUID in database"
-      in
-      let hash =
-        Digestif.SHA1.of_raw_string_opt hash
-        |> Option.get_exn_or "Invalid SHA1 in database"
       in
       Ok
         {

@@ -39,16 +39,10 @@ module Multipart = struct
       ~flags:[ O_WRONLY; O_CREAT; O_TRUNC; O_NONBLOCK ]
       ~perm:0o600 temp_file_str (fun file ->
         let stream = Lwt_stream.from (fun () -> Dream.upload_part request) in
-        let* ctx =
-          Lwt_stream.fold_s
-            (fun bytes ctx ->
-              let+ () = Lwt_io.write file bytes in
-              Digestif.SHA1.feed_string ctx bytes)
-            stream Digestif.SHA1.empty
+        let* () =
+          Lwt_stream.iter_s (fun bytes -> Lwt_io.write file bytes) stream
         in
-        let sha = Digestif.SHA1.get ctx in
-        if Utils.Mime.is_jpeg temp_file_str then
-          Lwt.return (Some (temp_file, sha))
+        if Utils.Mime.is_jpeg temp_file_str then Lwt.return (Some temp_file)
         else begin
           let+ () = Lwt_unix.unlink temp_file_str in
           None
@@ -95,9 +89,10 @@ module Multipart = struct
           let* temp_file = stream_file request ~temp_dir uuid in
           match temp_file with
           | None -> get_images ()
-          | Some (temp_file, hash) ->
+          | Some temp_file ->
               let* img =
                 let* metadata = Files.Process.get_metadata temp_file in
+                let* hash = Model.Image.hash temp_file in
                 Dream.sql request
                 @@ Model.Image.create_placeholder ~uuid ~original_name ~user
                      ~album ~hash metadata

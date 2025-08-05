@@ -15,15 +15,19 @@ let size t =
   | D0 | D180 -> (t.metadata.width, t.metadata.height)
   | D90 | D270 -> (t.metadata.height, t.metadata.width)
 
+let hash path =
+  let open Lwt.Syntax in
+  let+ hash =
+    (* TODO Upgrade and use the ocaml bindings for xxhash ? *)
+    Lwt_process.pread ("xxh3sum", [| "xxh3sum"; Fpath.to_string path |])
+  in
+  String.trim hash |> String.split_on_char ~by:' ' |> List.hd
+
 let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
   let open Lwt.Syntax in
   let name = Fpath.(filename path) in
   let path_in_library = Some (Config.path_in_library ~config path) in
-  let+ hash =
-    Lwt_process.pread ("sha1sum", [| "sha1sum"; "-b"; Fpath.to_string path |])
-  in
-  let hash = String.trim hash |> String.split_on_char ~by:' ' |> List.hd in
-  let hash = Digestif.SHA1.of_hex hash in
+  let+ hash = hash path in
   {
     name;
     path;
