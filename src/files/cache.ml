@@ -27,13 +27,24 @@ let thumb_size ~(config : Config.t) image =
     let factor = float_of_int max_size /. float_of_int source_height in
     (int_of_float (factor *. float_of_int source_width) + 1, max_size)
 
-let warmup ~(make : Fpath.t -> unit Lwt.t) path_in_cache =
+let now_warming : (int * Paths.Variant.t, unit Lwt.t) Hashtbl.t =
+  Hashtbl.create 64
+
+let warmup (item : Image.t) (variant : Paths.Variant.t)
+    ~(make : Fpath.t -> unit Lwt.t) path_in_cache =
   let open Lwt.Syntax in
   let* file_exists = Lwt_unix.file_exists @@ Fpath.to_string path_in_cache in
   if not file_exists then (
-    let name = Fpath.basename path_in_cache in
-    log.info (fun log -> log "Creating %S in cache" name);
-    make path_in_cache)
+    let key = (item.id, variant) in
+    match Hashtbl.find_opt now_warming key with
+    | Some waiter -> waiter
+    | None ->
+        let promise, resolve = Lwt.wait () in
+        Hashtbl.add now_warming key promise;
+        let name = Fpath.basename path_in_cache in
+        log.info (fun log -> log "Creating %S in cache" name);
+        let+ () = make path_in_cache in
+        Lwt.wakeup_later resolve ())
   else Lwt.return_unit
 
 open Lwt.Syntax
@@ -59,12 +70,14 @@ let get ~config (item : Image.t) variant =
         let size = config.full_image_max_size in
         Process.mk_full ~source ~size ~dest
       in
-      let+ () = warmup ~make path in
+      let+ () = warmup item Tiles ~make path in
       let () =
-        Lwt.async (fun () ->
+        Lwt.dont_wait
+          (fun () ->
             (* Usually, tiles will be needed soon after the full image *)
             let make = tiles ~config item in
-            warmup ~make path)
+            warmup item variant ~make path)
+          ignore
       in
       path
   | Thumbnail ->
@@ -72,9 +85,9 @@ let get ~config (item : Image.t) variant =
         let size = config.thumb_max_size in
         Process.mk_thumb ~source ~size ~dest
       in
-      let+ () = warmup ~make path in
+      let+ () = warmup item variant ~make path in
       path
   | Tiles ->
       let make = tiles ~config item in
-      let+ () = warmup ~make path in
+      let+ () = warmup item variant ~make path in
       path
