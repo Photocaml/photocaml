@@ -117,8 +117,7 @@ module Multipart = struct
                             l "Updating DB for img %S" img.source.name);
                         let+ _ =
                           (* TODO FIXME should this query fail after the
-                             [request] has been handled log will not be shown.
-                             And the process in the queue will hang. *)
+                             [request] has been handled log will not show *)
                           Dream.sql request (fun db ->
                               Schemas.Image.update db img)
                           |> Utils.Error_handling.lwt_log_caqti_error log
