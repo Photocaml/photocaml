@@ -173,7 +173,7 @@ module Query = struct
   let update =
     (caqti_type ->. unit)
     @@ "UPDATE items SET \
-        (uuid,owner_id,primary_album,name,source_path,path_in_library,st_size,st_mtime,st_ctime,hash,metadata) \
+        (uuid,owner_id,primary_album,name,source_path,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,metadata) \
         = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) WHERE items.id = $1"
 
   let select_by_id =

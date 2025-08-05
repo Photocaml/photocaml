@@ -41,7 +41,7 @@ Send image via device sync
   
   4 directories, 2 files
 
-Stop the server
+Stop the server and wait for all processing to finish
   $ kill $PID && wait $PID
 
 FIXME a subsequent scan should not consider the image as new
@@ -55,7 +55,6 @@ FIXME a subsequent scan should not consider the image as new
   otocaml.scanner  INFO Processing image local_user/My testDevice/DSC_2294.jpg
   l.process_queue  INFO 0 tasks remaining
 
-FIXME there is a sql error when updating the image in the database...
   $ cat log | cut -f 3- -d ' '| cut -f -3 -d ':'  | grep --invert-match 'μs'
                    WARN Current LWT version lacks support for the 'libev' backend. Running this server with the 'select' backend is not recommended due to the ge number of file descriptors used. You should check that lwt is built with libev support. See https://github.com/ocsigen/lwt/issues/740
                         Running at http://localhost:7531
@@ -71,7 +70,6 @@ FIXME there is a sql error when updating the image in the database...
   aml.model.image  INFO REQ 4 Inserting items_of_album 2 2
   aml.model.image  INFO REQ 4 New row: 2
   aml.server_main  INFO Waiting for tasks to finish before exiting. (1 remaining)
-  caml.api.common ERROR Request to <sqlite3:data/db.sqlite> failed: Sqlite3.prepare
   l.process_queue  INFO 0 tasks remaining
   aml.server_main  INFO All tasks finished.
 
