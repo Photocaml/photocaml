@@ -11,7 +11,6 @@ Migrate v1 --> vX
          database  INFO Migrating to schema version 3
   otocaml.scanner  INFO Found new image with path album1/DSC_1265.JPG
   otocaml.scanner ERROR Invalid item path album1/DSC_1265.JPG
-         database  INFO Provisioning database
 
 
   $ photocaml scan --log-level=info library 2>&1 |
@@ -47,7 +46,7 @@ Albums v2 have a new uuid field
   $ sqlite3 data/db.sqlite .schema >schema_v2.sql
 
   $ diff schema_v1.sql schema_v2.sql
-  9,10c9,62
+  9,10c9,63
   < CREATE TABLE items (
   <       key VARCHAR(255) UNIQUE PRIMARY KEY,
   ---
@@ -104,13 +103,16 @@ Albums v2 have a new uuid field
   >       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
   >       uuid BLOB UNIQUE NOT NULL,
   >       owner_id INTEGER,
-  >       is_local BOOLEAN DEFAULT false,
-  11a64
+  >       is_local BOOLEAN DEFAULT NULL,
+  >       device_id BLOB DEFAULT NULL,
+  11a65
   >       description TEXT,
-  13c66,77
+  13c67,80
   <       path_in_library VARCHAR(255),
   ---
   >       path_in_library VARCHAR(255) UNIQUE,
+  >       UNIQUE(is_local, owner_id, name) ON CONFLICT REPLACE,
+  >       UNIQUE(owner_id, device_id) ON CONFLICT REPLACE,
   >       FOREIGN KEY(owner_id) REFERENCES accounts(id)
   >         ON UPDATE CASCADE
   >         ON DELETE CASCADE);
@@ -122,7 +124,9 @@ Albums v2 have a new uuid field
   >       name VARCHAR(255),
   >       source_path VARCHAR(255),
   >       path_in_library VARCHAR(255) UNIQUE,
-  18,25c82,98
+  16a84
+  >       initial_file_hash BLOB,
+  18,25c86,102
   < CREATE TABLE albums (
   <       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
   <       name VARCHAR(255),
@@ -149,11 +153,11 @@ Albums v2 have a new uuid field
   > CREATE INDEX albums_uuid_index
   >             ON albums(uuid) ;
   > CREATE TABLE IF NOT EXISTS "items_of_album" (
-  27c100
+  27c104
   <       image_key VARCHAR(255),
   ---
   >       item_id INTEGER,
-  29,44c102,110
+  29,44c106,114
   <       FOREIGN KEY(image_key) REFERENCES items(key));
   < CREATE TABLE shares (
   <       key VARCHAR(255) NOT NULL PRIMARY KEY,

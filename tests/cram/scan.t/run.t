@@ -21,8 +21,8 @@
   otocaml.scanner  INFO Found new image with path local_user/album1/DSC_1265.JPG
   l.model.account  INFO Successfully created new user: "local_user"
   aml.model.album  INFO Creating album local_user/album1/
-  otocaml.process  INFO Processing file2333 local_user/album1/DSC_1265.JPG
-  otocaml.process  INFO Processing file ../test_library/local_user/album1/DSC_1265.JPG
+  otocaml.scanner  INFO Processing image local_user/album1/DSC_1265.JPG
+  l.process_queue  INFO 0 tasks remaining
 
   $ ls cache/*/*
   ls: cache/*/*: No such file or directory
@@ -44,9 +44,9 @@ Perform a full warmup
   |-- db.sqlite
   |-- db.sqlite.bak
   `-- users
-      `-- B0
-          `-- 17
-              `-- 00000000-0001-788E-B017-4B0EE21DD15C
+      `-- BC
+          `-- 7D
+              `-- 00000000-0001-7FB5-BC7D-C9EC00F056EF
                   `-- B6
                       `-- A9
                           `-- 00000000-0003-7964-B6A9-0395460B70A0

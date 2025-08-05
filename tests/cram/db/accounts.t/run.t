@@ -23,7 +23,8 @@
   > sed -r 's/^.*[0-9]{3} +//'
   > ulysse
   > abracadabralavista
+  > N
   > EOF
   Enter username (min 3 characters)
   Enter password (min 16 characters)
-  Error: Already existing username.
+  Error: User already exists. Do you want to change her password ? [y/N]

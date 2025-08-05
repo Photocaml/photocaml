@@ -55,8 +55,7 @@ FIXME a subsequent scan should not consider the image as new
   otocaml.scanner  INFO Processing image local_user/My testDevice/DSC_2294.jpg
   l.process_queue  INFO 0 tasks remaining
 
-  $ cat log | cut -f 3- -d ' '| cut -f -3 -d ':'  | grep --invert-match 'μs'
-                   WARN Current LWT version lacks support for the 'libev' backend. Running this server with the 'select' backend is not recommended due to the ge number of file descriptors used. You should check that lwt is built with libev support. See https://github.com/ocsigen/lwt/issues/740
+  $ logcat
                         Running at http://localhost:7531
                         Type Ctrl+C to stop
      dream.logger  INFO REQ 1 GET /api/token ::1
