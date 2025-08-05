@@ -31,3 +31,8 @@ run-full-scan-test: clean-test-caches
 
 docker-build:
 	docker build .
+
+docker-up:
+	docker-compose pull
+	docker-compose up --force-recreate --build -d
+	docker image prune -f
