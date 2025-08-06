@@ -12,6 +12,7 @@ services:
     image: voodoos/photocaml:latest
     build:
       context: .
+      target: dist
     environment:
       LOG_LEVEL: info
     volumes:

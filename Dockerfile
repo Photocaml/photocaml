@@ -26,6 +26,13 @@ COPY --chown=opam:opam www/ ./www
 COPY --chown=opam:opam tools/ ./tools
 RUN opam exec -- dune build @photocaml --profile=release
 
+# Stage 1'
+# Photocaml tests
+#################
+FROM build as tests
+RUN opam exec -- dune runtest
+
+
 # Stage 2
 # Custom vips build
 ###################
@@ -48,7 +55,7 @@ RUN rm -rf /vips-dist/include /vips-dist/share
 # Stage 3
 # Final image
 #############
-FROM alpine:3.22
+FROM alpine:3.22 as dist
 
 # Install vips
 COPY --link --from=vips /vips-dist /vips-dist
