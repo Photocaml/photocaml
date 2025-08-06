@@ -23,7 +23,7 @@
 FIXME: we cannot print the output here since Dream's csrf token is still random
 in seeded mode. The absence of error is enough to check that the page exists.
   $ curl http://localhost:54236/share/6F923D6F-6809-4DF1-8EC1-E2D224106974 \
-  > --retry 50 --retry-delay 1 --retry-connrefused >/dev/null
+  > --retry 50 --retry-delay 1 --retry-connrefused >/dev/null 2>&1 
 
   $ kill $PID && wait $PID
   $ logcat
