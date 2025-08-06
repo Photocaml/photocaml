@@ -3,19 +3,8 @@ module User = Types.User
 let log = Config.sub_log "model"
 
 module Schema = struct
-  let table =
+  let table_v1 =
     {| CREATE TABLE comments (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      item_key VARCHAR(255),
-      post_time FLOAT,
-      anonymous BOOLEAN,
-      anon_id VARCHAR(255),
-      anon_name VARCHAR(255),
-      text BLOB,
-      FOREIGN KEY(item_key) REFERENCES items(key)) |}
-
-  let table_v2 =
-    {| CREATE TABLE comments_v2 (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       item_id INTEGER,
       post_time FLOAT,
@@ -32,22 +21,10 @@ module Schema = struct
   let add_foreign_key_index =
     {| CREATE INDEX comments_item_id ON comments(item_id) |}
 
-  let to_v2 =
-    let copy =
-      Migration.Query
-        {| INSERT INTO comments_v2
-           SELECT comments.id, items.id, post_time, anonymous, NULL, anon_id, anon_name, text
-           FROM comments INNER JOIN items ON hex(comments.item_key) = hex(items.key) |}
-    in
-    Migration_utils.alter_table ~table_name:"comments"
-      ~temp_table_name:"comments_v2" ~temp_table:table_v2 ~copy ()
-    @ [ Migration.Query add_foreign_key_index ]
-
   let migrations =
     Int_map.(
       empty
-      |> add 0 Migration.Builder.(empty >> table)
-      |> add 2 Migration.Builder.(empty >>? to_v2))
+      |> add 0 Migration.Builder.(empty >> table_v1 >> add_foreign_key_index))
 end
 
 type t = {

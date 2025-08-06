@@ -18,7 +18,7 @@ module Schema = struct
       date_created FLOAT,
       quota_mb INTEGER DEFAULT 4096 ) |}
 
-  let migrations = Int_map.(empty |> add 2 Migration.Builder.(empty >> table))
+  let migrations = Int_map.(empty |> add 0 Migration.Builder.(empty >> table))
 end
 
 module Query = struct

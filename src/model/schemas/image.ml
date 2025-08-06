@@ -1,35 +1,8 @@
 let log = Config.sub_log "photocaml.model.image"
 
 module Schema = struct
-  let table =
+  let table_v1 =
     {| CREATE TABLE items (
-      key VARCHAR(255) UNIQUE PRIMARY KEY,
-      name VARCHAR(255),
-      source_path VARCHAR(255),
-      path_in_library VARCHAR(255),
-      st_size INT,
-      st_mtime FLOAT,
-      st_ctime FLOAT,
-      metadata BLOB) |}
-
-  let table_v2 =
-    {| CREATE TABLE items_v2 (
-      id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
-      key VARCHAR(255) UNIQUE,
-      name VARCHAR(255),
-      source_path VARCHAR(255),
-      path_in_library VARCHAR(255),
-      st_size INT,
-      st_mtime FLOAT,
-      st_ctime FLOAT,
-      metadata BLOB) |}
-
-  let v2_type =
-    Caqti_type.Std.(
-      t9 (option int) string string fpath fpath int float float octets)
-
-  let table_v3 =
-    {| CREATE TABLE items_v3 (
       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
       uuid BLOB UNIQUE NOT NULL,
       owner_id INTEGER,
@@ -44,51 +17,18 @@ module Schema = struct
       initial_file_size INT,
       metadata BLOB) |}
 
-  let v3_type =
+  let type_v1 =
     Caqti_type.Std.(
       t6 (option int) octets int (option int)
         (t8 string fpath (option fpath) int float float string int)
         octets)
 
-  let to_v2 =
-    let copy =
-      Migration.Query {| INSERT INTO items_v2 SELECT rowid, * FROM items |}
-    in
-    Migration_utils.alter_table ~table_name:"items" ~temp_table_name:"items_v2"
-      ~temp_table:table_v2 ~copy ()
-
-  let to_v3 =
-    let copy =
-      Migration.Process
-        (fun _ (module Db) ->
-          let open Lwt_result.Syntax in
-          let select =
-            let open Caqti_type.Std in
-            let open Caqti_request.Infix in
-            (unit ->* v2_type) ~oneshot:true "SELECT * from items"
-          in
-          let* items = Db.collect_list select () in
-          let insert =
-            let open Caqti_type.Std in
-            let open Caqti_request.Infix in
-            t9 (option int) octets string fpath fpath int float float octets
-            ->. unit
-            @@ "INSERT INTO items_v3 VALUES \
-                (?,?,?,NULL,NULL,?,?,?,?,?,0,NULL,?)"
-          in
-          Lwt_list.fold_left_s (fun _ item -> Db.exec insert item) (Ok ()) items)
-    in
-    Migration_utils.alter_table ~table_name:"items" ~temp_table_name:"items_v3"
-      ~temp_table:table_v3 ~copy ()
-
   let migrations =
     Int_map.(
       empty
-      |> add 0 Migration.Builder.(empty >> table)
-      |> add 1 Migration.Builder.(empty >>? to_v2)
-      |> add 2
+      |> add 0
            Migration.Builder.(
-             empty >>? to_v3
+             empty >> table_v1
              >> {| CREATE INDEX items_key_index ON items(uuid) |}))
 end
 
@@ -180,7 +120,7 @@ module Query = struct
           metadata;
         }
     in
-    custom ~encode ~decode Schema.v3_type
+    custom ~encode ~decode Schema.type_v1
 
   let full = t3 caqti_type Account.t (option Album.t)
 

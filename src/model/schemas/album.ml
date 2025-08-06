@@ -3,22 +3,11 @@ open Types.Album
 let log = Config.sub_log "photocaml.model.album"
 
 module Schema = struct
-  let table =
-    {| CREATE TABLE albums (
-      id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
-      name VARCHAR(255),
-      description TEXT,
-      source_path VARCHAR(255),
-      path_in_library VARCHAR(255)) |}
-
-  let v1_type =
-    Caqti_type.Std.(t5 int string string (option fpath) (option fpath))
-
   (* Only local albums must have a unique name. We use a hack to enforce tht
      constraint by setting `is_local` to `NULL` rather than `false` because
      `NULL` is always unique. *)
-  let table_v2 =
-    {| CREATE TABLE albums_v2 (
+  let table_v1 =
+    {| CREATE TABLE albums (
       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
       uuid BLOB UNIQUE NOT NULL,
       owner_id INTEGER,
@@ -34,56 +23,12 @@ module Schema = struct
         ON UPDATE CASCADE
         ON DELETE CASCADE) |}
 
-  let v2_type_no_id =
+  let v1_type_no_id =
     Caqti_type.Std.(
       t8 octets int (option bool) (option octets) string string (option fpath)
         (option fpath))
 
-  let v2_type = Caqti_type.Std.(t2 int v2_type_no_id)
-
-  let copy =
-    Migration.Process
-      (fun config (module Db) ->
-        let open Lwt_result.Syntax in
-        let select =
-          let open Caqti_type.Std in
-          let query = Caqti_query.of_string_exn "SELECT * from albums" in
-          Caqti_request.create ~oneshot:true unit v1_type
-            Caqti_mult.zero_or_more (fun _ -> query)
-        in
-        let* albums =
-          let deterministic = Option.is_some config.seed in
-          Db.fold select
-            (fun (id, name, description, source_path, path_in_library) acc ->
-              let uuid =
-                Utils.Uuid.new_random_uuid_v7 ~deterministic ()
-                |> Uuidm.to_binary_string
-              in
-              ( id,
-                ( uuid,
-                  -1,
-                  None,
-                  None,
-                  name,
-                  description,
-                  source_path,
-                  path_in_library ) )
-              :: acc)
-            () []
-        in
-        let insert =
-          let open Caqti_type.Std in
-          let open Caqti_request.Infix in
-          (v2_type ->. unit)
-          @@ "INSERT INTO albums_v2 VALUES (?,?,?,?,?,?,?,?,?)"
-        in
-        Lwt_list.fold_left_s
-          (fun _ album -> Db.exec insert album)
-          (Ok ()) albums)
-
-  let to_v2 =
-    Migration_utils.alter_table ~table_name:"albums"
-      ~temp_table_name:"albums_v2" ~temp_table:table_v2 ~copy ()
+  let v1_type = Caqti_type.Std.(t2 int v1_type_no_id)
 
   let add_foreign_key_indexes =
     [
@@ -96,8 +41,7 @@ module Schema = struct
   let migrations =
     Int_map.(
       empty
-      |> add 0 Migration.Builder.(empty >> table)
-      |> add 2 Migration.Builder.(empty >>? to_v2 >>* add_foreign_key_indexes))
+      |> add 0 Migration.Builder.(empty >> table_v1 >>* add_foreign_key_indexes))
 end
 
 module Query = struct
@@ -164,11 +108,11 @@ module Query = struct
           path_in_library;
         }
     in
-    let rep = Schema.v2_type in
+    let rep = Schema.v1_type in
     custom ~encode ~decode rep
 
   let insert =
-    (Schema.v2_type_no_id ->! int)
+    (Schema.v1_type_no_id ->! int)
     @@ "INSERT INTO albums VALUES (NULL,?,?,?,?,?,?,?,?) RETURNING id"
 
   let select_by_device_id_and_owner =

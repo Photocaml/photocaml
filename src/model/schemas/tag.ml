@@ -36,7 +36,7 @@ module Schema = struct
   let migrations =
     Int_map.(
       empty
-      |> add 1
+      |> add 0
            Migration.Builder.(
              empty >> tags_table >> tags_of_items >>* add_foreign_key_indexes))
 end

@@ -12,28 +12,9 @@ let print fmt t =
   Format.fprintf fmt "%s\t%s" key t.album.name
 
 module Schema = struct
-  let table =
+  let table_v1 =
     {|
     CREATE TABLE shares (
-      key VARCHAR(255) NOT NULL PRIMARY KEY,
-      enabled BOOLEAN DEFAULT true,
-      anon_comments_enabled BOOLEAN DEFAULT true,
-      anon_comments_locked BOOLEAN DEFAULT false,
-      album_id INT) |}
-
-  let table_v2 =
-    {|
-    CREATE TABLE shares_v2 (
-      id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
-      key VARCHAR(255) UNIQUE,
-      enabled BOOLEAN DEFAULT true,
-      anon_comments_enabled BOOLEAN DEFAULT true,
-      anon_comments_locked BOOLEAN DEFAULT false,
-      album_id INT) |}
-
-  let table_v3 =
-    {|
-    CREATE TABLE shares_v3 (
       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
       uuid BLOB UNIQUE,
       enabled BOOLEAN DEFAULT true,
@@ -44,26 +25,8 @@ module Schema = struct
         ON UPDATE CASCADE
         ON DELETE CASCADE) |}
 
-  let to_v2 =
-    let copy =
-      Migration.Query {| INSERT INTO shares_v2 SELECT rowid, * FROM shares |}
-    in
-    Migration_utils.alter_table ~table_name:"shares"
-      ~temp_table_name:"shares_v2" ~temp_table:table_v2 ~copy ()
-
-  let to_v3 =
-    let copy =
-      Migration.Query {| INSERT INTO shares_v3 SELECT * FROM shares |}
-    in
-    Migration_utils.alter_table ~table_name:"shares"
-      ~temp_table_name:"shares_v3" ~temp_table:table_v3 ~copy ()
-
   let migrations =
-    Int_map.(
-      empty
-      |> add 0 Migration.Builder.(empty >> table)
-      |> add 1 Migration.Builder.(empty >>? to_v2)
-      |> add 2 Migration.Builder.(empty >>? to_v3))
+    Int_map.(empty |> add 0 Migration.Builder.(empty >> table_v1))
 end
 
 module Query = struct
