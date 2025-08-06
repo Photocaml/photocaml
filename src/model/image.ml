@@ -39,6 +39,7 @@ let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
     st_mtime = stats.st_mtime;
     st_ctime = stats.st_ctime;
     initial_file_hash;
+    initial_file_size = stats.st_size;
   }
 
 let add_image_to_album db image =
@@ -105,7 +106,7 @@ let dummy_path = Fpath.v "/dummy"
 (** Used for images uploaded via the web interface which have not yet been
     processed *)
 let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
-    ~path_in_library ~initial_file_hash metadata db =
+    ~path_in_library ~initial_file_hash ~initial_file_size metadata db =
   let source =
     {
       name = original_name;
@@ -115,6 +116,7 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
       st_mtime = 0.;
       st_ctime = 0.;
       initial_file_hash;
+      initial_file_size;
     }
   in
   let primary_album_id = Option.map (fun { Types.Album.id; _ } -> id) album in

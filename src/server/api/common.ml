@@ -105,9 +105,12 @@ module Multipart = struct
                       |> Config.path_in_library ~config)
                   else None
                 in
+                let* stats = Lwt_unix.stat (Fpath.to_string temp_file) in
+                (* TODO refactor by using make source ? *)
                 Dream.sql request
                 @@ Model.Image.create_placeholder ~uuid ~original_name ~user
-                     ~album ~path_in_library ~initial_file_hash metadata
+                     ~album ~path_in_library ~initial_file_hash
+                     ~initial_file_size:stats.st_size metadata
                 |> Utils.Error_handling.lwt_log_caqti_error log
               in
               let () =

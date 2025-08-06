@@ -41,12 +41,14 @@ module Schema = struct
       st_mtime FLOAT,
       st_ctime FLOAT,
       initial_file_hash VARCHAR(255),
+      initial_file_size INT,
       metadata BLOB) |}
 
   let v3_type =
     Caqti_type.Std.(
-      t12 (option int) octets int (option int) string fpath (option fpath) int
-        float float string octets)
+      t6 (option int) octets int (option int)
+        (t8 string fpath (option fpath) int float float string int)
+        octets)
 
   let to_v2 =
     let copy =
@@ -71,7 +73,8 @@ module Schema = struct
             let open Caqti_request.Infix in
             t9 (option int) octets string fpath fpath int float float octets
             ->. unit
-            @@ "INSERT INTO items_v3 VALUES (?,?,?,NULL,NULL,?,?,?,?,?,NULL,?)"
+            @@ "INSERT INTO items_v3 VALUES \
+                (?,?,?,NULL,NULL,?,?,?,?,?,0,NULL,?)"
           in
           Lwt_list.fold_left_s (fun _ item -> Db.exec insert item) (Ok ()) items)
     in
@@ -118,6 +121,7 @@ module Query = struct
               st_mtime;
               st_ctime;
               initial_file_hash;
+              initial_file_size;
             };
           metadata;
         } =
@@ -127,13 +131,14 @@ module Query = struct
           Uuidm.to_binary_string uuid,
           owner_id,
           primary_album_id,
-          name,
-          path,
-          path_in_library,
-          st_size,
-          st_mtime,
-          st_ctime,
-          initial_file_hash,
+          ( name,
+            path,
+            path_in_library,
+            st_size,
+            st_mtime,
+            st_ctime,
+            initial_file_hash,
+            initial_file_size ),
           metadata )
     in
     let decode
@@ -141,13 +146,14 @@ module Query = struct
           uuid,
           owner_id,
           primary_album_id,
-          name,
-          path,
-          path_in_library,
-          st_size,
-          st_mtime,
-          st_ctime,
-          initial_file_hash,
+          ( name,
+            path,
+            path_in_library,
+            st_size,
+            st_mtime,
+            st_ctime,
+            initial_file_hash,
+            initial_file_size ),
           metadata ) =
       let metadata = Marshal.from_string metadata 0 in
       let uuid =
@@ -169,6 +175,7 @@ module Query = struct
               st_mtime;
               st_ctime;
               initial_file_hash;
+              initial_file_size;
             };
           metadata;
         }
@@ -179,13 +186,13 @@ module Query = struct
 
   let insert =
     (caqti_type ->! int)
-    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?) RETURNING items.id"
+    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING items.id"
 
   let update =
     (caqti_type ->. unit)
     @@ "UPDATE items SET \
-        (uuid,owner_id,primary_album,name,source_path,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,metadata) \
-        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) WHERE items.id = $1"
+        (uuid,owner_id,primary_album,name,source_path,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,metadata) \
+        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) WHERE items.id = $1"
 
   let select_by_id =
     (int ->! full)

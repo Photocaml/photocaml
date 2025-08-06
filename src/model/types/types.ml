@@ -53,6 +53,7 @@ module Image = struct
     st_mtime : float;
     st_ctime : float;
     initial_file_hash : string;
+    initial_file_size : int;
   }
 
   type t = {
