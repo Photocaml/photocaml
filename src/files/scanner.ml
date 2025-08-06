@@ -137,6 +137,7 @@ let full_scan pool ~(config : Config.t) ~cache ~folder () =
   Lwt.return @@ Result.flatten_l l
 
 let offline_scan (config : Config.t) warmup folder =
+  Utils.try_libev log ();
   let folder = Option.value ~default:config.library_folder folder in
   log.info (fun log ->
       log "Scanning folder %a, library folder is %a" Fpath.pp folder Fpath.pp

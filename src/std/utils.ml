@@ -1,5 +1,18 @@
 open ContainersLabels
 
+let try_libev (log : Dream.sub_log) () =
+  try
+    Lwt_engine.set
+      (new Lwt_engine.libev ~backend:Lwt_engine.Ev_backend.kqueue ())
+  with Lwt_sys.Not_available _ ->
+    log.warning (fun log ->
+        log
+          "Current LWT version lacks support for the 'libev' backend. Running \
+           this server with the 'select' backend is not recommended due to the \
+           ge number of file descriptors used. You should check that lwt is \
+           built with libev support. See \
+           https://github.com/ocsigen/lwt/issues/740")
+
 module Path = struct
   let dir_exist path = try Sys.is_directory path with Sys_error _ -> false
 
