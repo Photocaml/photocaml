@@ -29,7 +29,7 @@ RUN opam exec -- dune build @photocaml --profile=release
 # Stage 2
 # Custom vips build
 ###################
-FROM alpine:3.17 as vips
+FROM alpine:3.22 as vips
 RUN apk add xz gcc g++ cmake pkgconfig meson ninja\
     expat-dev gobject-introspection-dev libgsf-dev libexif-dev\
     libjpeg-turbo-dev tiff-dev libspng-dev openjpeg-dev lcms2-dev
@@ -48,7 +48,7 @@ RUN rm -rf /vips-dist/include /vips-dist/share
 # Stage 3
 # Final image
 #############
-FROM alpine:3.17
+FROM alpine:3.22
 
 # Install vips
 COPY --link --from=vips /vips-dist /vips-dist
