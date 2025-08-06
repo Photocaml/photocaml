@@ -79,6 +79,11 @@ FIXME a subsequent scan should not consider the image as new
   |           `-- DSC_1265.JPG -> ../../../../../../../../default/tests/cram/test_library/local_user/album1/DSC_1265.JPG
   `-- upload.t
       |-- DSC_2294.JPG -> ../../../../../../default/tests/cram/upload.t/DSC_2294.JPG
+      |-- cache
+      |   `-- B6
+      |       `-- A9
+      |           `-- 00000000-0003-7964-B6A9-0395460B70A0
+      |               `-- thumb.jpeg
       |-- cook
       |-- data
       |   |-- db.sqlite
@@ -98,5 +103,5 @@ FIXME a subsequent scan should not consider the image as new
       |-- log
       `-- token
   
-  17 directories, 10 files
+  21 directories, 11 files
 

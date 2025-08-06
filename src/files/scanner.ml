@@ -57,7 +57,7 @@ let get_or_create_local_user ~config ~username db =
       log.error (fun log -> log "Non-local account %s" username);
       Lwt.return (Error `Non_local_account)
 
-let add_or_update_item ~config caqti_pool file stats =
+let add_or_update_item ~config ~cache caqti_pool file stats =
   (* According to the [hierarchy](../../doc/library_hierarchy.md) :
       - The first segment of the image path is the owner's username.
       - The last folder segment of the image path is the album's name.
@@ -112,7 +112,7 @@ let add_or_update_item ~config caqti_pool file stats =
                Process_queue.push (Initial_processing image.id) (fun () ->
                    log.info (fun l -> l "Processing image %a" Fpath.pp path);
                    let dest_dir = Paths.Managed.item ~config image () in
-                   Process.on_scan ~config ~dest_dir image)
+                   Process.on_scan ~config ~dest_dir ~cache image)
              in
              Option.some image
            end
@@ -121,7 +121,7 @@ let add_or_update_item ~config caqti_pool file stats =
              Lwt_result.return None)
 (* Lwt_result.ok (Process.source db ~config ?cache image) *)
 
-let full_scan pool ~(config : Config.t) ?cache:_ ~folder () =
+let full_scan pool ~(config : Config.t) ~cache ~folder () =
   (* TODO Use a stream *)
   let%lwt images, _folders = list_images ~config ~folder () in
   let deterministic = Option.is_some config.seed in
@@ -131,7 +131,7 @@ let full_scan pool ~(config : Config.t) ?cache:_ ~folder () =
     Lwt_list.map_p
       (fun (file, stats) ->
         Lwt_pool.use lwt_pool (fun () ->
-            add_or_update_item ~config pool file stats))
+            add_or_update_item ~config ~cache pool file stats))
       images
   in
   Lwt.return @@ Result.flatten_l l
@@ -142,7 +142,8 @@ let offline_scan (config : Config.t) warmup folder =
       log "Scanning folder %a, library folder is %a" Fpath.pp folder Fpath.pp
         config.library_folder);
   let cache =
-    if warmup then Some [ Paths.Variant.Thumbnail; Full; Tiles ] else None
+    if warmup then [ Paths.Variant.Thumbnail; Full; Tiles ]
+    else [ Paths.Variant.Thumbnail ]
   in
   let pool = Db.connect_pool config in
   Lwt_main.run
@@ -174,6 +175,6 @@ let offline_scan (config : Config.t) warmup folder =
         (fun db -> Lwt_result.ok @@ Db.init config db)
         pool
     in
-    let* images = full_scan pool ~config ?cache ~folder () in
+    let* images = full_scan pool ~config ~cache ~folder () in
     let+ () = Process_queue.wait_for_current () in
     ignore images

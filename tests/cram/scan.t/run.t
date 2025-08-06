@@ -24,20 +24,25 @@
   otocaml.scanner  INFO Processing image local_user/album1/DSC_1265.JPG
   l.process_queue  INFO 0 tasks remaining
 
-  $ ls cache/*/*
-  ls: cache/*/*: No such file or directory
-  [1]
+  $ find cache -name "*.jpeg"
+  cache/B6/A9/00000000-0003-7964-B6A9-0395460B70A0/thumb.jpeg
+
+  $ find data -name "*.jpeg"
+  data/users/BC/7D/00000000-0001-7FB5-BC7D-C9EC00F056EF/B6/A9/00000000-0003-7964-B6A9-0395460B70A0/full.jpeg
 
 Perform a full warmup
+FIXME, this is not possible yet
   $ photocaml scan --seed 2 --log-level=info --library-root=../test_library --warmup 2>&1 |
   > cut -f 3- -d\ 
   otocaml.scanner  INFO Scanning folder ../test_library/, library folder is ../test_library/
          database  INFO Expected/Current schema version 3/3
   otocaml.scanner  INFO Found known image with path local_user/album1/DSC_1265.JPG
 
-  $ ls cache/*/*
-  ls: cache/*/*: No such file or directory
-  [1]
+  $ find cache -name "*.jpeg"
+  cache/B6/A9/00000000-0003-7964-B6A9-0395460B70A0/thumb.jpeg
+  $ find data -name "*.jpeg"
+  data/users/BC/7D/00000000-0001-7FB5-BC7D-C9EC00F056EF/B6/A9/00000000-0003-7964-B6A9-0395460B70A0/full.jpeg
+
 
   $ tree data
   data

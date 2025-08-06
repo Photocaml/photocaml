@@ -186,14 +186,21 @@ let on_upload ~config temp_file (db_placeholder : Model.Image.t) =
     source = { db_placeholder.source with st_ctime; st_mtime; st_size };
   }
 
-let on_scan ~(config : Config.t) ~dest_dir (img : Image.t) =
+let on_scan ~(config : Config.t) ~dest_dir ~cache (img : Image.t) =
   let* () = Utils.Path.mkdirs ~perm:0o700 dest_dir in
   let size = config.full_image_max_size in
   let path_in_library =
-    Option.get_exn_or "local files should have a  path in library"
+    Option.get_exn_or "local files should have a path in library"
       img.source.path_in_library
   in
   let source = Fpath.(config.library_folder // path_in_library) in
   let dest = Fpath.(dest_dir / Paths.Variant.jpeg Full) in
   let* () = mk_parent_dir_path dest in
-  run_with_log @@ vips_fine_resize ~size ~source ~dest
+  let* _ = run_with_log @@ vips_fine_resize ~size ~source ~dest in
+  let open Paths in
+  if List.exists ~f:(Equal.poly Variant.Thumbnail) cache then
+    (* TODO this is a duplicate from Cache.get. A refacoring should be done. *)
+    let dest = path_of_variant ~config img Thumbnail in
+    let size = config.thumb_max_size in
+    mk_thumb ~source ~size ~dest
+  else Lwt.return_unit
