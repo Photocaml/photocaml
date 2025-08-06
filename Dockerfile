@@ -26,13 +26,6 @@ COPY --chown=opam:opam www/ ./www
 COPY --chown=opam:opam tools/ ./tools
 RUN opam exec -- dune build @photocaml --profile=release
 
-# Stage 1'
-# Photocaml tests
-#################
-FROM build as tests
-RUN opam exec -- dune runtest
-
-
 # Stage 2
 # Custom vips build
 ###################
@@ -51,6 +44,13 @@ WORKDIR /vips/vips-8.14.1/build
 RUN meson compile
 RUN meson install
 RUN rm -rf /vips-dist/include /vips-dist/share
+
+# Stage 3'
+# Photocaml tests
+#################
+FROM build as tests
+COPY --chown=opam:opam tests/ ./tests
+RUN opam exec -- dune runtest
 
 # Stage 3
 # Final image
