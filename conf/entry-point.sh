@@ -6,4 +6,10 @@ apk add libev-dev openssl-dev sqlite-dev exiftool libgsf-dev xxhash\
 
 ./photocaml.exe scan
 
-./photocaml.exe --interface=photocaml
+./photocaml.exe db create-account <<'EOF'
+local_user
+someniceandlongpassw0rd
+y
+EOF
+
+./photocaml.exe --interface=photocaml --log-level=debug
