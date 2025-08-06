@@ -69,8 +69,6 @@ FIXME a subsequent scan should not consider the image as new
   l.process_queue  INFO 0 tasks remaining
   aml.server_main  INFO All tasks finished.
 
-
-  $ code data/db.sqlite
   $ tree ..
   ..
   |-- test_library
