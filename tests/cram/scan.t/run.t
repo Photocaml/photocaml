@@ -1,18 +1,18 @@
   $ mkdir data
   $ photocaml scan --seed 0 --log-level=info --library-root=../test_library ../test_library/album1 2>&1 |
-  > cut -f 3- -d\ 
+  > cut -f 3- -d\ | grep --invert-match 'libev'
   otocaml.scanner  INFO Scanning folder ../test_library/album1/, library folder is ../test_library/
   otocaml.scanner ERROR ../test_library/album1/ does not exist
   otocaml.scanner ERROR ../test_library/album1/ is not the path to a folder of the library ../test_library/
 
   $ photocaml scan --seed 0 --log-level=info --library-root=../test_library /local_user/album1 2>&1 |
-  > cut -f 3- -d\ 
+  > cut -f 3- -d\ | grep --invert-match 'libev'
   otocaml.scanner  INFO Scanning folder /local_user/album1/, library folder is ../test_library/
   otocaml.scanner ERROR /local_user/album1/ is not in the library
   otocaml.scanner ERROR /local_user/album1/ is not the path to a folder of the library ../test_library/
 
   $ photocaml scan --seed 1 --log-level=info --library-root=../test_library ../test_library/local_user/album1 --warmup 2>&1 |
-  > cut -f 3- -d\ 
+  > cut -f 3- -d\ | grep --invert-match 'libev'
   otocaml.scanner  INFO Scanning folder ../test_library/local_user/album1/, library folder is ../test_library/
          database  INFO Expected/Current schema version 3/0
          database  INFO Migrating to schema version 1
@@ -33,7 +33,7 @@
 Perform a full warmup
 FIXME, this is not possible yet
   $ photocaml scan --seed 2 --log-level=info --library-root=../test_library --warmup 2>&1 |
-  > cut -f 3- -d\ 
+  > cut -f 3- -d\ | grep --invert-match 'libev'
   otocaml.scanner  INFO Scanning folder ../test_library/, library folder is ../test_library/
          database  INFO Expected/Current schema version 3/3
   otocaml.scanner  INFO Found known image with path local_user/album1/DSC_1265.JPG
@@ -63,7 +63,7 @@ $ code data/db.sqlite
 
 No caching when calling again
   $ photocaml scan --seed 3 --log-level=info --library-root=../test_library ../test_library --warmup 2>&1 |
-  > cut -f 3- -d\ 
+  > cut -f 3- -d\ | grep --invert-match 'libev'
   otocaml.scanner  INFO Scanning folder ../test_library/, library folder is ../test_library/
          database  INFO Expected/Current schema version 3/3
   otocaml.scanner  INFO Found known image with path local_user/album1/DSC_1265.JPG

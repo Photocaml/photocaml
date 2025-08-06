@@ -4,7 +4,7 @@ Migrate v1 --> vX
   $ chmod a+w data/db.sqlite
 
   $ photocaml scan --seed 0 --log-level=info library 2>&1 |
-  > cut -f 3- -d\ 
+  > cut -f 3- -d\ | grep --invert-match 'libev'
   otocaml.scanner  INFO Scanning folder library/, library folder is ./library/
          database  INFO Expected/Current schema version 3/1
          database  INFO Migrating to schema version 2

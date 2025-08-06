@@ -1,7 +1,7 @@
   $ source ../helpers/helpers.sh
   $ mkdir data
   $ photocaml scan --seed 0 --log-level=info --library-root=test_library 2>&1 |
-  > cut -f 3- -d\ 
+  > cut -f 3- -d\ | grep --invert-match 'libev'
   otocaml.scanner  INFO Scanning folder test_library/, library folder is test_library/
          database  INFO Expected/Current schema version 3/0
          database  INFO Migrating to schema version 1

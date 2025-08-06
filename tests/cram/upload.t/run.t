@@ -2,7 +2,7 @@
 
   $ mkdir data
 
-  $ photocaml scan --seed 1 --library-root=../test_library ../test_library/local_user
+  $ photocaml scan --seed 1 --library-root=../test_library ../test_library/local_user >/dev/null 2>&1 
 
 Set the local user password for api access
   $ photocaml db create-account --seed 2 <<'EOF'
@@ -46,7 +46,7 @@ Stop the server and wait for all processing to finish
 
 FIXME a subsequent scan should not consider the image as new
   $ photocaml scan --seed 4 --log-level=info --library-root=../test_library ../test_library/local_user 2>&1 |
-  > cut -f 3- -d\ 
+  > cut -f 3- -d\ | grep --invert-match 'libev'
   otocaml.scanner  INFO Scanning folder ../test_library/local_user/, library folder is ../test_library/
          database  INFO Expected/Current schema version 3/3
   otocaml.scanner  INFO Found known image with path local_user/album1/DSC_1265.JPG
