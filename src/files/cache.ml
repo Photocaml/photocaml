@@ -44,6 +44,7 @@ let warmup (item : Image.t) (variant : Paths.Variant.t)
         let name = Fpath.basename path_in_cache in
         log.info (fun log -> log "Creating %S in cache" name);
         let+ () = make path_in_cache in
+        Hashtbl.remove now_warming key;
         Lwt.wakeup_later resolve ())
   else Lwt.return_unit
 
