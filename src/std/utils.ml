@@ -1,9 +1,7 @@
 open ContainersLabels
 
 let try_libev (log : Dream.sub_log) () =
-  try
-    Lwt_engine.set
-      (new Lwt_engine.libev ~backend:Lwt_engine.Ev_backend.kqueue ())
+  try Lwt_engine.set (new Lwt_engine.libev ())
   with Lwt_sys.Not_available _ ->
     log.warning (fun log ->
         log
