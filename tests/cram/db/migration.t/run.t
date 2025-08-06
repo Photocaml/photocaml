@@ -124,9 +124,10 @@ Albums v2 have a new uuid field
   >       name VARCHAR(255),
   >       source_path VARCHAR(255),
   >       path_in_library VARCHAR(255) UNIQUE,
-  16a84
-  >       initial_file_hash BLOB,
-  18,25c86,102
+  16a84,85
+  >       initial_file_hash VARCHAR(255),
+  >       initial_file_size INT,
+  18,25c87,103
   < CREATE TABLE albums (
   <       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
   <       name VARCHAR(255),
@@ -153,11 +154,11 @@ Albums v2 have a new uuid field
   > CREATE INDEX albums_uuid_index
   >             ON albums(uuid) ;
   > CREATE TABLE IF NOT EXISTS "items_of_album" (
-  27c104
+  27c105
   <       image_key VARCHAR(255),
   ---
   >       item_id INTEGER,
-  29,44c106,114
+  29,44c107,115
   <       FOREIGN KEY(image_key) REFERENCES items(key));
   < CREATE TABLE shares (
   <       key VARCHAR(255) NOT NULL PRIMARY KEY,
