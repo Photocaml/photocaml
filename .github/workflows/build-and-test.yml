@@ -26,8 +26,21 @@ jobs:
         with:
           ocaml-compiler: 5.3
 
-      - run: opam install . --deps-only --with-test
 
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Use Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.x"
+          cache: 'yarn'
+
+      # Install photocaml deps and vendored projects deps
+      - run: opam install . --deps-only --with-test
+      - run: opam install tyxml argon2 --deps-only --yes
+
+
+      - run: yarn
       - run: opam exec -- dune build @photocaml
 
       - run: opam exec -- dune runtest
