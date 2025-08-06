@@ -26,7 +26,6 @@ jobs:
         with:
           ocaml-compiler: 5.3
 
-
       - name: Enable Corepack
         run: corepack enable
       - name: Use Node.js 20.x
@@ -34,6 +33,10 @@ jobs:
         with:
           node-version: "20.x"
           cache: 'yarn'
+
+      - name: Install argon2
+        run: sudo apt install -y libargon2-dev
+
 
       # Install photocaml deps and vendored projects deps
       - run: opam install . --deps-only --with-test
