@@ -50,10 +50,7 @@ FIXME a subsequent scan should not consider the image as new
   otocaml.scanner  INFO Scanning folder ../test_library/local_user/, library folder is ../test_library/
          database  INFO Expected/Current schema version 3/3
   otocaml.scanner  INFO Found known image with path local_user/album1/DSC_1265.JPG
-  otocaml.scanner  INFO Found new image with path local_user/My testDevice/DSC_2294.jpg
-  aml.model.album  INFO Creating album local_user/My testDevice/
-  otocaml.scanner  INFO Processing image local_user/My testDevice/DSC_2294.jpg
-  l.process_queue  INFO 0 tasks remaining
+  otocaml.scanner  INFO Found known image with path local_user/My testDevice/DSC_2294.jpg
 
   $ logcat
                         Running at http://localhost:7531
@@ -72,6 +69,8 @@ FIXME a subsequent scan should not consider the image as new
   l.process_queue  INFO 0 tasks remaining
   aml.server_main  INFO All tasks finished.
 
+
+  $ code data/db.sqlite
   $ tree ..
   ..
   |-- test_library
@@ -94,10 +93,6 @@ FIXME a subsequent scan should not consider the image as new
       |                   |   `-- DD
       |                   |       `-- 00000000-0002-77BA-8FDD-884F3EEA369A
       |                   |           `-- full.jpeg
-      |                   |-- A1
-      |                   |   `-- 5A
-      |                   |       `-- 00000000-0002-7BB6-A15A-025DBD4F8C51
-      |                   |           `-- full.jpeg
       |                   `-- B6
       |                       `-- A9
       |                           `-- 00000000-0003-7964-B6A9-0395460B70A0
@@ -105,5 +100,5 @@ FIXME a subsequent scan should not consider the image as new
       |-- log
       `-- token
   
-  20 directories, 11 files
+  17 directories, 10 files
 

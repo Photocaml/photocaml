@@ -5,10 +5,13 @@ let log = Config.sub_log "photocaml.model.image"
 
 (** An item [t] is "local" if its [primary_album] is local and has the same
     (local) owner as [t].*)
+let is_local' (album : Album.t) ~(item_owner : Account.t) =
+  album.is_local && Int.equal album.owner item_owner.id && item_owner.is_local
+
 let is_local t =
   t.primary_album
-  |> Option.map_or ~default:false @@ fun (album : Album.t) ->
-     album.is_local && Int.equal album.owner t.owner.id && t.owner.is_local
+  |> Option.map_or ~default:false @@ fun album ->
+     is_local' album ~item_owner:t.owner
 
 let size t =
   match t.metadata.angle with
@@ -101,13 +104,13 @@ let dummy_path = Fpath.v "/dummy"
 
 (** Used for images uploaded via the web interface which have not yet been
     processed *)
-let create_placeholder ~uuid ~original_name ?album ~(user : Account.t) ~hash
-    metadata db =
+let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
+    ~path_in_library ~hash metadata db =
   let source =
     {
       name = original_name;
       path = dummy_path;
-      path_in_library = None;
+      path_in_library;
       st_size = 0;
       st_mtime = 0.;
       st_ctime = 0.;

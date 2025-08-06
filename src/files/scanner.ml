@@ -71,6 +71,8 @@ let add_or_update_item ~config caqti_pool file stats =
   let segs = Fpath.segs path in
   let open Lwt_result.Syntax in
   let* img =
+    (* TODO we could look for images by album and name instead of using the path
+       in the library which feels more prone to subtle issues. *)
     Caqti_lwt_unix.Pool.use
       (fun db ->
         Utils.Error_handling.lwt_log_caqti_error log
