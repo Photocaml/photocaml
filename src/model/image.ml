@@ -30,7 +30,7 @@ let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
   let open Lwt.Syntax in
   let name = Fpath.(filename path) in
   let path_in_library = Some (Config.path_in_library ~config path) in
-  let+ hash = hash path in
+  let+ initial_file_hash = hash path in
   {
     name;
     path;
@@ -38,7 +38,7 @@ let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
     st_size = stats.st_size;
     st_mtime = stats.st_mtime;
     st_ctime = stats.st_ctime;
-    hash;
+    initial_file_hash;
   }
 
 let add_image_to_album db image =
@@ -105,7 +105,7 @@ let dummy_path = Fpath.v "/dummy"
 (** Used for images uploaded via the web interface which have not yet been
     processed *)
 let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
-    ~path_in_library ~hash metadata db =
+    ~path_in_library ~initial_file_hash metadata db =
   let source =
     {
       name = original_name;
@@ -114,7 +114,7 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
       st_size = 0;
       st_mtime = 0.;
       st_ctime = 0.;
-      hash;
+      initial_file_hash;
     }
   in
   let primary_album_id = Option.map (fun { Types.Album.id; _ } -> id) album in

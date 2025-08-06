@@ -110,7 +110,15 @@ module Query = struct
           owner_id;
           primary_album_id;
           source =
-            { name; path; path_in_library; st_size; st_mtime; st_ctime; hash };
+            {
+              name;
+              path;
+              path_in_library;
+              st_size;
+              st_mtime;
+              st_ctime;
+              initial_file_hash;
+            };
           metadata;
         } =
       let metadata = Marshal.to_string metadata [] in
@@ -125,7 +133,7 @@ module Query = struct
           st_size,
           st_mtime,
           st_ctime,
-          hash,
+          initial_file_hash,
           metadata )
     in
     let decode
@@ -139,7 +147,7 @@ module Query = struct
           st_size,
           st_mtime,
           st_ctime,
-          hash,
+          initial_file_hash,
           metadata ) =
       let metadata = Marshal.from_string metadata 0 in
       let uuid =
@@ -153,7 +161,15 @@ module Query = struct
           owner_id;
           primary_album_id;
           source =
-            { name; path; path_in_library; st_size; st_mtime; st_ctime; hash };
+            {
+              name;
+              path;
+              path_in_library;
+              st_size;
+              st_mtime;
+              st_ctime;
+              initial_file_hash;
+            };
           metadata;
         }
     in

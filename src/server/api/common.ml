@@ -93,7 +93,7 @@ module Multipart = struct
           | Some temp_file ->
               let* img =
                 let* metadata = Files.Process.get_metadata temp_file in
-                let* hash = Model.Image.hash temp_file in
+                let* initial_file_hash = Model.Image.hash temp_file in
                 let path_in_library =
                   let item_owner = user in
                   if Image.is_local' album ~item_owner then
@@ -107,7 +107,7 @@ module Multipart = struct
                 in
                 Dream.sql request
                 @@ Model.Image.create_placeholder ~uuid ~original_name ~user
-                     ~album ~path_in_library ~hash metadata
+                     ~album ~path_in_library ~initial_file_hash metadata
                 |> Utils.Error_handling.lwt_log_caqti_error log
               in
               let () =
