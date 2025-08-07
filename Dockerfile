@@ -49,6 +49,16 @@ RUN rm -rf /vips-dist/include /vips-dist/share
 # Photocaml tests
 #################
 FROM build as tests
+RUN sudo apk add libev-dev openssl-dev sqlite-dev exiftool libgsf-dev xxhash\
+            libspng-dev openjpeg-dev libexif-dev lcms2-dev argon2-dev
+
+# Install vips
+COPY --link --from=vips /vips-dist /vips-dist
+WORKDIR /vips-dist
+RUN sudo mv bin/* /usr/bin
+RUN sudo cp -r lib/* /usr/lib
+
+WORKDIR /tmp/build
 COPY --chown=opam:opam tests/ ./tests
 RUN opam exec -- dune runtest
 

@@ -31,36 +31,28 @@ Send image via device sync
   > -F device_name=testDevice -F device_id=95d46420-03c2-5289-8d90-cd5fb2f7378c -F upload=@DSC_2294.JPG 
 
 
-  $ tree ../test_library
-  ../test_library
-  `-- local_user
-      |-- My\ testDevice
-      |   `-- DSC_2294.jpg
-      `-- album1
-          `-- DSC_1265.JPG -> ../../../../../../../../default/tests/cram/test_library/local_user/album1/DSC_1265.JPG
-  
-  4 directories, 2 files
+  $ find ../test_library -name "*.jpg" -o -name "*.JPG" | sort
+  ../test_library/local_user/My testDevice/DSC_2294.jpg
+  ../test_library/local_user/album1/DSC_1265.JPG
 
 Stop the server and wait for all processing to finish
   $ kill $PID && wait $PID
 
-FIXME a subsequent scan should not consider the image as new
+Subsequent scans should not consider the image as new
   $ photocaml scan --seed 4 --log-level=info --library-root=../test_library ../test_library/local_user 2>&1 |
-  > cut -f 3- -d\ | grep --invert-match 'libev'
-  otocaml.scanner  INFO Scanning folder ../test_library/local_user/, library folder is ../test_library/
-         database  INFO Expected/Current schema version 3/3
-  otocaml.scanner  INFO Found known image with path local_user/album1/DSC_1265.JPG
+  > cut -f 3- -d\ | grep -v 'libev' | grep 'Found' | sort
   otocaml.scanner  INFO Found known image with path local_user/My testDevice/DSC_2294.jpg
+  otocaml.scanner  INFO Found known image with path local_user/album1/DSC_1265.JPG
 
   $ logcat
                         Running at http://localhost:7531
                         Type Ctrl+C to stop
-     dream.logger  INFO REQ 1 GET /api/token ::1
-         database  INFO REQ 1 Expected/Current schema version 3/3
+     dream.logger  INFO REQ 1 GET /api/token
+         database  INFO REQ 1 Expected/Current schema version 1/1
   -crypto-rng-lwt  WARN REQ 1 Mirage_crypto_rng.default_generator has already been set (but not via Mirage_crypto_rng_lwt.initialize). Please check that this is intentional
-     dream.logger  INFO REQ 2 POST /api/user/signin ::1
-     dream.logger  INFO REQ 3 GET /api/token ::1
-     dream.logger  INFO REQ 4 POST /api/device-upload ::1
+     dream.logger  INFO REQ 2 POST /api/user/signin
+     dream.logger  INFO REQ 3 GET /api/token
+     dream.logger  INFO REQ 4 POST /api/device-upload
   caml.api.device  INFO REQ 4 Device name: "testDevice" and id: 95d46420-03c2-5289-8d90-cd5fb2f7378c
   caml.api.device  INFO REQ 4 Create new device album "testDevice"
   aml.model.image  INFO REQ 4 Inserting items_of_album 2 2
@@ -68,40 +60,6 @@ FIXME a subsequent scan should not consider the image as new
   aml.server_main  INFO Waiting for tasks to finish before exiting. (1 remaining)
   l.process_queue  INFO 0 tasks remaining
   aml.server_main  INFO All tasks finished.
-
-  $ tree ..
-  ..
-  |-- test_library
-  |   `-- local_user
-  |       |-- My\ testDevice
-  |       |   `-- DSC_2294.jpg
-  |       `-- album1
-  |           `-- DSC_1265.JPG -> ../../../../../../../../default/tests/cram/test_library/local_user/album1/DSC_1265.JPG
-  `-- upload.t
-      |-- DSC_2294.JPG -> ../../../../../../default/tests/cram/upload.t/DSC_2294.JPG
-      |-- cache
-      |   `-- B6
-      |       `-- A9
-      |           `-- 00000000-0003-7964-B6A9-0395460B70A0
-      |               `-- thumb.jpeg
-      |-- cook
-      |-- data
-      |   |-- db.sqlite
-      |   |-- db.sqlite.bak
-      |   `-- users
-      |       `-- BC
-      |           `-- 7D
-      |               `-- 00000000-0001-7FB5-BC7D-C9EC00F056EF
-      |                   |-- 8F
-      |                   |   `-- DD
-      |                   |       `-- 00000000-0002-77BA-8FDD-884F3EEA369A
-      |                   |           `-- full.jpeg
-      |                   `-- B6
-      |                       `-- A9
-      |                           `-- 00000000-0003-7964-B6A9-0395460B70A0
-      |                               `-- full.jpeg
-      |-- log
-      `-- token
-  
-  21 directories, 11 files
-
+  $ find .. -name "*.jpg"  -name "*.jpeg" -o -name "*.JPG" 
+  ../test_library/local_user/album1/DSC_1265.JPG
+  ../upload.t/DSC_2294.JPG

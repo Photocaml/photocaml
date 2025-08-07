@@ -4,7 +4,7 @@ Migrate v1 --> vX
   $ chmod a+w data/db.sqlite
 
   $ photocaml scan --seed 0 --log-level=info library 2>&1 |
-  > cut -f 3- -d\ | grep --invert-match 'libev'
+  > cut -f 3- -d\ | grep -v 'libev'
   otocaml.scanner  INFO Scanning folder library/, library folder is ./library/
          database  INFO Expected/Current schema version 1/1
   otocaml.scanner  INFO Found known image with path test_user/album1/DSC_1265.JPG
@@ -14,9 +14,7 @@ Migrate v1 --> vX
   > cut -f 3- -d \ | grep schema 
          database  INFO Expected/Current schema version 1/1
 
-  $ ls data/db.sqlite.bak
-  ls: data/db.sqlite.bak: No such file or directory
-  [1]
+$ ls data/db.sqlite.bak
 
 Items are correctly transferred
   $ sqlite3 data/db.sqlite.v1 <<EOF

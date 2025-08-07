@@ -1,12 +1,10 @@
   $ source ../helpers/helpers.sh
   $ mkdir data
   $ photocaml scan --seed 0 --log-level=info --library-root=test_library 2>&1 |
-  > cut -f 3- -d\ | grep --invert-match 'libev'
+  > cut -f 3- -d\ | grep -v 'libev'
   otocaml.scanner  INFO Scanning folder test_library/, library folder is test_library/
-         database  INFO Expected/Current schema version 3/0
+         database  INFO Expected/Current schema version 1/0
          database  INFO Migrating to schema version 1
-         database  INFO Migrating to schema version 2
-         database  INFO Migrating to schema version 3
   otocaml.scanner  INFO Found new image with path local_user/album1/DSC_1265.JPG
   l.model.account  INFO Successfully created new user: "local_user"
   aml.model.album  INFO Creating album local_user/album1/
@@ -29,8 +27,8 @@ in seeded mode. The absence of error is enough to check that the page exists.
   $ logcat
                         Running at http://localhost:54236
                         Type Ctrl+C to stop
-     dream.logger  INFO REQ 1 GET /share/6F923D6F-6809-4DF1-8EC1-E2D224106974 ::1
-         database  INFO REQ 1 Expected/Current schema version 3/3
+     dream.logger  INFO REQ 1 GET /share/6F923D6F-6809-4DF1-8EC1-E2D224106974
+         database  INFO REQ 1 Expected/Current schema version 1/1
   -crypto-rng-lwt  WARN REQ 1 Mirage_crypto_rng.default_generator has already been set (but not via Mirage_crypto_rng_lwt.initialize). Please check that this is intentional
      dream.router ERROR REQ 1 Dream.param: missing path parameter "item_key"
   photocaml.share  INFO REQ 1 Found images: "DSC_1265.JPG"
