@@ -1,0 +1,26 @@
+name: Run tests with docker
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and run the testsuite
+        uses: docker/build-push-action@v6
+        with:
+          push: false
+          tags: voodoos/photocaml:latest
+          target: tests
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

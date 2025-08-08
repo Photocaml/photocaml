@@ -21,11 +21,6 @@
              not end with a trailing slash. For example
              "https://photos.example.org"
   
-         --deterministic
-             Fix the seed for random processes such as uuid generation. This is
-             useful for testing purposes but should NEVER be used in
-             production.
-  
          --interface=VAL
              Set the listening network interface. Defaults to "localhost". Use
              "0.0.0.0" to listen on all interfaces.
@@ -39,6 +34,11 @@
   
          --port=VAL
              Set the listening port. Defaults to 8080
+  
+         --seed=VAL
+             Fix the seed for random processes such as uuid generation. This is
+             useful for testing purposes but should NEVER be used in
+             production.
   
          --single
              Tells the server to exit after the first request for debugging
@@ -79,21 +79,21 @@
          photocaml scan [OPTION]… [DIR]
   
   ARGUMENTS
-         DIR (absent=./ or DIR env)
+         DIR (absent DIR env)
              The folder to scan. It must be a subfoldder of the library
   
   OPTIONS
-         --deterministic
-             Fix the seed for random processes such as uuid generation. This is
-             useful for testing purposes but should NEVER be used in
-             production.
-  
          --library-root=VAL (absent=./library/)
              Path to the root of the photo library.
   
          --log-level=VAL (absent=warn or LOG_LEVEL env)
              Select logging verbosity. Possible values are 'debug', 'info',
              'warning', 'error'. Defaults to 'warning'.
+  
+         --seed=VAL
+             Fix the seed for random processes such as uuid generation. This is
+             useful for testing purposes but should NEVER be used in
+             production.
   
          --warmup (absent WARMUP env)
              Fully warmup the cache by generating full size images and tiles

@@ -1,13 +1,6 @@
+include Types.Metadata
+
 let log = Config.sub_log "photocaml.metadata"
-
-type orientation = D0 | D90 | D180 | D270
-
-type t = {
-  width : int;
-  height : int;
-  angle : orientation;
-  exif : string String.Map.t;
-}
 
 let orientation_to_string = function
   | D0 -> "d0"

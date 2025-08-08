@@ -18,20 +18,31 @@
  (synopsis "An OCaml photo gallery server")
  (description "Wuilt with the Dream framework and the Photoswipe lightbox")
  (depends
+  re
   brr
   (caqti-driver-sqlite3
    (>= "2.1.1"))
   cmdliner
   containers
+  containers-data
   conf-libev ; Required for Lwt
   (dream
    (>= "1.0.0~alpha7"))
   dream-encoding
   fpath
+  conan
+  conan-database
+  conan-unix
+  emile
+  conf-libev
+  lwt
   lwt_ppx
-  (mirage-crypto-rng (>= "1.2.0"))
+  (mirage-crypto-rng
+   (>= "1.2.0"))
   (ppx_yojson_conv
    (>= "v0.16.0"))
+  jsont
+  bytesrw
   ; tyxml
   uuidm
   ; argon2

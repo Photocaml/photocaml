@@ -19,6 +19,7 @@ www/static
 !www/static/dune
 !www/static/photoswipe.esm.min.js
 !src/data
-!tests/cram/data
+!tests/cram/**/data
+!tests/cram/**/library
 
 .vscode

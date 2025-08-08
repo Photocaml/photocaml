@@ -46,7 +46,7 @@ struct
     El.fold_find_by_selector bind_delete_button ~root selector ()
 
   let show_comments coms =
-    let open Option in
+    Console.log [ "Show comment"; coms ];
     let for_item item =
       let item_comments =
         List.filter coms ~f:(fun { Messages.Comment.item_key; _ } ->
@@ -97,9 +97,8 @@ struct
       Console.log [ message ]
 
   let delete_action id =
-    let open Brr_io in
     let open Fut.Result_syntax in
-    let+ response = Comment_source.delete_comment id in
+    let+ _response = Comment_source.delete_comment id in
     ()
 
   (* Bind the submit button *)

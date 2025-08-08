@@ -1,4 +1,4 @@
 (library
  (name common)
- (flags -open Std_js)
+ (flags :standard -open Std_js)
  (libraries std_js messages components))

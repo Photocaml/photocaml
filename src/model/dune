@@ -1,6 +1,6 @@
 (library
  (name model)
- (flags -open Std)
+ (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx ppx_yojson_conv))
- (libraries std dream config messages))
+ (libraries std re types schemas emile dream config messages))

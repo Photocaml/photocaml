@@ -13,8 +13,9 @@ let rand_placeholder () =
   Random.int32 (Array.length placeholders |> Int32.of_int)
   |> Int32.to_int |> Array.get placeholders
 
-let write_form ~csrf_token ~username =
+let write_form ~csrf_token ~user =
   let open Tyxml.Html in
+  let username = Model.User.username user in
   let textarea =
     div
       ~a:[ a_class [ "field" ] ]
@@ -38,17 +39,21 @@ let write_form ~csrf_token ~username =
     div
       ~a:[ a_class [ "control"; "has-icons-left"; "is-expanded" ] ]
       [
-        input
-          ~a:
-            [
-              a_class [ "input" ];
-              a_id "f_username";
-              a_name "f_username";
-              a_input_type `Text;
-              a_placeholder "Pseudonyme";
-              a_value username;
-            ]
-          ();
+        (let a =
+           let common =
+             [
+               a_class [ "input" ];
+               a_id "f_username";
+               a_name "f_username";
+               a_input_type `Text;
+               a_placeholder "Pseudonyme";
+               a_value username;
+             ]
+           in
+           if Model.User.is_anonymous user then common
+           else a_readonly () :: common
+         in
+         input ~a ());
         span
           ~a:[ a_class [ "icon"; "is-small"; "is-left" ] ]
           [
@@ -96,11 +101,8 @@ let alert_template =
     [ div ~a:[ a_class [ "alert-body"; "message-body" ] ] [] ]
 
 (* The comments are rendered in an iframe *)
-let html request item_key =
+let html request user item_key =
   let csrf_token = Dream.csrf_token request in
-  let username =
-    Option.value ~default:"" @@ Session.(get_username @@ of_request request)
-  in
   let open Tyxml.Html in
   html
     (head
@@ -130,7 +132,7 @@ let html request item_key =
              section
                ~a:[ a_class [ "section" ] ]
                [
-                 write_form ~csrf_token ~username;
+                 write_form ~csrf_token ~user;
                  div ~a:[ a_class [ "block" ]; a_id "alerts" ] [];
                  div ~a:[ a_id "comments"; a_class [ "block" ] ] [];
                ];
@@ -146,6 +148,11 @@ let html_to_string html = Format.asprintf "%a" (Tyxml.Html.pp ()) html
 let show request =
   let item_key = Dream.param request "item_key" in
   log.debug (fun log -> log "Item key is %S" item_key);
-  if%lwt Api.Comment.authorized request ~item_key then
-    Dream.html @@ html_to_string @@ html request item_key
-  else Dream.empty `Unauthorized
+  match Uuidm.of_string item_key with
+  | None -> Dream.empty `Bad_Request
+  | Some uuid ->
+      Model.Image.with_item request uuid ~default:(Dream.empty `Not_Found)
+      @@ fun item ->
+      Session.handle_with_authorized_user_exn request (Image (item, `Comment))
+      @@ fun (User u) ->
+      Dream.html @@ html_to_string @@ html request u.id item_key

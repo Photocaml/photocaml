@@ -24,7 +24,7 @@ let tabs =
         ];
     ]
 
-let html ~csrf_token ~username =
+let html ~csrf_token ~user =
   let open Tyxml.Html in
   Tag.section
     ~c:[ "fixed"; "top-0"; "bottom-0"; "right-0"; "w5-l"; "bg-white" ]
@@ -37,7 +37,7 @@ let html ~csrf_token ~username =
           div
             ~a:[ a_class [ "is-flex-grow-1" ]; a_style "overflow-y: auto;" ]
             [
-              Tag.block [ Comments.write_form ~csrf_token ~username ];
+              Tag.block [ Comments.write_form ~csrf_token ~user ];
               div ~a:[ a_class [ "block" ]; a_id "alerts" ] [];
               div ~a:[ a_id "item_comments_container" ] [];
               template ~a:[ a_id "t_alert" ] [ alert_template ];

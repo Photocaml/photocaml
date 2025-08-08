@@ -1,0 +1,43 @@
+open Types.Comment
+
+val log : Dream.sub_log
+
+module Schema : Table_intf.Schema
+
+val insert :
+  (module Caqti_lwt.CONNECTION) ->
+  item_id:int ->
+  post_time:float ->
+  author:bool * string option * string option * int option ->
+  body:string ->
+  (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val by_id :
+  (module Caqti_lwt.CONNECTION) ->
+  id:int ->
+  (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) Lwt_result.t
+
+val for_item :
+  item_id:int ->
+  (module Caqti_lwt.CONNECTION) ->
+  (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val for_share :
+  share_key:Uuidm.t ->
+  (module Caqti_lwt.CONNECTION) ->
+  (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val for_album :
+  album_id:int ->
+  (module Caqti_lwt.CONNECTION) ->
+  (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val count_for_item :
+  item_id:int ->
+  (module Caqti_lwt.CONNECTION) ->
+  (int, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val delete :
+  id:int ->
+  (module Caqti_lwt.CONNECTION) ->
+  (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t

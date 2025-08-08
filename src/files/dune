@@ -1,6 +1,6 @@
 (library
  (name files)
- (flags -open Std)
+ (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std lwt dream config db))
+ (libraries std lwt dream config db session model containers-data))

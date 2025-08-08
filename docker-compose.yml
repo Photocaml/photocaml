@@ -12,12 +12,14 @@ services:
     image: voodoos/photocaml:latest
     build:
       context: .
+      target: dist
     environment:
       LOG_LEVEL: info
     volumes:
       - ./library:/photocaml/library
-      - ./docdata:/photocaml/data
+      - data:/photocaml/data
       - cache:/photocaml/cache
 
 volumes:
   cache:
+  data:

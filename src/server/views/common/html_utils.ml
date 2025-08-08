@@ -40,7 +40,7 @@ module Fragment = struct
     let src = Format.sprintf "/static/icons/%s.svg" name in
     span ~a:[ a_class [ "icon" ] ] [ img ~src ~alt ~a:[ a_width size ] () ]
 
-  let panel ~title ?c ?a l =
+  let panel ~title ?c:_ ?a:_ l =
     let title_ = title in
     let open Tyxml.Html in
     let heading = p ~a:[ a_class [ "panel-heading" ] ] [ txt title_ ] in

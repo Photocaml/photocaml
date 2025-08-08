@@ -1,10 +1,10 @@
 (library
  (name views)
- (modules layout_main album comments home sidebar)
- (flags -open Std)
+ (modules album comments home sidebar)
+ (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std dream session files api messages db tyxml common))
+ (libraries std dream route session files api messages db tyxml common layouts albums))
 
 (env
  (_
@@ -14,14 +14,14 @@
 (executable
  (name album_js)
  (modules album_js sidebar_js)
- (flags -open Std_js)
+ (flags :standard -open Std_js)
  (libraries std_js brr utils messages bindings common base64)
  (modes js))
 
 (executable
  (name comments_view_js)
  (modules comments_view_js)
- (flags -open Std_js)
+ (flags :standard -open Std_js)
  (libraries std_js brr messages bindings)
  (modes js))
 
@@ -44,7 +44,7 @@
 
 (rule
  (alias all-js)
- (deps home.css layout_main.css layout_navbar.css components/components.css)
+ (deps home.css layouts/main.css layouts/navbar.css components/components.css)
  (targets _home.css)
  (action
   (run
@@ -64,8 +64,8 @@
  (deps
   album.css
   album_sidebar.css
-  layout_main.css
-  layout_navbar.css
+  layouts/main.css
+  layouts/navbar.css
   components/components.css)
  (targets _album.css)
  (action

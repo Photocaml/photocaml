@@ -1,6 +1,6 @@
 (library
  (name server)
- (flags -open Std)
+ (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx ppx_yojson_conv))
  (libraries
@@ -10,6 +10,7 @@
   dream-encoding
   session
   views
+  signin
   messages
   files
   model))

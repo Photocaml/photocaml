@@ -10,24 +10,32 @@ release-build:
 	dune build @photocaml --profile=release
 
 build-watch:
-	dune build @photocaml --watch
+	dune build @photocaml @ocaml-index --watch
 
 killall:
 	killall photocaml.exe || true
 
 start: killall
-	./photocaml.exe --log-level=debug  &
+	./photocaml.exe --interface=0.0.0.0 --log-level=debug  &
 
 serve: start
 	fswatch -o ./photocaml.exe www/static/** www -l 1 | xargs -L1 bash -c \
 	"killall photocaml.exe || true; \
-	(./photocaml.exe --log-level=debug || true) &"
+	(CAQTI_DEBUG_PARAM=true ./photocaml.exe --interface=0.0.0.0 --log-level=debug || true) &"
 
 clean-test-caches:
 	rm -rf db.sqlite cache
 
 run-full-scan-test: clean-test-caches
-	dune exec src/bin/photocaml.exe -- scan
+	dune exec src/bin/photocaml.exe -- scan --log-level=debug
 
 docker-build:
 	docker build .
+
+docker-up:
+	docker-compose pull
+	docker-compose up --force-recreate --build -d
+	docker image prune -f
+
+docker-tests:
+	docker build . --target tests

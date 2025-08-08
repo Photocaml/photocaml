@@ -1,27 +1,15 @@
 open Import
 open Lwt.Syntax
-open Lwt.Infix
 
 let log = Config.sub_log "photocaml.server_main"
 
-let try_libev () =
-  try Lwt_engine.set (new Lwt_engine.libev () :> Lwt_engine.t)
-  with Lwt_sys.Not_available _ ->
-    Dream.warning (fun log ->
-        log
-          "Current LWT version lacks support for the 'libev' backend. Running \
-           this server with the 'select' backend is not recommended due to the \
-           ge number of file descriptors used. You should check that lwt is \
-           built with libev support. See \
-           https://github.com/ocsigen/lwt/issues/740")
-
-let initialize_db_middleware ~file =
+let initialize_db_middleware config =
   let initialized = ref false in
   fun (inner_handler : Dream.handler) request ->
     let%lwt () =
       if not !initialized then (
         initialized := true;
-        Dream.sql request (Db.init ~file))
+        Dream.sql request (Db.init config))
       else Lwt.return ()
     in
     inner_handler request
@@ -30,11 +18,17 @@ let stop : unit Lwt_mvar.t = Lwt_mvar.create_empty ()
 
 (* Todo: For more thorough protection, generate CSRF tokens with Dream.csrf_token, send them to the client (for instance, in <meta> tags of a single-page application), and require their presence in an X-CSRF-Token: header. *)
 let main (config : Config.t) interface port base_url single () =
+  Utils.try_libev log ();
   let single_middleware =
     if single then (* If single, we stop after the first request *)
       fun m req ->
-      let* () = Lwt_mvar.put stop () in
-      m req
+      let* response = m req in
+      let+ () =
+        log.info (fun log ->
+            log "Single mode, shutting down after the first request.");
+        Lwt_mvar.put stop ()
+      in
+      response
     else Dream.no_middleware
   in
   let config =
@@ -42,41 +36,75 @@ let main (config : Config.t) interface port base_url single () =
       (fun base_url -> { config with base_url })
       base_url
   in
-  try_libev ();
-  Dream.run ?interface ?port ~adjust_terminal:false ~stop:(Lwt_mvar.take stop)
+  let () =
+    let open Sys in
+    [ sigint; sigterm ]
+    |> List.iter ~f:(fun s ->
+           set_signal s
+             (Signal_handle (fun _ -> ignore @@ Lwt_mvar.put stop ())))
+  in
+  let stop =
+    let* () = Lwt_mvar.take stop in
+    log.info (fun l ->
+        l "Waiting for tasks to finish before exiting. (%i remaining)"
+          (Hashtbl.length Files.Process_queue.current));
+    let+ () = Files.Process_queue.wait_for_current () in
+
+    log.info (fun l -> l "All tasks finished.");
+    flush_all ()
+  in
+  Dream.run ?interface ?port ~stop
   @@ Dream.logger @@ Dream_encoding.compress
-  @@ (fun inner_handler request ->
-    Dream.set_field request Config.field config;
-    inner_handler request)
   @@ Dream.sql_pool (Config.database_uri config)
-  @@ initialize_db_middleware ~file:config.database
+  @@ initialize_db_middleware config
   @@ single_middleware
   @@ Dream.(
        router
          [
            get "/favicon.ico" not_found;
            get "/static/**" @@ static "www/static";
-           scope "/cache" [ Cache.middleware ]
-             [ get "/**" @@ static (Fpath.to_string config.cache_folder) ];
            scope "/" [ sql_sessions ]
              [
+               scope "/store" []
+                 [
+                   get "/:item_key/:size" @@ Files.Store.handle ~config;
+                   get "/:item_key/tiles/:x/:y/:z"
+                   @@ Files.Store.handle_tile ~config;
+                 ];
                scope "/share" []
                  [
                    get "" Views.Home.html;
                    get "/" Views.Home.html;
-                   get "/:sharing_key" Share.handler;
-                   get "/:sharing_key/:item_key" Share.handler;
+                   get "/:sharing_key" @@ Share.handler ~config;
+                   get "/:sharing_key/:item_key" @@ Share.handler ~config;
+                 ];
+               scope "/album" []
+                 [
+                   get "/create" Albums.Create.html;
+                   get "/:album_uuid" @@ Album.show ~config;
+                   get "/:album_uuid/upload" @@ Album.upload_image ~config;
                  ];
                scope "/api" []
                  [
-                   post "/comment/post" @@ Api.Comment.post ~config;
+                   get "/token" @@ Api.Common.get_token ~config;
+                   post "/user/new" @@ Api.User.signup ~config;
+                   post "/user/signin" @@ Api.User.sign_in ~config;
+                   get "/user/signout" @@ Api.User.sign_out ~config;
+                   post "/album/create" @@ Api.Album.create ~config;
+                   post "/album/:album_uuid/upload"
+                   @@ Album.upload_image_api ~config;
+                   (* post "/album/:album_uuid/add" @@ Api.Album.add_images ~config; *)
+                   post "/device-upload" @@ Device.upload ~config;
+                   post "/comment/post" @@ Api.Comment.post;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
-                   get "/share/:share_key/comments" Api.Comment.of_share;
                    get "/comments/:item_key" Api.Comment.list;
+                   get "/comments/album/:album_key" Api.Comment.of_album;
+                   get "/share/:share_key/comments" Api.Comment.of_share;
                  ];
                get "/comments/form/:item_key" Views.Comments.show;
                get "/comments/form" not_found;
                get "/comments/form/**" not_found;
+               get "/signin" Signin.html;
                get "/" Views.Home.html;
              ];
          ])

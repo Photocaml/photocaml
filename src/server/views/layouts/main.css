@@ -1,6 +1,6 @@
 @import 'bulma/css/bulma.min.css';
-@import './layout_navbar.css';
-@import './components/components.css';
+@import './navbar.css';
+@import '../components/components.css';
 
 
 /* .brand-logo {

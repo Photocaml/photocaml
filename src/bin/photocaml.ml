@@ -8,6 +8,15 @@ let fpath_dir =
           of_string p >|= to_dir_path),
         pp )
 
+let fpath_dir_opt =
+  Arg.conv
+    Fpath.
+      ( (fun p ->
+          let open Result in
+          if String.is_empty p then Ok None
+          else of_string p >|= to_dir_path >|= Option.some),
+        Format.pp_print_option pp )
+
 module Common = struct
   let log_level =
     let doc =
@@ -26,12 +35,12 @@ module Common = struct
     let env = Cmd.Env.info "LOG_LEVEL" in
     Arg.(value & opt level_conv `Warning & info ~env [ "log-level" ] ~doc)
 
-  let deterministic =
+  let seed =
     let doc =
       "Fix the seed for random processes such as uuid generation. This is \
        useful for testing purposes but should NEVER be used in production."
     in
-    Arg.(value & flag & info [ "deterministic" ] ~doc)
+    Arg.(value & opt (some string) None & info [ "seed" ] ~doc)
 
   let library_dir =
     let doc = "Path to the root of the photo library." in
@@ -42,9 +51,7 @@ module Common = struct
 end
 
 let config =
-  Term.(
-    const Config.make $ Common.log_level $ Common.deterministic
-    $ Common.library_dir)
+  Term.(const Config.make $ Common.log_level $ Common.seed $ Common.library_dir)
 
 module Serve = struct
   let single =
@@ -92,7 +99,7 @@ module Scan = struct
       Cmd.Env.info "DIR" ~doc
     in
     let doc = "The folder to scan. It must be a subfoldder of the library" in
-    Arg.(value & pos 0 fpath_dir (Fpath.v "./") & info [] ~env ~docv:"DIR" ~doc)
+    Arg.(value & pos 0 fpath_dir_opt None & info [] ~env ~docv:"DIR" ~doc)
 
   let warmup =
     let doc =
@@ -125,12 +132,23 @@ module Db = struct
       Cmd.v info term
   end
 
+  module Create_account = struct
+    let term = Term.(const Cli_db.create_account $ config)
+
+    let cmd =
+      let info =
+        let doc = "create a new user account" in
+        Cmd.info "create-account" ~doc
+      in
+      Cmd.v info term
+  end
+
   let subcommands =
     let info =
       let doc = "db management utilities" in
       Cmd.info "db" ~doc
     in
-    Cmd.group info [ List_shares.cmd ]
+    Cmd.group info [ List_shares.cmd; Create_account.cmd ]
 end
 
 let subcommands =

@@ -1,4 +1,3 @@
-open Lwt.Syntax
 module S = Session
 open Model
 module Cache = Files.Cache
@@ -9,23 +8,19 @@ let log = Config.sub_log "photocaml.album_view"
 
 (** Prepare the image for the client side *)
 let prepare_image ~comment_count ~config (image : Image.t) =
-  let root = Fpath.v "/cache" in
-  let src = Cache.full_for ~root ~config image |> Fpath.to_string in
-  let msrc = Cache.thumbnail_for ~root ~config image |> Fpath.to_string in
+  let src = Route.item image Full in
+  let msrc = Route.item image Thumbnail in
   (* todo, this is ugly *)
   let width = fst @@ Cache.full_size ~config image in
   let height = snd @@ Cache.full_size ~config image in
   let maxWidth = fst @@ Image.size image in
   let maxHeight = snd @@ Image.size image in
   let maxZoomWidth = int_of_float (float_of_int maxWidth *. 4.) in
-  let tileUrl =
-    Format.sprintf "%a/{z}/{x}_{y}.jpg" Fpath.pp
-    @@ Cache.tiles_for ~root ~config image
-  in
-
+  let tileUrl = Format.sprintf "%s/{x}/{y}/{z}" @@ Route.item image Tiles in
+  let key = Utils.Uuid.to_string image.uuid in
   Messages.Image.
     {
-      key = image.key;
+      key;
       src;
       width;
       height;
@@ -53,21 +48,28 @@ let gallery images =
 
 let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
-let html request ~share_key ?item_key ~config ~title ~all_comments images =
+let html request ~share_key ~is_share ?item_key:active_item_key ~config
+    ~all_comments album images =
   let csrf_token = Dream.csrf_token request in
-  let username =
-    Option.value ~default:"" @@ S.(get_username @@ of_request request)
+  let session = Session.of_request request in
+  let%lwt user = Session.get_user session in
+  let user = Result.get_exn user in
+  let%lwt can_edit_album =
+    Model.Rights.can request user (Model.Rights.Album (album, `Edit))
   in
+  let%lwt can_create_albums = Model.Rights.can_create_albums request user in
   let current_item = ref None in
   let%lwt images =
     Lwt_list.map_p
       (fun (img : Image.t) ->
         let%lwt comment_count =
-          Dream.sql request (Comment.count_for_item ~item_key:img.key)
+          Dream.sql request (Comment.count_for_item ~item_id:img.id)
         in
         Option.iter
-          (fun key -> if String.equal img.key key then current_item := Some img)
-          item_key;
+          (fun uuid ->
+            let item_key = Uuidm.to_binary_string img.uuid in
+            if String.equal item_key uuid then current_item := Some img)
+          active_item_key;
         let comment_count = Result.get_or ~default:0 comment_count in
         Lwt.return @@ prepare_image ~comment_count ~config img)
       images
@@ -87,25 +89,38 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
   in
   let additional_menu_items =
     let open Tyxml.Html in
-    [
-      div
-        ~a:[ a_class [ "navbar-item" ] ]
-        [
-          button
-            ~a:[ a_id "share_btn"; a_class [ "button" ] ]
-            [ strong [ txt "Partager" ] ];
-        ];
-    ]
+    div
+      ~a:[ a_class [ "navbar-item" ] ]
+      [
+        button
+          ~a:[ a_id "share_btn"; a_class [ "button" ] ]
+          [ strong [ txt "Partager" ] ];
+      ]
+    ::
+    (if not can_edit_album then []
+     else
+       let album_uuid = Utils.Uuid.to_string album.uuid in
+       [
+         div
+           ~a:[ a_class [ "navbar-item" ] ]
+           [
+             a
+               ~a:[ a_href (Albums.Upload_image.route ~album_uuid) ]
+               [
+                 button
+                   ~a:[ a_id "upload_image_btn"; a_class [ "button" ] ]
+                   [ txt "Upload image" ];
+               ];
+           ];
+       ])
   in
   let columns =
     let comments =
+      log.debug (fun l -> l "Found %i comments" (List.length all_comments));
       List.map all_comments ~f:(fun (c : Comment.t) ->
-          let key = c.item.key in
-          let src =
-            Cache.thumbnail_for ~root:(Fpath.v "/cache") ~config c.item
-            |> Fpath.to_string
-          in
-          Comment.to_message c |> Fragment.comment_with_thumbnail ~key ~src)
+          let key = Utils.Uuid.to_string c.item.uuid in
+          let src = Route.item c.item Thumbnail in
+          Comment.to_message user c |> Fragment.comment_with_thumbnail ~key ~src)
     in
     Tag.section
       [
@@ -117,14 +132,17 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
           ];
       ]
   in
-  let body_data = [ ("share-key", share_key) ] in
+  let body_data =
+    if is_share then [ ("share-key", share_key) ]
+    else
+      [
+        ("album-key", Utils.Uuid.to_string album.uuid); ("share-key", share_key);
+      ]
+  in
   let additional_meta_items =
     match !current_item with
     | Some item ->
-        let src =
-          Cache.full_for ~root:(Fpath.v "/cache") ~config item
-          |> Fpath.segs |> Dream.to_path
-        in
+        let src = Route.item item Full in
         let src = Format.sprintf "%s%s" config.base_url src in
         let width, height = Cache.full_size ~config item in
         Html_utils.Tag.Meta.og_image ~src ~width ~height
@@ -132,12 +150,12 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
   in
   let html =
     let photoswipe_container = Tyxml.Html.(div ~a:[ a_id "photoswipe" ] []) in
-    Layout_main.make ~css:"_album.css"
+    Layouts.Main.make user ~can_create_albums ~css:"_album.css"
       ~js:[ "_album.js"; "album_js.bc.js" ]
-      ~title ~additional_meta_items ~always_visible_navbar_items
+      ~title:album.name ~additional_meta_items ~always_visible_navbar_items
       ~additional_menu_items ~body_data
       [
-        Sidebar.html ~csrf_token ~username;
+        Sidebar.html ~csrf_token ~user;
         columns;
         photoswipe_container;
         images_script;
@@ -145,8 +163,8 @@ let html request ~share_key ?item_key ~config ~title ~all_comments images =
   in
   Lwt.return @@ Format.asprintf "%a" (Tyxml.Html.pp ()) html
 
-let show_images ~title ~(context : Config.Context.t) ?item_key ~all_comments
-    request images =
+let show_images ~(context : Config.Context.t) ?item_key ~is_share ~all_comments
+    request album images =
   let images =
     List.sort
       ~cmp:(fun i1 i2 ->
@@ -159,14 +177,14 @@ let show_images ~title ~(context : Config.Context.t) ?item_key ~all_comments
             let date_cmp = String.compare date date' in
             (* In very fast bursts images can have the same timestamp *)
             if date_cmp = 0 then
-              Fpath.compare i1.Image.source.path i2.source.path
+              String.compare i1.Image.source.name i2.source.name
             else date_cmp
-        | _, _ -> Fpath.compare i1.Image.source.path i2.source.path)
+        | _, _ -> String.compare i1.Image.source.name i2.source.name)
       images
   in
   let share_key = Option.value ~default:"" context.share_key in
   let%lwt html =
-    html request ~config:context.config ~share_key ?item_key ~title
-      ~all_comments images
+    html request ~config:context.config ~share_key ?item_key ~is_share
+      ~all_comments album images
   in
   Dream.html html

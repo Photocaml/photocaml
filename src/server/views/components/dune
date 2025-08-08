@@ -1,4 +1,4 @@
 (library
  (name components)
- (flags -open Std_js)
+ (flags :standard -open Std_js)
  (libraries std_js brr tyxml bindings))

@@ -6,10 +6,12 @@ open Html_utils
 
 module Comments_source (S : sig
   val share_key : string
+  val album_key : string option
 end) =
 struct
   module Comment = Messages.Comment
 
+  let () = ignore S.share_key
   let comments = ref @@ Fut.ok []
   let subscribers = ref []
 
@@ -25,7 +27,12 @@ struct
     let open Brr_io in
     let open Fut.Result_syntax in
     Console.log [ "Fetching comments" ];
-    let url = Format.sprintf "/api/share/%s/comments" S.share_key in
+
+    let url =
+      match S.album_key with
+      | Some key -> Format.sprintf "/api/comments/album/%s" key
+      | None -> Format.sprintf "/api/share/%s/comments" S.share_key
+    in
     let result =
       let* response = Fetch.url @@ Jstr.v url in
       let+ json = Fetch.Response.as_body response |> Fetch.Body.text in
@@ -47,7 +54,6 @@ struct
 
   let post_comment form_data =
     let open Brr_io in
-    let open Fut.Result_syntax in
     let url = Jstr.v "/api/comment/post" in
 
     let body = Fetch.Body.of_uri_params form_data in
@@ -65,7 +71,6 @@ struct
 
   let delete_comment id =
     let open Brr_io in
-    let open Fut.Result_syntax in
     let url = Format.sprintf "/api/comment/delete/%i" @@ id in
     let init = Fetch.Request.init ~method':(Jstr.v "DELETE") () in
     with_comment_refresh @@ Fetch.url ~init @@ Jstr.v url
@@ -88,6 +93,9 @@ module On_load () = struct
   let share_key =
     El.at (Jstr.v "data-share-key") body
     |> Option.get_exn_or "" |> Jstr.to_string
+
+  let album_key =
+    El.at (Jstr.v "data-album-key") body |> Option.map Jstr.to_string
 
   let on_url_copied () =
     Bindings.El.set_inner_html share_btn "<strong>Lien copié !</strong>";
@@ -171,6 +179,7 @@ module Main () = struct
 
   module Comments = Comments_source (struct
     let share_key = share_key
+    let album_key = album_key
   end)
 
   module Sidebar = Sidebar_js.On_load (Comments)
@@ -204,7 +213,7 @@ module Main () = struct
       Ev.listen Ev.pointerdown on_move ev_target;
     ]
 
-  let show_hide_ui ?target () =
+  let show_hide_ui ?target:_ () =
     let ps_lightbox =
       El.find_first_by_selector (Jstr.of_string ".pswp")
       |> Option.get_exn_or "No pswp instance"
@@ -231,7 +240,6 @@ module Main () = struct
           >>= El.at (Jstr.v "data-img-key")
           >|= Jstr.to_string
         in
-        let open Fut.Result_syntax in
         Option.iter
           (fun new_key ->
             ignore @@ Sidebar.change_current_item new_key;

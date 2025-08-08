@@ -1,0 +1,121 @@
+module Metadata = struct
+  type orientation = D0 | D90 | D180 | D270
+
+  type t = {
+    width : int;
+    height : int;
+    angle : orientation;
+    exif : string String.Map.t;
+  }
+end
+
+module Account = struct
+  type quota = Unlimited | Mb of int
+
+  (* TODO Split id / infos ?*)
+  type t = {
+    id : int;
+    uuid : Uuidm.t;
+    active : bool;
+    username : string;
+    is_local : bool;
+    email : string option;
+    email_verified : float option;
+    date_created : float;
+    quota : quota;
+  }
+end
+
+module Album = struct
+  type t = {
+    id : int;
+    uuid : Uuidm.t;
+    owner : int;
+    is_local : bool;
+        (** Local albums are synchronized with the server filesystem. They must
+            have a unique name *)
+    parent_id : int option; (* TODO: nested albums support *)
+    device_id : Uuidm.t option;
+        (** Device albums are synchronized from a device such as a smartphone.
+            They must have a unique name *)
+    name : string;
+    description : string;
+    path_in_library : Fpath.t option;
+  }
+end
+
+module Item = struct
+  type kind = Image
+
+  let kind_to_tag = function Image -> "IMG"
+  let kind_of_tag = function "IMG" | _ -> Image
+
+  type source = {
+    name : string;  (** name of the file with its extension *)
+    path_in_library : Fpath.t option;
+    st_size : int;
+    st_mtime : float;
+    st_ctime : float;
+    initial_file_hash : string;
+    initial_file_size : int;
+    deleted_on : float option;  (** deletion date of the file *)
+    propagate_deletion : bool;
+        (** indicates if the item should be deleted from synchronized devices on
+            the next synchronisation. *)
+  }
+
+  type t = {
+    id : int; (* TODO: move to int *)
+    uuid : Uuidm.t;  (** Warning: these should not be used for authorization. *)
+    owner : Account.t;
+    primary_album : Album.t option;
+    kind : kind;
+    source : source;
+        (** TODO files handled by the user should be handled separately *)
+    metadata : Metadata.t;
+  }
+
+  type items = t list
+end
+
+module User = struct
+  type anon = { id : string; username : string; shares : String.Set.t }
+  type id = Anonymous of anon | Registered of Account.t
+  type t = { id : id }
+
+  let username = function
+    | Anonymous { username; _ } | Registered { username; _ } -> username
+
+  let encode t = Marshal.to_string t []
+  let decode s : t = Marshal.from_string s 0
+  let field : id Dream.field = Dream.new_field ~name:"user" ()
+end
+
+module Comment = struct
+  type t = {
+    id : int;
+    item : Item.t;
+    (* TODO this is quite wasteful. We should design a way to always retrieve
+       the minimum necessary amount of data from the database. *)
+    (* TODO parent_comment : int option; *)
+    post_time : float;
+    author : User.id;
+    text : string;
+  }
+end
+
+module Tag = struct
+  open Ppx_yojson_conv_lib.Yojson_conv.Primitives
+
+  type script_result = { name : string; score : float; box : float list }
+  [@@deriving yojson]
+
+  type script_output = { results : script_result list } [@@deriving yojson]
+
+  type position =
+    | None
+    | Box of { x_min : float; y_min : float; x_max : float; y_max : float }
+
+  type t = { id : int option; name : string }
+  type for_item = { tag : t; score : float option; position : position }
+end

@@ -2,10 +2,12 @@
 
 (cram
  (applies_to :whole_subtree)
+ (locks server) ; TODO this makes ALL tests sequential
  (deps
   %{bin:photocaml}
-  (source_tree data)))
+  (source_tree test_library)
+  ../helpers/helpers.sh))
 
 (cram
  (applies_to share)
- (enabled_if false))
+ (enabled_if true))

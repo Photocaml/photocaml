@@ -9,7 +9,8 @@ type t = {
   thumb_max_size : int;
   log_level : Dream.log_level;
   database : Fpath.t;
-  deterministic : bool;
+  seed : string option;
+  invite_code : string option;
 }
 
 let default =
@@ -23,25 +24,43 @@ let default =
     thumb_max_size = 250;
     log_level = `Warning;
     database = Fpath.(data_folder / "db.sqlite");
-    deterministic = false;
+    seed = None;
+    invite_code = None;
   }
 
 let cache_file_permissions = 0o640
 let cache_dir_permissions = 0o750
-let sub_logs : string list ref = ref []
+let sub_logs : string list ref = ref [ "dream.logger" ]
 
 let sub_log name =
   let log = Dream.sub_log name in
   sub_logs := name :: !sub_logs;
   log
 
-let make log_level deterministic library_folder =
-  if deterministic then Utils.Uuid.init ~seed:"deter" () else Utils.Uuid.init ();
+let log = sub_log "photocaml.config"
+
+let make log_level seed library_folder =
+  let () =
+    match seed with
+    | Some seed -> Utils.Uuid.init ~seed ()
+    | None -> Utils.Uuid.init ()
+  in
   Dream.initialize_log ~level:log_level ();
   List.iter !sub_logs ~f:(Fun.flip Dream.set_log_level log_level);
-  { default with log_level; deterministic; library_folder }
+  { default with log_level; seed; library_folder }
 
 let database_uri t = Format.sprintf "sqlite3:%a" Fpath.pp t.database
+let is_deterministic t = Option.is_some t.seed
+
+let temp_dir =
+  let system_temp_dir = Fpath.v (Filename.get_temp_dir_name ()) in
+  let dir_path = Fpath.(system_temp_dir / "photocaml") in
+  let dir = Fpath.to_string dir_path in
+  let open Lwt.Syntax in
+  let* exits = Lwt_unix.file_exists dir in
+  let+ () = if not exits then Lwt_unix.mkdir dir 0o700 else Lwt.return_unit in
+  let () = log.debug (fun log -> log "Temp directory: %S" dir) in
+  dir_path
 
 let path_in_library ~config path =
   match Fpath.relativize ~root:config.library_folder path with
@@ -50,6 +69,9 @@ let path_in_library ~config path =
 
 let field : t Dream.field = Dream.new_field ~name:"config" ()
 let from_req req = Option.get_exn_or "No field state." @@ Dream.field req field
+
+let valid_invite t code =
+  match t.invite_code with None -> true | Some c -> String.equal c code
 
 module Context = struct
   type nonrec t = { config : t; share_key : string option }

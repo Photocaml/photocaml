@@ -3,7 +3,7 @@
 # Stage 1
 # Photocaml build
 #################
-FROM ocaml/opam:alpine-3.20-ocaml-5.2 as build
+FROM ocaml/opam:alpine-ocaml-5.3 as build
 WORKDIR /tmp/build
 RUN sudo apk update && \
     sudo apk add libev-dev openssl-dev sqlite-dev argon2-dev
@@ -23,13 +23,14 @@ COPY dune-project ./
 COPY --chown=opam:opam src/ ./src
 COPY --chown=opam:opam vendor/ ./vendor
 COPY --chown=opam:opam www/ ./www
+COPY --chown=opam:opam tools/ ./tools
 RUN opam exec -- dune build @photocaml --profile=release
 
 # Stage 2
 # Custom vips build
 ###################
-FROM alpine:3.17 as vips
-RUN apk add xz gcc g++ cmake pkgconfig meson ninja \
+FROM alpine:3.22 as vips
+RUN apk add xz gcc g++ cmake pkgconfig meson ninja\
     expat-dev gobject-introspection-dev libgsf-dev libexif-dev\
     libjpeg-turbo-dev tiff-dev libspng-dev openjpeg-dev lcms2-dev
 WORKDIR /vips
@@ -44,10 +45,27 @@ RUN meson compile
 RUN meson install
 RUN rm -rf /vips-dist/include /vips-dist/share
 
+# Stage 3'
+# Photocaml tests
+#################
+FROM build as tests
+RUN sudo apk add libev-dev openssl-dev sqlite-dev exiftool libgsf-dev xxhash\
+            libspng-dev openjpeg-dev libexif-dev lcms2-dev argon2-dev
+
+# Install vips
+COPY --link --from=vips /vips-dist /vips-dist
+WORKDIR /vips-dist
+RUN sudo mv bin/* /usr/bin
+RUN sudo cp -r lib/* /usr/lib
+
+WORKDIR /tmp/build
+COPY --chown=opam:opam tests/ ./tests
+RUN opam exec -- dune runtest
+
 # Stage 3
 # Final image
 #############
-FROM alpine:3.17
+FROM alpine:3.22 as dist
 
 # Install vips
 COPY --link --from=vips /vips-dist /vips-dist

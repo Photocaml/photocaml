@@ -1,6 +1,6 @@
 (library
  (name bindings)
- (flags -open Std_js)
+ (flags :standard -open Std_js)
  (preprocess
   (pps lwt_ppx))
  (libraries std_js brr))

@@ -1,0 +1,9 @@
+(executable
+ (name conan_db_generator)
+ (public_name conan_db_generator)
+ (libraries base64 conan-unix conan-database))
+
+(rule
+ (alias generate_conan_db)
+ (targets conan_tree.ml)
+ (action (run %{bin:conan_db_generator})))

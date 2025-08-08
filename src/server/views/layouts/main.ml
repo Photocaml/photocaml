@@ -1,20 +1,52 @@
-let navbar ?(always_visible_navbar_items = []) ?(additional_menu_items = [])
-    title =
+let navbar user ~can_create_albums ?(always_visible_navbar_items = [])
+    ?(additional_menu_items = []) title =
   (* Tyxml.Html overrides title *)
   let title_ = title in
   let open Tyxml.Html in
   let sep = span ~a:[ a_class [ "navbar-right-now" ] ] [] in
   let menu_items =
     let login =
-      div
-        ~a:[ a_class [ "navbar-item" ] ]
-        [
-          button
-            ~a:[ a_class [ "button"; "is-light" ]; a_disabled () ]
-            [ txt "Login" ];
-        ]
+      match user with
+      | Model.User.Anonymous _ ->
+          div
+            ~a:[ a_class [ "navbar-item" ] ]
+            [
+              a
+                ~a:[ a_href "/signin" ] (* TODO: proper route with base url *)
+                [
+                  button
+                    ~a:[ a_class [ "button"; "is-light" ] ]
+                    [ txt "Sign-in" ];
+                ];
+            ]
+      | Registered _ ->
+          div
+            ~a:[ a_class [ "navbar-item" ] ]
+            [
+              a
+                ~a:[ a_href "/api/user/signout" ]
+                  (* TODO: proper route with base url *)
+                [
+                  button
+                    ~a:[ a_class [ "button"; "is-light" ] ]
+                    [ txt "Sign-out" ];
+                ];
+            ]
     in
-    List.concat [ additional_menu_items; [ login ] ]
+    let items =
+      if not can_create_albums then [ login ]
+      else
+        div
+          ~a:[ a_class [ "navbar-item" ] ]
+          [
+            a
+              ~a:[ a_href "/album/create" ]
+                (* TODO: proper route with base url *)
+              [ button ~a:[ a_class [ "button" ] ] [ txt "New Album" ] ];
+          ]
+        :: [ login ]
+    in
+    List.concat [ additional_menu_items; items ]
   in
   let branding =
     a
@@ -44,13 +76,14 @@ let navbar ?(always_visible_navbar_items = []) ?(additional_menu_items = [])
       div ~a:[ a_class [ "navbar-menu" ] ] menu_items;
     ]
 
-let make ~css ?(js = []) ~title
+let make user ~can_create_albums ~css ?(js = []) ~title
     ?(additional_meta_items : Html_types.head_content_fun Tyxml_html.elt list =
       []) ?always_visible_navbar_items ?additional_menu_items ?(body_data = [])
     content =
   let css_href = Format.sprintf "/static/%s" css in
   let navbar =
-    navbar ?always_visible_navbar_items ?additional_menu_items title
+    navbar user ~can_create_albums ?always_visible_navbar_items
+      ?additional_menu_items title
   in
   let open Tyxml.Html in
   let js =

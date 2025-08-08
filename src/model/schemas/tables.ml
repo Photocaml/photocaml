@@ -1,21 +1,19 @@
-module type Table = sig
-  module Schema : sig
-    val migrations : Migration.t Int_map.t
-  end
-end
+module type Table = Table_intf.Table
 
 module Make (Tables : sig
   val tables : (module Table) list
 end) =
 struct
-  let add_migration ~(to_ : string list Migration.Staged.t) (m : Migration.t) =
+  open Migration
+
+  let add_migration ~(to_ : step list Staged.t) (m : t) =
     Migration.Staged.fold
       (fun stage query acc ->
         let current_stage = Migration.Staged.get_or stage acc ~default:[] in
-        Migration.Staged.add stage (query :: current_stage) acc)
+        Migration.Staged.add stage (query @ current_stage) acc)
       m to_
 
-  let migrations : string list Migration.Staged.t Int_map.t =
+  let migrations : step list Migration.Staged.t Int_map.t =
     List.fold_left ~init:Int_map.empty Tables.tables
       ~f:(fun acc (module T : Table) ->
         Int_map.fold
@@ -27,7 +25,7 @@ struct
             Int_map.add version migration acc)
           T.Schema.migrations acc)
 
-  let version = 2
+  let version = 1
   let () = assert (Int_map.cardinal migrations = version)
 end
 
@@ -46,9 +44,8 @@ module Migration_table = struct
 
     let migrations =
       Int_map.(
-        empty
-        |> add 0 Migration.Builder.(empty >> table >> version_1)
-        |> add 1 Migration.Builder.(empty >> update_version 2))
+        empty |> add 0 Migration.Builder.(empty >> table >> version_1)
+        (*|> add 1 Migration.Builder.(empty >> update_version 2)*))
   end
 
   module Q = struct
@@ -65,9 +62,11 @@ module T = Make (struct
     [
       (module Migration_table);
       (module Session);
-      (module Image);
+      (module Account);
+      (module Item);
       (module Album);
-      (module Images_of_album);
+      (module Items_of_album);
+      (module Albums_of_album);
       (module Share);
       (module Comment);
       (module Tag);

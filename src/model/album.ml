@@ -1,76 +1,75 @@
+open Schemas.Album
+include Types.Album
+
 let log = Config.sub_log "photocaml.model.album"
 
-type t = {
-  id : int;
-  name : string;
-  description : string;
-  source_path : Fpath.t;
-  path_in_library : Fpath.t;
-}
+let validate_album_name name =
+  (* TODO we are better than that. *)
+  (not (String.contains name '/'))
+  && (not (String.contains name '.'))
+  && (not (String.contains name '\\'))
+  && not (String.is_empty name)
 
-module Schema = struct
-  let table =
-    {| CREATE TABLE albums (
-      id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
-      name VARCHAR(255),
-      description TEXT,
-      source_path VARCHAR(255),
-      path_in_library VARCHAR(255)) |}
+let insert ~owner ?path_in_library ~is_local ~parent_id ~device_id ~uuid ~name
+    ~description db =
+  if validate_album_name name then
+    Utils.Error_handling.lwt_log_caqti_error log
+    @@ insert db ~uuid ~owner ~is_local ~parent_id ~device_id ~name ~description
+         ~path_in_library
+  else (
+    log.info (fun log -> log "Invalid album name %S" name);
+    Lwt_result.fail `Invalid_name)
 
-  let migrations = Int_map.(empty |> add 0 Migration.Builder.(empty >> table))
-end
+let find_by_uuid = find_by_uuid
+let device_album_name ~device_name = Printf.sprintf "My %s" device_name
 
-module Query = struct
-  open Caqti_type.Std
-  open Caqti_request.Infix
+let find_device_album ~device_id owner db =
+  find_by_device_id_and_owner db ~device_id owner
 
-  let caqti_type =
-    let encode { id; name; description; source_path; path_in_library } =
-      Ok (id, name, description, (source_path, path_in_library))
-    in
-    let decode (id, name, description, (source_path, path_in_library)) =
-      Ok { id; name; description; source_path; path_in_library }
-    in
-    let rep = t4 int string string (t2 fpath fpath) in
-    custom ~encode ~decode rep
+let update_device_id ~device_id album db =
+  update_device_id ~device_id ~album_id:album.id db
 
-  let insert =
-    (t4 string string fpath fpath ->! int)
-    @@ "INSERT INTO albums (name, description, source_path, path_in_library) \
-        VALUES (?,?,?,?) RETURNING id"
+let find_device_albums_by_name ~device_name (owner : Account.t) db =
+  let name = device_album_name ~device_name in
+  find_for_device_by_name_and_owner db ~name ~owner_id:owner.id
 
-  let select_by_path =
-    Caqti_type.(fpath ->? caqti_type)
-    @@ "SELECT * FROM albums WHERE path_in_library IS ?"
-end
+let create_device_album config ~device_name ~device_id (owner : Account.t) db =
+  let name = device_album_name ~device_name in
+  let uuid =
+    let deterministic = Config.is_deterministic config in
+    Utils.Uuid.new_random_uuid_v7 ~deterministic ()
+  in
+  let description = Printf.sprintf "Photos from %s" name in
+  let device_id = Some device_id in
+  (* TODO What if there is a local folder with that name already ? *)
+  insert ~owner:owner.id ~is_local:owner.is_local ~parent_id:None ~device_id
+    ~uuid ~name ~description db
 
-let insert (module Db : Caqti_lwt.CONNECTION) ~name ~description ~path
-    ~path_in_library =
-  let open Lwt_result.Syntax in
-  let+ id = Db.find Query.insert (name, description, path, path_in_library) in
-  { id; name; description; source_path = path; path_in_library }
-
-let make ~(config : Config.t) pool ?(id = 0) ?(description = "") path =
+let for_local_path ~(config : Config.t) (owner : Account.t) path db =
   let open Lwt.Syntax in
   let path_in_library = Config.path_in_library ~config path in
-  let* album =
-    Caqti_lwt_unix.Pool.use
-      (fun (module Db : Caqti_lwt.CONNECTION) ->
-        Db.find_opt Query.select_by_path path_in_library)
-      pool
-  in
+  Utils.Error_handling.lwt_log_caqti_error log
+  @@
+  let* album = find_by_path db path_in_library in
   match album with
-  | Ok (Some t) ->
-      log.info (fun log -> log "Album already %a in Db" Fpath.pp path);
-      Lwt_result.return None
-  | Ok None ->
+  | Ok (Some album) ->
       log.info (fun log ->
-          log "Creating album %a\nIn library: %a" Fpath.pp path Fpath.pp
-            path_in_library);
+          log "Album already %a in Db" Fpath.pp path_in_library);
+      Lwt_result.return album
+  | Ok None ->
+      log.info (fun log -> log "Creating album %a" Fpath.pp path_in_library);
       let name = Fpath.basename path in
-      Caqti_lwt_unix.Pool.use
-        (fun db ->
-          insert db ~name ~description ~path ~path_in_library
-          |> Lwt_result.map Option.some)
-        pool
-  | Error err -> raise @@ Caqti_error.Exn err
+      let deterministic = Option.is_some config.seed in
+      let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
+      let open Lwt_result.Syntax in
+      let* album =
+        insert db ~uuid ~owner:owner.id ~is_local:true ~parent_id:None
+          ~device_id:None ~name ~description:"" ~path_in_library
+      in
+      let key = Utils.Uuid.new_random_uuid_v4 () in
+      let+ () = Share.insert ~key ~album db in
+      album
+  | Error err ->
+      log.error (fun log ->
+          log "Cannot fetch album %a in Db" Fpath.pp path_in_library);
+      raise @@ Caqti_error.Exn err

@@ -9,17 +9,27 @@ homepage: "https://github.com/voodoos/photocaml"
 bug-reports: "https://github.com/voodoos/photocaml/issues"
 depends: [
   "dune" {>= "3.0"}
+  "re"
   "brr"
   "caqti-driver-sqlite3" {>= "2.1.1"}
   "cmdliner"
   "containers"
+  "containers-data"
   "conf-libev"
   "dream" {>= "1.0.0~alpha7"}
   "dream-encoding"
   "fpath"
+  "conan"
+  "conan-database"
+  "conan-unix"
+  "emile"
+  "conf-libev"
+  "lwt"
   "lwt_ppx"
   "mirage-crypto-rng" {>= "1.2.0"}
   "ppx_yojson_conv" {>= "v0.16.0"}
+  "jsont"
+  "bytesrw"
   "uuidm"
   "odoc" {with-doc}
 ]

@@ -1,4 +1,4 @@
-module Schema = Model.Schema
+module Schema = Schemas.Tables
 
 let log = Config.sub_log "database"
 
@@ -10,13 +10,13 @@ let count_tables =
   @@ {|SELECT count(*) FROM sqlite_master WHERE type = 'table';|}
 
 let foreign_keys on_off =
-  let on_off = match on_off with `ON -> "ON" | `OFF -> "OFF" in
+  let on_off = match on_off with `On -> "ON" | `Off -> "OFF" in
   Caqti_request.Infix.(Caqti_type.Std.(unit ->. unit))
   @@ Format.sprintf "PRAGMA foreign_keys = %s" on_off
 
 let set_foreign (module Db : Caqti_lwt.CONNECTION) on_off =
   match Caqti_driver_info.dialect_tag Db.driver_info with
-  | `Sqlite -> Db.exec (foreign_keys `OFF) ()
+  | `Sqlite -> Db.exec (foreign_keys on_off) ()
   | _ -> Lwt.return (Ok ())
 
 let with_foreign_keys_off db f x =
@@ -36,7 +36,7 @@ let get_schema_version (module Db : Caqti_lwt.CONNECTION) =
     version
   else Lwt.return (Ok 0)
 
-let migrate_from (module Db : Caqti_lwt.CONNECTION) i =
+let migrate_from config (module Db : Caqti_lwt.CONNECTION) i =
   log.info (fun log -> log "Migrating to schema version %i" (i + 1));
   let mk_query s = Caqti_request.Infix.(Caqti_type.(unit ->. unit)) s in
   try%lwt
@@ -45,15 +45,21 @@ let migrate_from (module Db : Caqti_lwt.CONNECTION) i =
       |> Option.get_exn_or (Format.sprintf "No migration for version %i" i)
     in
     let migration =
-      Model.Migration.Staged.bindings migration |> List.map ~f:snd
+      Schemas.Migration.Staged.bindings migration |> List.map ~f:snd
     in
     (* We stop the iteration at the first error *)
     Lwt_list.iter_s
       (fun stage ->
         Lwt_list.iter_s
-          (fun q ->
-            Db.exec (mk_query q) ()
-            |> Lwt_result.iter_error (fun err -> raise @@ Caqti_error.Exn err))
+          (function
+            | Schemas.Migration.Query q ->
+                Db.exec (mk_query q) ()
+                |> Lwt_result.iter_error (fun err ->
+                       raise @@ Caqti_error.Exn err)
+            | Process f ->
+                f config (module Db)
+                |> Lwt_result.iter_error (fun err ->
+                       raise @@ Caqti_error.Exn err))
           stage)
       migration
     |> Lwt_result.ok
@@ -67,13 +73,13 @@ let backup_db ~file = !backup_db_sqlite3_forward file
 (* todo error handling is quite bad here should
    [ ] Precisely log errors
    [x] use a transaction to keep the db in a working state *)
-let initialize_or_migrate_db ~file (module Db : Caqti_lwt.CONNECTION) =
+let initialize_or_migrate_db config ~file (module Db : Caqti_lwt.CONNECTION) =
   (let* version = get_schema_version (module Db) in
    log.info (fun log ->
        log "Expected/Current schema version %i/%i" Schema.version version);
    let rec apply_migration i () =
      if i < Schema.version then
-       let* () = migrate_from (module Db) i in
+       let* () = migrate_from config (module Db) i in
        apply_migration (i + 1) ()
      else Lwt_result.return true
    in
@@ -94,20 +100,16 @@ let log_error err =
 
 let log_error_lwt err = Lwt.return @@ log_error err
 
-let provision (module Db : Caqti_lwt.CONNECTION) =
-  let open Lwt.Syntax in
-  log.info (fun log -> log "Provisionning database");
-  Lwt_result.return ()
-
-let init ~file (module Db : Caqti_lwt.CONNECTION) =
+let init config (module Db : Caqti_lwt.CONNECTION) =
   let%lwt _ = set_foreign (module Db) `On in
   let db = (module Db : Caqti_lwt.CONNECTION) in
-  initialize_or_migrate_db ~file db >>= function
-  | Ok happenned -> Lwt.return ()
+  initialize_or_migrate_db ~file:config.database config db >>= function
+  | Ok _ -> Lwt.return ()
   | Error err -> Lwt.fail (Caqti_error.Exn err)
 
 let connect_pool (config : Config.t) =
-  let max_size = if config.deterministic then 1 else 100 in
+  let deterministic = Option.is_some config.seed in
+  let max_size = if deterministic then 1 else 100 in
   let parsed_uri = Uri.of_string (Config.database_uri config) in
   let pool_config = Caqti_pool_config.create ~max_size () in
   match Caqti_lwt_unix.connect_pool ~pool_config parsed_uri with
@@ -120,5 +122,5 @@ let connect_pool (config : Config.t) =
 let connect_single config =
   let parsed_uri = Uri.of_string (Config.database_uri config) in
   match%lwt Caqti_lwt_unix.connect parsed_uri with
-  | Ok db -> Lwt.return db
+  | Ok db -> Lwt.map (fun () -> db) (init config db)
   | Error _ -> failwith "todo error handling"
