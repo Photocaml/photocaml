@@ -33,7 +33,6 @@ let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
   let+ initial_file_hash = hash path in
   {
     name;
-    path;
     path_in_library;
     st_size = stats.st_size;
     st_mtime = stats.st_mtime;
@@ -80,7 +79,7 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
       Lwt_result.return t
   | Ok None ->
       log.debug (fun log -> log "Image not yet in db\n");
-      let* metadata = get_metadata source.path in
+      let* metadata = get_metadata () in
       let deterministic = Option.is_some config.seed in
       let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
       let img =
@@ -110,7 +109,6 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
   let source =
     {
       name = original_name;
-      path = dummy_path;
       path_in_library;
       st_size = 0;
       st_mtime = 0.;

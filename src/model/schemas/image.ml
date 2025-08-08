@@ -8,7 +8,6 @@ module Schema = struct
       owner_id INTEGER,
       primary_album INTEGER,
       name VARCHAR(255),
-      source_path VARCHAR(255),
       path_in_library VARCHAR(255) UNIQUE,
       st_size INT,
       st_mtime FLOAT,
@@ -20,7 +19,7 @@ module Schema = struct
   let type_v1 =
     Caqti_type.Std.(
       t6 (option int) octets int (option int)
-        (t8 string fpath (option fpath) int float float string int)
+        (t7 string (option fpath) int float float string int)
         octets)
 
   let migrations =
@@ -55,7 +54,6 @@ module Query = struct
           source =
             {
               name;
-              path;
               path_in_library;
               st_size;
               st_mtime;
@@ -72,7 +70,6 @@ module Query = struct
           owner_id,
           primary_album_id,
           ( name,
-            path,
             path_in_library,
             st_size,
             st_mtime,
@@ -87,7 +84,6 @@ module Query = struct
           owner_id,
           primary_album_id,
           ( name,
-            path,
             path_in_library,
             st_size,
             st_mtime,
@@ -109,7 +105,6 @@ module Query = struct
           source =
             {
               name;
-              path;
               path_in_library;
               st_size;
               st_mtime;
@@ -126,13 +121,13 @@ module Query = struct
 
   let insert =
     (caqti_type ->! int)
-    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING items.id"
+    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?) RETURNING items.id"
 
   let update =
     (caqti_type ->. unit)
     @@ "UPDATE items SET \
-        (uuid,owner_id,primary_album,name,source_path,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,metadata) \
-        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) WHERE items.id = $1"
+        (uuid,owner_id,primary_album,name,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,metadata) \
+        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) WHERE items.id = $1"
 
   let select_by_id =
     (int ->! full)

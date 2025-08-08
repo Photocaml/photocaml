@@ -95,13 +95,13 @@ let add_or_update_item ~config ~cache caqti_pool file stats =
                  (get_or_create_local_user ~config ~username)
                  caqti_pool
              in
-             let album_path, _filename = Fpath.split_base source.path in
+             let album_path, _filename = Fpath.split_base file in
              let* album =
                Caqti_lwt_unix.Pool.use
                  (Model.Album.for_local_path ~config owner album_path)
                  caqti_pool
              in
-             let get_metadata = Process.get_metadata in
+             let get_metadata () = Process.get_metadata file in
              let+ image =
                Caqti_lwt_unix.Pool.use
                  (Model.Image.for_local_path config owner album ~get_metadata
