@@ -59,7 +59,7 @@ let add_image_to_album db image =
   match album with
   | Some album ->
       log.debug (fun log -> log "Found album");
-      Schemas.Images_of_album.(
+      Schemas.Items_of_album.(
         insert db { album_id = album.Types.Album.id; item_id = image.id })
       |> Lwt_result.map ignore
   | None ->
@@ -144,7 +144,7 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
     | None -> Lwt_result.return (-1)
     | Some { Types.Album.id; _ } ->
         log.info (fun l -> l "Inserting items_of_album %i %i" id item.id);
-        Schemas.Images_of_album.(insert db { album_id = id; item_id = item.id })
+        Schemas.Items_of_album.(insert db { album_id = id; item_id = item.id })
   in
   log.info (fun l -> l "New row: %i" i);
   item

@@ -65,7 +65,7 @@ module T = Make (struct
       (module Account);
       (module Item);
       (module Album);
-      (module Images_of_album);
+      (module Items_of_album);
       (module Share);
       (module Comment);
       (module Tag);
