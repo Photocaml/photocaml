@@ -13,7 +13,6 @@ val insert :
   device_id:Uuidm.t option ->
   name:string ->
   description:string ->
-  path:Fpath.t option ->
   path_in_library:Fpath.t option ->
   (t, [> Caqti_error.call_or_retrieve ]) Lwt_result.t
 

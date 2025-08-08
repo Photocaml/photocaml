@@ -39,7 +39,6 @@ module Album = struct
             They must have a unique name *)
     name : string;
     description : string;
-    source_path : Fpath.t option;
     path_in_library : Fpath.t option;
   }
 end
