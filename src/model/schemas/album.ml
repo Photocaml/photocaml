@@ -12,6 +12,7 @@ module Schema = struct
       uuid BLOB UNIQUE NOT NULL,
       owner_id INTEGER,
       is_local BOOLEAN DEFAULT NULL,
+      parent_id INT DEFAULT NULL,
       device_id BLOB DEFAULT NULL,
       name VARCHAR(255),
       description TEXT,
@@ -24,7 +25,8 @@ module Schema = struct
 
   let v1_type_no_id =
     Caqti_type.Std.(
-      t7 octets int (option bool) (option octets) string string (option fpath))
+      t8 octets int (option bool) (option int) (option octets) string string
+        (option fpath))
 
   let v1_type = Caqti_type.Std.(t2 int v1_type_no_id)
 
@@ -53,6 +55,7 @@ module Query = struct
           uuid;
           owner;
           is_local;
+          parent_id;
           device_id;
           name;
           description;
@@ -64,6 +67,7 @@ module Query = struct
           ( Uuidm.to_binary_string uuid,
             owner,
             is_local,
+            parent_id,
             Option.map Uuidm.to_binary_string device_id,
             name,
             description,
@@ -71,8 +75,14 @@ module Query = struct
     in
     let decode
         ( id,
-          (uuid, owner, is_local, device_id, name, description, path_in_library)
-        ) =
+          ( uuid,
+            owner,
+            is_local,
+            parent_id,
+            device_id,
+            name,
+            description,
+            path_in_library ) ) =
       let uuid =
         Uuidm.of_binary_string uuid
         |> Option.get_exn_or "Invalid UUID in database"
@@ -90,6 +100,7 @@ module Query = struct
           id;
           uuid;
           is_local;
+          parent_id;
           device_id;
           owner;
           name;
@@ -102,7 +113,7 @@ module Query = struct
 
   let insert =
     (Schema.v1_type_no_id ->! int)
-    @@ "INSERT INTO albums VALUES (NULL,?,?,?,?,?,?,?) RETURNING id"
+    @@ "INSERT INTO albums VALUES (NULL,?,?,?,?,?,?,?,?) RETURNING id"
 
   let select_by_device_id_and_owner =
     (t2 octets int ->? caqti_type)
@@ -128,17 +139,34 @@ end
 
 let t = Query.caqti_type
 
-let insert (module Db : Caqti_lwt.CONNECTION) ~uuid ~owner ~is_local ~device_id
-    ~name ~description ~path_in_library =
+let insert (module Db : Caqti_lwt.CONNECTION) ~uuid ~owner ~is_local ~parent_id
+    ~device_id ~name ~description ~path_in_library =
   let open Lwt_result.Syntax in
   let+ id =
     let uuid = Uuidm.to_binary_string uuid in
     let device_id = Option.map Uuidm.to_binary_string device_id in
     let is_local = if is_local then Some true else None in
     Db.find Query.insert
-      (uuid, owner, is_local, device_id, name, description, path_in_library)
+      ( uuid,
+        owner,
+        is_local,
+        parent_id,
+        device_id,
+        name,
+        description,
+        path_in_library )
   in
-  { id; uuid; is_local; device_id; owner; name; description; path_in_library }
+  {
+    id;
+    uuid;
+    is_local;
+    parent_id;
+    device_id;
+    owner;
+    name;
+    description;
+    path_in_library;
+  }
 
 let find_by_path (module Db : Caqti_lwt.CONNECTION) path =
   Db.find_opt Query.select_by_path path

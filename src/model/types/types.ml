@@ -34,6 +34,7 @@ module Album = struct
     is_local : bool;
         (** Local albums are synchronized with the server filesystem. They must
             have a unique name *)
+    parent_id : int option; (* TODO: nested albums support *)
     device_id : Uuidm.t option;
         (** Device albums are synchronized from a device such as a smartphone.
             They must have a unique name *)

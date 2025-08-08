@@ -10,11 +10,11 @@ let validate_album_name name =
   && (not (String.contains name '\\'))
   && not (String.is_empty name)
 
-let insert ~owner ?path_in_library ~is_local ~device_id ~uuid ~name ~description
-    db =
+let insert ~owner ?path_in_library ~is_local ~parent_id ~device_id ~uuid ~name
+    ~description db =
   if validate_album_name name then
     Utils.Error_handling.lwt_log_caqti_error log
-    @@ insert db ~uuid ~owner ~is_local ~device_id ~name ~description
+    @@ insert db ~uuid ~owner ~is_local ~parent_id ~device_id ~name ~description
          ~path_in_library
   else (
     log.info (fun log -> log "Invalid album name %S" name);
@@ -42,8 +42,8 @@ let create_device_album config ~device_name ~device_id (owner : Account.t) db =
   let description = Printf.sprintf "Photos from %s" name in
   let device_id = Some device_id in
   (* TODO What if there is a local folder with that name already ? *)
-  insert ~owner:owner.id ~is_local:owner.is_local ~device_id ~uuid ~name
-    ~description db
+  insert ~owner:owner.id ~is_local:owner.is_local ~parent_id:None ~device_id
+    ~uuid ~name ~description db
 
 let for_local_path ~(config : Config.t) (owner : Account.t) path db =
   let open Lwt.Syntax in
@@ -63,8 +63,8 @@ let for_local_path ~(config : Config.t) (owner : Account.t) path db =
       let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
       let open Lwt_result.Syntax in
       let* album =
-        insert db ~uuid ~owner:owner.id ~is_local:true ~device_id:None ~name
-          ~description:"" ~path_in_library
+        insert db ~uuid ~owner:owner.id ~is_local:true ~parent_id:None
+          ~device_id:None ~name ~description:"" ~path_in_library
       in
       let key = Utils.Uuid.new_random_uuid_v4 () in
       let+ () = Share.insert ~key ~album db in

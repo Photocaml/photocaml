@@ -25,7 +25,7 @@ let create ~(config : Config.t) request =
       match%lwt
         Dream.sql request
           (Album.insert ~uuid ~name ~owner:account.id ~is_local:false
-             ~device_id:None ~description)
+             ~parent_id:None ~device_id:None ~description)
       with
       | Ok album ->
           let open Lwt.Syntax in
