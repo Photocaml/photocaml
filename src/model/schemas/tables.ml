@@ -63,7 +63,7 @@ module T = Make (struct
       (module Migration_table);
       (module Session);
       (module Account);
-      (module Image);
+      (module Item);
       (module Album);
       (module Images_of_album);
       (module Share);

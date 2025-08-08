@@ -129,7 +129,7 @@ module Multipart = struct
                           (* TODO FIXME should this query fail after the
                              [request] has been handled log will not show *)
                           Dream.sql request (fun db ->
-                              Schemas.Image.update db img)
+                              Schemas.Item.update db img)
                           |> Utils.Error_handling.lwt_log_caqti_error log
                         in
                         log.debug (fun l ->

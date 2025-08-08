@@ -44,7 +44,12 @@ module Album = struct
   }
 end
 
-module Image = struct
+module Item = struct
+  type kind = Image
+
+  let kind_to_tag = function Image -> "IMG"
+  let kind_of_tag = function "IMG" | _ -> Image
+
   type source = {
     name : string;  (** name of the file with its extension *)
     path_in_library : Fpath.t option;
@@ -53,6 +58,10 @@ module Image = struct
     st_ctime : float;
     initial_file_hash : string;
     initial_file_size : int;
+    deleted_on : float option;  (** deletion date of the file *)
+    propagate_deletion : bool;
+        (** indicates if the item should be deleted from synchronized devices on
+            the next synchronisation. *)
   }
 
   type t = {
@@ -60,12 +69,13 @@ module Image = struct
     uuid : Uuidm.t;  (** Warning: these should not be used for authorization. *)
     owner : Account.t;
     primary_album : Album.t option;
+    kind : kind;
     source : source;
         (** TODO files handled by the user should be handled separately *)
     metadata : Metadata.t;
   }
 
-  type images = t list
+  type items = t list
 end
 
 module User = struct
@@ -84,7 +94,7 @@ end
 module Comment = struct
   type t = {
     id : int;
-    item : Image.t;
+    item : Item.t;
     (* TODO this is quite wasteful. We should design a way to always retrieve
        the minimum necessary amount of data from the database. *)
     (* TODO parent_comment : int option; *)

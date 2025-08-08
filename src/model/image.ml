@@ -1,5 +1,5 @@
-open Schemas.Image
-include Types.Image
+open Schemas.Item
+include Types.Item
 
 let log = Config.sub_log "photocaml.model.image"
 
@@ -39,6 +39,8 @@ let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
     st_ctime = stats.st_ctime;
     initial_file_hash;
     initial_file_size = stats.st_size;
+    deleted_on = None;
+    propagate_deletion = false;
   }
 
 let add_image_to_album db image =
@@ -87,6 +89,7 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
           id = None;
           owner_id = owner.id;
           primary_album_id = Some album.id;
+          kind = Image;
           uuid;
           source;
           metadata;
@@ -115,11 +118,23 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
       st_ctime = 0.;
       initial_file_hash;
       initial_file_size;
+      deleted_on = None;
+      propagate_deletion = false;
     }
   in
   let primary_album_id = Option.map (fun { Types.Album.id; _ } -> id) album in
   let owner_id = user.id in
-  let img = { id = None; owner_id; primary_album_id; uuid; source; metadata } in
+  let img =
+    {
+      id = None;
+      owner_id;
+      primary_album_id;
+      kind = Image;
+      uuid;
+      source;
+      metadata;
+    }
+  in
   let open Lwt_result.Syntax in
   let (module Db : Caqti_lwt.CONNECTION) = db in
   Db.with_transaction @@ fun () ->

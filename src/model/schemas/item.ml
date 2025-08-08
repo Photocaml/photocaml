@@ -7,6 +7,7 @@ module Schema = struct
       uuid BLOB UNIQUE NOT NULL,
       owner_id INTEGER,
       primary_album INTEGER,
+      kind VARCHAR(255),
       name VARCHAR(255),
       path_in_library VARCHAR(255) UNIQUE,
       st_size INT,
@@ -14,12 +15,14 @@ module Schema = struct
       st_ctime FLOAT,
       initial_file_hash VARCHAR(255),
       initial_file_size INT,
+      deleted_on  FLOAT DEFAULT NULL,
+      propagate_deletion BOOL DEFAULT FALSE,
       metadata BLOB) |}
 
   let type_v1 =
     Caqti_type.Std.(
-      t6 (option int) octets int (option int)
-        (t7 string (option fpath) int float float string int)
+      t7 (option int) octets int (option int) string
+        (t9 string (option fpath) int float float string int (option float) bool)
         octets)
 
   let migrations =
@@ -36,7 +39,8 @@ type t = {
   uuid : Uuidm.t;
   owner_id : int;
   primary_album_id : int option;
-  source : Types.Image.source;
+  kind : Types.Item.kind;
+  source : Types.Item.source;
   metadata : Types.Metadata.t;
 }
 
@@ -51,6 +55,7 @@ module Query = struct
           uuid;
           owner_id;
           primary_album_id;
+          kind;
           source =
             {
               name;
@@ -60,22 +65,28 @@ module Query = struct
               st_ctime;
               initial_file_hash;
               initial_file_size;
+              deleted_on;
+              propagate_deletion;
             };
           metadata;
         } =
+      let kind = Types.Item.kind_to_tag kind in
       let metadata = Marshal.to_string metadata [] in
       Ok
         ( id,
           Uuidm.to_binary_string uuid,
           owner_id,
           primary_album_id,
+          kind,
           ( name,
             path_in_library,
             st_size,
             st_mtime,
             st_ctime,
             initial_file_hash,
-            initial_file_size ),
+            initial_file_size,
+            deleted_on,
+            propagate_deletion ),
           metadata )
     in
     let decode
@@ -83,14 +94,18 @@ module Query = struct
           uuid,
           owner_id,
           primary_album_id,
+          kind,
           ( name,
             path_in_library,
             st_size,
             st_mtime,
             st_ctime,
             initial_file_hash,
-            initial_file_size ),
+            initial_file_size,
+            deleted_on,
+            propagate_deletion ),
           metadata ) =
+      let kind = Types.Item.kind_of_tag kind in
       let metadata = Marshal.from_string metadata 0 in
       let uuid =
         Uuidm.of_binary_string uuid
@@ -102,6 +117,7 @@ module Query = struct
           uuid;
           owner_id;
           primary_album_id;
+          kind;
           source =
             {
               name;
@@ -111,6 +127,8 @@ module Query = struct
               st_ctime;
               initial_file_hash;
               initial_file_size;
+              deleted_on;
+              propagate_deletion;
             };
           metadata;
         }
@@ -121,13 +139,15 @@ module Query = struct
 
   let insert =
     (caqti_type ->! int)
-    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?) RETURNING items.id"
+    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING \
+        items.id"
 
   let update =
     (caqti_type ->. unit)
     @@ "UPDATE items SET \
-        (uuid,owner_id,primary_album,name,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,metadata) \
-        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) WHERE items.id = $1"
+        (uuid,owner_id,primary_album,kind,name,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,deleted_on,propagate_deletion,metadata) \
+        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) WHERE items.id = \
+        $1"
 
   let select_by_id =
     (int ->! full)
@@ -194,12 +214,12 @@ open Lwt_result.Syntax
 
 let t = Query.caqti_type
 
-let to_item ({ id; uuid; source; metadata; _ }, owner, primary_album) =
+let to_item ({ id; uuid; kind; source; metadata; _ }, owner, primary_album) =
   let id = Option.get_exn_or "Item must have an id" id in
-  { Types.Image.id; uuid; owner; primary_album; source; metadata }
+  { Types.Item.id; uuid; owner; primary_album; kind; source; metadata }
 
-let to_db_repr { Types.Image.id; uuid; owner; primary_album; source; metadata }
-    =
+let to_db_repr
+    { Types.Item.id; uuid; owner; primary_album; kind; source; metadata } =
   let primary_album_id =
     Option.map (fun { Types.Album.id; _ } -> id) primary_album
   in
@@ -208,6 +228,7 @@ let to_db_repr { Types.Image.id; uuid; owner; primary_album; source; metadata }
     uuid;
     owner_id = owner.id;
     primary_album_id;
+    kind;
     source;
     metadata;
   }

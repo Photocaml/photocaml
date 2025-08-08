@@ -5,49 +5,50 @@ type t = {
   uuid : Uuidm.t;
   owner_id : int;
   primary_album_id : int option;
-  source : Types.Image.source;
+  kind : Types.Item.kind;
+  source : Types.Item.source;
   metadata : Types.Metadata.t;
 }
 
 val t : t Caqti_type.t
-val to_item : t * Types.Account.t * Types.Album.t option -> Types.Image.t
+val to_item : t * Types.Account.t * Types.Album.t option -> Types.Item.t
 
 module Schema : Table_intf.Schema
 
 val insert :
   (module Caqti_lwt.CONNECTION) ->
   t ->
-  (Types.Image.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val update :
   (module Caqti_lwt.CONNECTION) ->
-  Types.Image.t ->
+  Types.Item.t ->
   (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val images_of_share :
   (module Caqti_lwt.CONNECTION) ->
   key:Uuidm.t ->
-  (Types.Image.t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val images_of_album :
   (module Caqti_lwt.CONNECTION) ->
   album_id:int ->
-  (Types.Image.t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val find_by_id :
   (module Caqti_lwt.CONNECTION) ->
   id:int ->
-  (Types.Image.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val find_by_path :
   (module Caqti_lwt.CONNECTION) ->
   path:Fpath.t ->
-  (Types.Image.t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val find_by_key :
   (module Caqti_lwt.CONNECTION) ->
   uuid:Uuidm.t ->
-  (Types.Image.t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val is_image_of_share :
   image_id:int ->

@@ -86,7 +86,7 @@ let add_or_update_item ~config ~cache caqti_pool file stats =
   | None -> (
       log.info (fun l -> l "Found new image with path %a" Fpath.pp path);
       Model.Image.make_source ~config ~path:file stats
-      |> Fun.flip Lwt.bind @@ fun (source : Types.Image.source) ->
+      |> Fun.flip Lwt.bind @@ fun (source : Types.Item.source) ->
          match segs with
          | username :: _ :: _ :: _ -> begin
              let open Lwt_result.Syntax in
