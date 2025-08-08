@@ -17,7 +17,12 @@ module Schema = struct
       initial_file_size INT,
       deleted_on  FLOAT DEFAULT NULL,
       propagate_deletion BOOL DEFAULT FALSE,
-      metadata BLOB) |}
+      metadata BLOB,
+
+      FOREIGN KEY(owner_id) REFERENCES accounts(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+      FOREIGN KEY(primary_album) REFERENCES albums(id)) |}
 
   let type_v1 =
     Caqti_type.Std.(
@@ -25,13 +30,18 @@ module Schema = struct
         (t9 string (option fpath) int float float string int (option float) bool)
         octets)
 
+  let indexes =
+    [
+      {| CREATE INDEX items_key_index ON items(uuid) |};
+      {| CREATE INDEX items_owner_index ON items(owner_id) |};
+      {| CREATE INDEX items_primary_album_index ON items(primary_album) |};
+      {| CREATE INDEX items_path_in_library_index ON items(path_in_library) |};
+      {| CREATE INDEX items_mtime_index ON items(st_mtime) |};
+      {| CREATE INDEX items_initial_file_hash_index ON items(initial_file_hash) |};
+    ]
+
   let migrations =
-    Int_map.(
-      empty
-      |> add 0
-           Migration.Builder.(
-             empty >> table_v1
-             >> {| CREATE INDEX items_key_index ON items(uuid) |}))
+    Int_map.(empty |> add 0 Migration.Builder.(empty >> table_v1 >>* indexes))
 end
 
 type t = {

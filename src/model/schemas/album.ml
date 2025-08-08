@@ -17,11 +17,14 @@ module Schema = struct
       name VARCHAR(255),
       description TEXT,
       path_in_library VARCHAR(255) UNIQUE,
+
       UNIQUE(is_local, owner_id, name) ON CONFLICT REPLACE,
       UNIQUE(owner_id, device_id) ON CONFLICT REPLACE,
+
       FOREIGN KEY(owner_id) REFERENCES accounts(id)
         ON UPDATE CASCADE
-        ON DELETE CASCADE) |}
+        ON DELETE CASCADE,
+      FOREIGN KEY(parent_id) REFERENCES albums(id)) |}
 
   let v1_type_no_id =
     Caqti_type.Std.(
@@ -36,6 +39,8 @@ module Schema = struct
             ON albums(owner_id) |};
       {| CREATE INDEX albums_uuid_index
             ON albums(uuid) |};
+      {| CREATE INDEX albums_device_id_index
+            ON albums(device_id) |};
     ]
 
   let migrations =
