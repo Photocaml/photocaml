@@ -50,16 +50,16 @@ let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
 let html request ~share_key ~is_share ?item_key:active_item_key ~config
     ~all_comments album images =
+  let open Lwt.Syntax in
   let csrf_token = Dream.csrf_token request in
   let session = Session.of_request request in
-  let%lwt user = Session.get_user session in
+  let* user = Session.get_user session in
   let user = Result.get_exn user in
-  let%lwt can_edit_album =
+  let* can_edit_album =
     Model.Rights.can request user (Model.Rights.Album (album, `Edit))
   in
-  let%lwt can_create_albums = Model.Rights.can_create_albums request user in
   let current_item = ref None in
-  let%lwt images =
+  let* images =
     Lwt_list.map_p
       (fun (img : Image.t) ->
         let%lwt comment_count =
@@ -148,9 +148,9 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
         Html_utils.Tag.Meta.og_image ~src ~width ~height
     | None -> []
   in
-  let html =
+  let* html =
     let photoswipe_container = Tyxml.Html.(div ~a:[ a_id "photoswipe" ] []) in
-    Layouts.Main.make user ~can_create_albums ~css:"_album.css"
+    Layouts.Main.make request user ~css:"_album.css"
       ~js:[ "_album.js"; "album_js.bc.js" ]
       ~title:album.name ~additional_meta_items ~always_visible_navbar_items
       ~additional_menu_items ~body_data

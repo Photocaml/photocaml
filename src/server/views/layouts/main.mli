@@ -1,8 +1,6 @@
 val make :
+  Dream.request ->
   Model.User.id ->
-  (* TODO we should not start passing single auth-related parameters, maybe a
-     map or another more generic mechanism should be used. *)
-  can_create_albums:bool ->
   css:string ->
   ?js:string list ->
   title:string ->
@@ -13,7 +11,7 @@ val make :
     [< Html_types.div_content_fun > `Div `A `Span ] Tyxml_html.elt list ->
   ?body_data:(string * string) list ->
   [< Html_types.flow5 > `Nav `Script ] Tyxml_html.elt list ->
-  [> Html_types.html ] Tyxml_html.elt
+  [> Html_types.html ] Tyxml_html.elt Lwt.t
 (** Makes a new layout with given content. A few customization slots are
     provided:
 

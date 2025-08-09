@@ -32,12 +32,11 @@ let shares_section shares =
 let html request =
   let open Lwt.Syntax in
   Session.handle_with_user_or_unauthorized request @@ fun user ->
-  let* can_create_albums = Model.Rights.can_create_albums request user in
   let* shares = Api.Share.list request in
   let* albums = Dream.sql request (Model.User.albums user) in
   let albums = Result.get_or ~default:[] albums in
-  let html =
-    Layouts.Main.make user ~can_create_albums ~css:"_home.css" ~title:"Accueil"
+  let* html =
+    Layouts.Main.make request user ~css:"_home.css" ~title:"Accueil"
       [ albums_section albums; shares_section shares ]
   in
   Format.asprintf "%a" (Tyxml.Html.pp ()) html |> Dream.html

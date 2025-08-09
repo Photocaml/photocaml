@@ -23,10 +23,10 @@ let form request (album : Model.Album.t) =
       input ~a:[ a_input_type `Submit; a_value "Upload image" ] ();
     ]
 
-let html request user ~can_create_albums album =
-  let html =
-    Layouts.Main.make (Registered user) ~can_create_albums ~css:"_home.css"
-      ~title:"Upload"
+let html request user album =
+  let open Lwt.Syntax in
+  let* html =
+    Layouts.Main.make request (Registered user) ~css:"_home.css" ~title:"Upload"
       [ form request album ]
   in
   Format.asprintf "%a" (Tyxml.Html.pp ()) html |> Dream.html

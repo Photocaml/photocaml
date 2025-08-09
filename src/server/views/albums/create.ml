@@ -23,8 +23,9 @@ let form request =
 let html request =
   Session.handle_with_authorized_user_exn request (Model.Rights.Albums `Edit)
   @@ fun (Registered_user user) ->
-  let html =
-    Layouts.Main.make (Registered user) ~can_create_albums:true ~css:"_home.css"
+  let open Lwt.Syntax in
+  let* html =
+    Layouts.Main.make request (Registered user) ~css:"_home.css"
       ~title:"Accueil"
       [ form request ]
   in
