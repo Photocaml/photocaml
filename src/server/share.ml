@@ -24,7 +24,7 @@ let handler ~config (request : Dream.request) =
           log.info (fun log ->
               log "Found images: %S"
               @@ String.concat ~sep:"; "
-                   (List.map ~f:(fun i -> i.Model.Image.source.name) images));
+                   (List.map ~f:(fun i -> i.Model.Image.source.filename) images));
 
           (* todo: we want to:
               - fetch all the comments for an "album" or set of shared items

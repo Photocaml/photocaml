@@ -6,39 +6,50 @@ module Schema = struct
   let table_v1 =
     {| CREATE TABLE comments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      item_id INTEGER,
+      item_id INTEGER NOT NULL,
+      parent_id INTEGER DEFAULT NULL,
+      deleted BOOLEAN NOT NULL DEFAULT false,
       post_time FLOAT,
       anonymous BOOLEAN,
       anon_id VARCHAR(255),
       anon_name VARCHAR(255),
       account_id INTEGER DEFAULT NULL,
-      text BLOB,
+      text TEXT,
+
       FOREIGN KEY(item_id) REFERENCES items(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+      FOREIGN KEY(parent_id) REFERENCES comments(id)
         ON UPDATE CASCADE
         ON DELETE CASCADE,
       FOREIGN KEY(account_id) REFERENCES accounts(id)) |}
 
   let add_foreign_key_index =
-    {| CREATE INDEX comments_item_id ON comments(item_id) |}
+    [
+      {| CREATE INDEX comments_item_id ON comments(item_id) |};
+      {| CREATE INDEX comments_account_id ON comments(account_id) |};
+    ]
 
   let migrations =
     Int_map.(
       empty
-      |> add 0 Migration.Builder.(empty >> table_v1 >> add_foreign_key_index))
+      |> add 0 Migration.Builder.(empty >> table_v1 >>* add_foreign_key_index))
 end
 
 type t = {
   id : int option;
   item_id : int;
-  (* parent_comment : int option; todo*)
+  parent_id : int option;
+  deleted : bool;
   post_time : float;
   author : User.id;
   text : string;
 }
 
-let to_comment { id; item_id = _; post_time; author; text } item =
+let to_comment { id; item_id = _; parent_id; deleted; post_time; author; text }
+    item =
   let id = Option.get_exn_or "Comment must have an id" id in
-  { Types.Comment.id; item; post_time; author; text }
+  { Types.Comment.id; item; parent_id; deleted; post_time; author; text }
 
 module Query = struct
   open Caqti_type.Std
@@ -49,16 +60,17 @@ module Query = struct
   let caqti_type =
     (* todo: this is hacky since the type does not reflect the table content
        anymore *)
-    let encode { id; item_id; post_time; author; text } =
+    let encode { id; item_id; parent_id; deleted; post_time; author; text } =
       let author =
         match author with
         | Anonymous { id; username; shares = _ } ->
             (true, Some id, Some username, None)
         | Registered { id; _ } -> (false, None, None, Some id)
       in
-      Ok (id, item_id, post_time, author, text, None)
+      Ok (id, item_id, parent_id, deleted, post_time, author, text, None)
     in
-    let decode (id, item_id, post_time, author, text, account) =
+    let decode
+        (id, item_id, parent_id, deleted, post_time, author, text, account) =
       let author =
         match (author, account) with
         | (true, Some id, Some username, None), None ->
@@ -66,10 +78,11 @@ module Query = struct
         | (false, None, None, Some _), Some account -> Registered account
         | _ -> raise (Invalid_argument "Must be anon or author")
       in
-      Ok { id; item_id; post_time; author; text }
+      Ok { id; item_id; parent_id; deleted; post_time; author; text }
     in
     let rep =
-      t6 (option int) int float caqti_author string (option Account.t)
+      t8 (option int) int (option int) bool float caqti_author string
+        (option Account.t)
     in
     custom ~encode ~decode rep
 

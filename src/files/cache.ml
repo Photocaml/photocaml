@@ -59,7 +59,7 @@ let tiles ~config item dir =
 let get ~config (item : Image.t) variant =
   let open Paths in
   let* source = source_when_ready ~config item in
-  log.debug (fun l -> l "Source ready for %S" item.source.name);
+  log.debug (fun l -> l "Source ready for %S" item.source.filename);
   (* Source and Full variants should be ready once the initial processing
      finished, they are not dynamically cached because their creation process is
      quite slow. *)

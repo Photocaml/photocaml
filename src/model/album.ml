@@ -13,9 +13,11 @@ let validate_album_name name =
 let insert ~owner ?path_in_library ~is_local ~parent_id ~device_id ~uuid ~name
     ~description db =
   if validate_album_name name then
+    let kind = Primary in
+    let featured_item_id = None in
     Utils.Error_handling.lwt_log_caqti_error log
-    @@ insert db ~uuid ~owner ~is_local ~parent_id ~device_id ~name ~description
-         ~path_in_library
+    @@ insert db ~uuid ~owner ~is_local ~kind ~parent_id ~device_id ~name
+         ~description ~featured_item_id ~path_in_library
   else (
     log.info (fun log -> log "Invalid album name %S" name);
     Lwt_result.fail `Invalid_name)
@@ -39,7 +41,7 @@ let create_device_album config ~device_name ~device_id (owner : Account.t) db =
     let deterministic = Config.is_deterministic config in
     Utils.Uuid.new_random_uuid_v7 ~deterministic ()
   in
-  let description = Printf.sprintf "Photos from %s" name in
+  let description = Some (Printf.sprintf "Photos from %s" name) in
   let device_id = Some device_id in
   (* TODO What if there is a local folder with that name already ? *)
   insert ~owner:owner.id ~is_local:owner.is_local ~parent_id:None ~device_id
@@ -64,7 +66,7 @@ let for_local_path ~(config : Config.t) (owner : Account.t) path db =
       let open Lwt_result.Syntax in
       let* album =
         insert db ~uuid ~owner:owner.id ~is_local:true ~parent_id:None
-          ~device_id:None ~name ~description:"" ~path_in_library
+          ~device_id:None ~name ~description:None ~path_in_library
       in
       let key = Utils.Uuid.new_random_uuid_v4 () in
       let+ () = Share.insert ~key ~album db in

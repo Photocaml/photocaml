@@ -27,6 +27,16 @@ module Account = struct
 end
 
 module Album = struct
+  (** Albums have various usages in photocaml:
+      - [Primary] an album in the common sense
+      - (TODO) [Group] to group similar images together
+      - (TODO) [Quick_share] an album created to share quickly a specific set of
+        photos *)
+  type kind = Primary  (** an album in the "common" sense *)
+
+  let kind_to_tag = function Primary -> "PRIM"
+  let kind_of_tag = function "PRIM" | _ -> Primary
+
   type t = {
     id : int;
     uuid : Uuidm.t;
@@ -34,12 +44,14 @@ module Album = struct
     is_local : bool;
         (** Local albums are synchronized with the server filesystem. They must
             have a unique name *)
+    kind : kind;
     parent_id : int option; (* TODO: nested albums support *)
     device_id : Uuidm.t option;
         (** Device albums are synchronized from a device such as a smartphone.
             They must have a unique name *)
     name : string;
-    description : string;
+    description : string option;
+    featured_item_id : int option;
     path_in_library : Fpath.t option;
   }
 end
@@ -51,7 +63,7 @@ module Item = struct
   let kind_of_tag = function "IMG" | _ -> Image
 
   type source = {
-    name : string;  (** name of the file with its extension *)
+    filename : string;  (** name of the file with its extension *)
     path_in_library : Fpath.t option;
     st_size : int;
     st_mtime : float;
@@ -59,7 +71,7 @@ module Item = struct
     initial_file_hash : string;
     initial_file_size : int;
     deleted_on : float option;  (** deletion date of the file *)
-    propagate_deletion : bool;
+    marked_for_device_deletion_on : float option;
         (** indicates if the item should be deleted from synchronized devices on
             the next synchronisation. *)
   }
@@ -70,6 +82,8 @@ module Item = struct
     owner : Account.t;
     primary_album : Album.t option;
     kind : kind;
+    title : string;
+    description : string option;
     source : source;
         (** TODO files handled by the user should be handled separately *)
     metadata : Metadata.t;
@@ -97,7 +111,8 @@ module Comment = struct
     item : Item.t;
     (* TODO this is quite wasteful. We should design a way to always retrieve
        the minimum necessary amount of data from the database. *)
-    (* TODO parent_comment : int option; *)
+    parent_id : int option;
+    deleted : bool;
     post_time : float;
     author : User.id;
     text : string;

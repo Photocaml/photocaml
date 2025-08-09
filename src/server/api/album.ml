@@ -19,7 +19,7 @@ let create ~(config : Config.t) request =
   @@ fun (Registered_user account) ->
   match%lwt Dream.form request with
   | `Ok [ ("f_album_name", name) ] -> (
-      let description = "" in
+      let description = None in
       let deterministic = Option.is_some config.seed in
       let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
       match%lwt

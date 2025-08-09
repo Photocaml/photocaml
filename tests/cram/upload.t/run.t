@@ -30,13 +30,22 @@ Send image via device sync
   > -H "X-CSRF-Token: $(cat token)" \
   > -F device_name=testDevice -F device_id=95d46420-03c2-5289-8d90-cd5fb2f7378c -F upload=@DSC_2294.JPG 
 
+Add a comment 
+  $ curl http://localhost:7531/api/token -w %header{'X-CSRF-Token'} >token
+  $ curl http://localhost:7531/api/comment/post \
+  > -d "dream.csrf=$(cat token)&f_body=pouet&f_image_key=00000000-0002-77BA-8FDD-884F3EEA369A&f_username=local_user"
+
+
+Get the comment s
+  $ curl http://localhost:7531/api/comments/00000000-0002-77BA-8FDD-884F3EEA369A \
+  [{"id":1,"item_key":"00000000-0002-77BA-8FDD-884F3EEA369A","text":"pouet","username":"local_user","editor":true}]
+
+Stop the server and wait for all processing to finish
+  $ kill $PID && wait $PID
 
   $ find ../test_library -name "*.jpg" -o -name "*.JPG" | sort
   ../test_library/local_user/My testDevice/DSC_2294.jpg
   ../test_library/local_user/album1/DSC_1265.JPG
-
-Stop the server and wait for all processing to finish
-  $ kill $PID && wait $PID
 
 Subsequent scans should not consider the image as new
   $ photocaml scan --seed 4 --log-level=info --library-root=../test_library ../test_library/local_user 2>&1 |
@@ -57,16 +66,25 @@ Subsequent scans should not consider the image as new
   caml.api.device  INFO REQ 4 Create new device album "testDevice"
   aml.model.image  INFO REQ 4 Inserting items_of_album 2 2
   aml.model.image  INFO REQ 4 New row: 2
+     dream.logger  INFO REQ 5 GET /api/token
+     dream.logger  INFO REQ 6 POST /api/comment/post
+     dream.logger  INFO REQ 7 GET /api/comments/00000000-0002-77BA-8FDD-884F3EEA369A
   aml.server_main  INFO Waiting for tasks to finish before exiting. (1 remaining)
   l.process_queue  INFO 0 tasks remaining
   aml.server_main  INFO All tasks finished.
-  $ find .. -name "*.jpg"  -name "*.jpeg" -o -name "*.JPG" 
+
+  $ find .. -name "*.jpg"  -name "*.jpeg" -o -name "*.JPG" | sort
   ../test_library/local_user/album1/DSC_1265.JPG
   ../upload.t/DSC_2294.JPG
 
 
   $ sqlite3 data/db.sqlite <<EOF
-  > SELECT rowid, name, hex(uuid) FROM items;
+  > SELECT rowid, filename, hex(uuid) FROM items;
   > EOF
   1|DSC_1265.JPG|0000000000037964B6A90395460B70A0
   2|DSC_2294.jpg|00000000000277BA8FDD884F3EEA369A
+
+  $ sqlite3 data/db.sqlite <<EOF
+  > SELECT rowid, account_id, text FROM comments;
+  > EOF
+  1|1|pouet

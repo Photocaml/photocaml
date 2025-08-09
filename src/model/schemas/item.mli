@@ -6,6 +6,8 @@ type t = {
   owner_id : int;
   primary_album_id : int option;
   kind : Types.Item.kind;
+  title : string;
+  description : string option;
   source : Types.Item.source;
   metadata : Types.Metadata.t;
 }

@@ -9,14 +9,14 @@ module Schema = struct
     {| CREATE TABLE accounts (
       id INTEGER PRIMARY KEY,
       uuid BLOB UNIQUE NOT NULL,
-      active BOOLEAN DEFAULT true,
-      username VARCHAR(255) UNIQUE,
-      is_local BOOLEAN DEFAULT false,
-      password BLOB,
+      active BOOLEAN NOT NULL DEFAULT true,
+      username VARCHAR(255) NOT NULL UNIQUE,
+      is_local BOOLEAN NOT NULL DEFAULT false,
+      password BLOB DEFAULT NULL,
       email VARCHAR(255) DEFAULT NULL UNIQUE,
       email_verified FLOAT DEFAULT NULL,
-      date_created FLOAT,
-      quota_mb INTEGER DEFAULT 4096 ) |}
+      date_created FLOAT NOT NULL,
+      quota_mb INTEGER NOT NULL DEFAULT 4096 ) |}
 
   let migrations = Int_map.(empty |> add 0 Migration.Builder.(empty >> table))
 end

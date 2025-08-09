@@ -119,12 +119,12 @@ module Multipart = struct
                 | Ok ({ id; _ } as img) ->
                     Files.Process_queue.push (Initial_processing id) (fun () ->
                         log.debug (fun l ->
-                            l "Processing img %S" img.source.name);
+                            l "Processing img %S" img.source.filename);
                         let* img =
                           Files.Process.on_upload ~config temp_file img
                         in
                         log.debug (fun l ->
-                            l "Updating DB for img %S" img.source.name);
+                            l "Updating DB for img %S" img.source.filename);
                         let+ _ =
                           (* TODO FIXME should this query fail after the
                              [request] has been handled log will not show *)
@@ -133,7 +133,7 @@ module Multipart = struct
                           |> Utils.Error_handling.lwt_log_caqti_error log
                         in
                         log.debug (fun l ->
-                            l "Finished processing img %S" img.source.name);
+                            l "Finished processing img %S" img.source.filename);
                         ())
               in
               get_images ())

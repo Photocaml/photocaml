@@ -177,9 +177,9 @@ let show_images ~(context : Config.Context.t) ?item_key ~is_share ~all_comments
             let date_cmp = String.compare date date' in
             (* In very fast bursts images can have the same timestamp *)
             if date_cmp = 0 then
-              String.compare i1.Image.source.name i2.source.name
+              String.compare i1.Image.source.filename i2.source.filename
             else date_cmp
-        | _, _ -> String.compare i1.Image.source.name i2.source.name)
+        | _, _ -> String.compare i1.Image.source.filename i2.source.filename)
       images
   in
   let share_key = Option.value ~default:"" context.share_key in
