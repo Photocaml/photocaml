@@ -6,25 +6,34 @@ module Schema = struct
   let table_v1 =
     {| CREATE TABLE comments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      item_id INTEGER,
+      item_id INTEGER NOT NULL,
+      parent_id INTEGER DEFAULT NULL,
+      deleted BOOLEAN DEFAULT false,
       post_time FLOAT,
       anonymous BOOLEAN,
       anon_id VARCHAR(255),
       anon_name VARCHAR(255),
       account_id INTEGER DEFAULT NULL,
       text BLOB,
+
       FOREIGN KEY(item_id) REFERENCES items(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+      FOREIGN KEY(parent_id) REFERENCES comments(id)
         ON UPDATE CASCADE
         ON DELETE CASCADE,
       FOREIGN KEY(account_id) REFERENCES accounts(id)) |}
 
   let add_foreign_key_index =
-    {| CREATE INDEX comments_item_id ON comments(item_id) |}
+    [
+      {| CREATE INDEX comments_item_id ON comments(item_id) |};
+      {| CREATE INDEX comments_account_id ON comments(account_id) |};
+    ]
 
   let migrations =
     Int_map.(
       empty
-      |> add 0 Migration.Builder.(empty >> table_v1 >> add_foreign_key_index))
+      |> add 0 Migration.Builder.(empty >> table_v1 >>* add_foreign_key_index))
 end
 
 type t = {

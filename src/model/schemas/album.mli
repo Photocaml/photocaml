@@ -10,10 +10,12 @@ val insert :
   uuid:Uuidm.t ->
   owner:int ->
   is_local:bool ->
+  kind:kind ->
   parent_id:int option ->
   device_id:Uuidm.t option ->
   name:string ->
-  description:string ->
+  description:string option ->
+  featured_item_id:int option ->
   path_in_library:Fpath.t option ->
   (t, [> Caqti_error.call_or_retrieve ]) Lwt_result.t
 

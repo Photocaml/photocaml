@@ -5,8 +5,8 @@ type t = { album_id : int; item_id : int }
 module Schema = struct
   let table_v1 =
     {| CREATE TABLE items_of_album (
-      album_id INTEGER,
-      item_id INTEGER,
+      album_id INTEGER NOT NULL,
+      item_id INTEGER NOT NULL,
       FOREIGN KEY(album_id) REFERENCES albums(id)
         ON UPDATE CASCADE
         ON DELETE CASCADE,

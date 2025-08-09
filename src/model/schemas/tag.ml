@@ -4,17 +4,17 @@ module Schema = struct
   let tags_table =
     {| CREATE TABLE tags (
       id INTEGER PRIMARY KEY,
-      name VARCHAR(255) UNIQUE) |}
+      name VARCHAR(255) UNIQUE NOT NULL) |}
 
   let tags_of_items =
     {| CREATE TABLE tags_of_items (
-      item_id INTEGER,
-      tag_id INTEGER,
-      score FLOAT,
-      box_xmin FLOAT,
-      box_ymin FLOAT,
-      box_xmax FLOAT,
-      box_ymax FLOAT,
+      item_id INTEGER NOT NULL,
+      tag_id INTEGER NOT NULL,
+      score FLOAT NOT NULL,
+      box_xmin FLOAT NOT NULL,
+      box_ymin FLOAT NOT NULL,
+      box_xmax FLOAT NOT NULL,
+      box_ymax FLOAT NOT NULL,
       UNIQUE
         (item_id,tag_id,score,box_xmin,box_ymin,box_xmax,box_ymax)
         ON CONFLICT IGNORE,

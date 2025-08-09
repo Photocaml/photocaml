@@ -8,8 +8,8 @@ module Schema = struct
       owner_id INTEGER NOT NULL,
       primary_album INTEGER DEFAULT NULL,
       kind VARCHAR(255) NOT NULL,
-      title VARCHAR(255) NOT NULL DEFAULT '',
-      description TEXT NOT NULL DEFAULT '',
+      title VARCHAR(255) NOT NULL,
+      description TEXT DEFAULT NULL,
       filename VARCHAR(255) NOT NULL,
       path_in_library VARCHAR(255) UNIQUE,
       st_size INT NOT NULL,
@@ -28,7 +28,7 @@ module Schema = struct
 
   let type_v1 =
     Caqti_type.Std.(
-      t9 (option int) octets int (option int) string string string
+      t9 (option int) octets int (option int) string string (option string)
         (t9 string (option fpath) int float float string int (option float)
            (option float))
         octets)
@@ -54,7 +54,7 @@ type t = {
   primary_album_id : int option;
   kind : Types.Item.kind;
   title : string;
-  description : string;
+  description : string option;
   source : Types.Item.source;
   metadata : Types.Metadata.t;
 }
@@ -70,9 +70,9 @@ module Query = struct
           uuid;
           owner_id;
           primary_album_id;
+          kind;
           title;
           description;
-          kind;
           source =
             {
               filename;
@@ -94,9 +94,9 @@ module Query = struct
           Uuidm.to_binary_string uuid,
           owner_id,
           primary_album_id,
+          kind,
           title,
           description,
-          kind,
           ( filename,
             path_in_library,
             st_size,
@@ -113,9 +113,9 @@ module Query = struct
           uuid,
           owner_id,
           primary_album_id,
+          kind,
           title,
           description,
-          kind,
           ( filename,
             path_in_library,
             st_size,
@@ -138,9 +138,9 @@ module Query = struct
           uuid;
           owner_id;
           primary_album_id;
+          kind;
           title;
           description;
-          kind;
           source =
             {
               filename;
@@ -168,7 +168,7 @@ module Query = struct
   let update =
     (caqti_type ->. unit)
     @@ "UPDATE items SET \
-        (uuid,owner_id,primary_album,title,description,kind,filename,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,deleted_on,marked_for_device_deletion_on,metadata) \
+        (uuid,owner_id,primary_album,kind,title,description,filename,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,deleted_on,marked_for_device_deletion_on,metadata) \
         = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) WHERE \
         items.id = $1"
 

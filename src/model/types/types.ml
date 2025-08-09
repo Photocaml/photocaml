@@ -27,6 +27,16 @@ module Account = struct
 end
 
 module Album = struct
+  (** Albums have various usages in photocaml:
+      - [Primary] an album in the common sense
+      - (TODO) [Group] to group similar images together
+      - (TODO) [Quick_share] an album created to share quickly a specific set of
+        photos *)
+  type kind = Primary  (** an album in the "common" sense *)
+
+  let kind_to_tag = function Primary -> "PRIM"
+  let kind_of_tag = function "PRIM" | _ -> Primary
+
   type t = {
     id : int;
     uuid : Uuidm.t;
@@ -34,12 +44,14 @@ module Album = struct
     is_local : bool;
         (** Local albums are synchronized with the server filesystem. They must
             have a unique name *)
+    kind : kind;
     parent_id : int option; (* TODO: nested albums support *)
     device_id : Uuidm.t option;
         (** Device albums are synchronized from a device such as a smartphone.
             They must have a unique name *)
     name : string;
-    description : string;
+    description : string option;
+    featured_item_id : int option;
     path_in_library : Fpath.t option;
   }
 end
@@ -71,7 +83,7 @@ module Item = struct
     primary_album : Album.t option;
     kind : kind;
     title : string;
-    description : string;
+    description : string option;
     source : source;
         (** TODO files handled by the user should be handled separately *)
     metadata : Metadata.t;

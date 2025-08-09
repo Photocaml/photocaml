@@ -91,7 +91,7 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
           primary_album_id = Some album.id;
           kind = Image;
           title = source.filename;
-          description = "";
+          description = None;
           uuid;
           source;
           metadata;
@@ -133,7 +133,7 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
       primary_album_id;
       kind = Image;
       title = source.filename;
-      description = "";
+      description = None;
       uuid;
       source;
       metadata;

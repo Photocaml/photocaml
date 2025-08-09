@@ -10,12 +10,14 @@ module Schema = struct
     {| CREATE TABLE albums (
       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
       uuid BLOB UNIQUE NOT NULL,
-      owner_id INTEGER,
+      owner_id INTEGER NOT NULL,
       is_local BOOLEAN DEFAULT NULL,
+      kind VARCHAR(255) NOT NULL,
       parent_id INT DEFAULT NULL,
       device_id BLOB DEFAULT NULL,
-      name VARCHAR(255),
-      description TEXT,
+      name VARCHAR(255) NOT NULL,
+      description TEXT DEFAULT NULL,
+      featured_item_id INT DEFAULT NULL,
       path_in_library VARCHAR(255) UNIQUE,
 
       UNIQUE(is_local, owner_id, name) ON CONFLICT REPLACE,
@@ -28,8 +30,8 @@ module Schema = struct
 
   let v1_type_no_id =
     Caqti_type.Std.(
-      t8 octets int (option bool) (option int) (option octets) string string
-        (option fpath))
+      t10 octets int (option bool) string (option int) (option octets) string
+        (option string) (option int) (option fpath))
 
   let v1_type = Caqti_type.Std.(t2 int v1_type_no_id)
 
@@ -60,22 +62,27 @@ module Query = struct
           uuid;
           owner;
           is_local;
+          kind;
           parent_id;
           device_id;
           name;
           description;
+          featured_item_id;
           path_in_library;
         } =
       let is_local = if is_local then Some true else None in
+      let kind = Types.Album.kind_to_tag kind in
       Ok
         ( id,
           ( Uuidm.to_binary_string uuid,
             owner,
             is_local,
+            kind,
             parent_id,
             Option.map Uuidm.to_binary_string device_id,
             name,
             description,
+            featured_item_id,
             path_in_library ) )
     in
     let decode
@@ -83,10 +90,12 @@ module Query = struct
           ( uuid,
             owner,
             is_local,
+            kind,
             parent_id,
             device_id,
             name,
             description,
+            featured_item_id,
             path_in_library ) ) =
       let uuid =
         Uuidm.of_binary_string uuid
@@ -100,16 +109,19 @@ module Query = struct
           device_id
       in
       let is_local = match is_local with Some true -> true | _ -> false in
+      let kind = Types.Album.kind_of_tag kind in
       Ok
         {
           id;
           uuid;
           is_local;
+          kind;
           parent_id;
           device_id;
           owner;
           name;
           description;
+          featured_item_id;
           path_in_library;
         }
     in
@@ -118,7 +130,7 @@ module Query = struct
 
   let insert =
     (Schema.v1_type_no_id ->! int)
-    @@ "INSERT INTO albums VALUES (NULL,?,?,?,?,?,?,?,?) RETURNING id"
+    @@ "INSERT INTO albums VALUES (NULL,?,?,?,?,?,?,?,?,?,?) RETURNING id"
 
   let select_by_device_id_and_owner =
     (t2 octets int ->? caqti_type)
@@ -144,32 +156,38 @@ end
 
 let t = Query.caqti_type
 
-let insert (module Db : Caqti_lwt.CONNECTION) ~uuid ~owner ~is_local ~parent_id
-    ~device_id ~name ~description ~path_in_library =
+let insert (module Db : Caqti_lwt.CONNECTION) ~uuid ~owner ~is_local ~kind
+    ~parent_id ~device_id ~name ~description ~featured_item_id ~path_in_library
+    =
   let open Lwt_result.Syntax in
   let+ id =
     let uuid = Uuidm.to_binary_string uuid in
     let device_id = Option.map Uuidm.to_binary_string device_id in
     let is_local = if is_local then Some true else None in
+    let kind = Types.Album.kind_to_tag kind in
     Db.find Query.insert
       ( uuid,
         owner,
         is_local,
+        kind,
         parent_id,
         device_id,
         name,
         description,
+        featured_item_id,
         path_in_library )
   in
   {
     id;
     uuid;
     is_local;
+    kind;
     parent_id;
     device_id;
     owner;
     name;
     description;
+    featured_item_id;
     path_in_library;
   }
 

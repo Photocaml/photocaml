@@ -16,11 +16,11 @@ module Schema = struct
     {|
     CREATE TABLE shares (
       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
-      uuid BLOB UNIQUE,
-      enabled BOOLEAN DEFAULT true,
-      anon_comments_enabled BOOLEAN DEFAULT true,
-      anon_comments_locked BOOLEAN DEFAULT false,
-      album_id INT,
+      uuid BLOB NOT NULL UNIQUE,
+      enabled BOOLEAN NOT NULL DEFAULT true,
+      anon_comments_enabled BOOLEAN NOT NULL DEFAULT true,
+      anon_comments_locked BOOLEAN NOT NULL DEFAULT false,
+      album_id INT NOT NULL,
       FOREIGN KEY(album_id) REFERENCES albums(id)
         ON UPDATE CASCADE
         ON DELETE CASCADE) |}

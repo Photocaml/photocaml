@@ -18,14 +18,14 @@ $ ls data/db.sqlite.bak
 
 Items are correctly transferred
   $ sqlite3 data/db.sqlite.v1 <<EOF
-  > SELECT rowid, name, hex(uuid) FROM items;
+  > SELECT rowid, filename, hex(uuid) FROM items;
   > SELECT * FROM items_of_album;
   > EOF
   1|DSC_1265.JPG|0000000000037DFBB75381143493D387
   1|1
 
   $ sqlite3 data/db.sqlite <<EOF
-  > SELECT id, name, hex(uuid) FROM items;
+  > SELECT id, filename, hex(uuid) FROM items;
   > SELECT * FROM items_of_album;
   > EOF
   1|DSC_1265.JPG|0000000000037DFBB75381143493D387
