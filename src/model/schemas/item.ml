@@ -5,19 +5,21 @@ module Schema = struct
     {| CREATE TABLE items (
       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
       uuid BLOB UNIQUE NOT NULL,
-      owner_id INTEGER,
-      primary_album INTEGER,
-      kind VARCHAR(255),
-      name VARCHAR(255),
+      owner_id INTEGER NOT NULL,
+      primary_album INTEGER DEFAULT NULL,
+      kind VARCHAR(255) NOT NULL,
+      title VARCHAR(255) NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      filename VARCHAR(255) NOT NULL,
       path_in_library VARCHAR(255) UNIQUE,
-      st_size INT,
-      st_mtime FLOAT,
-      st_ctime FLOAT,
-      initial_file_hash VARCHAR(255),
-      initial_file_size INT,
-      deleted_on  FLOAT DEFAULT NULL,
-      propagate_deletion BOOL DEFAULT FALSE,
-      metadata BLOB,
+      st_size INT NOT NULL,
+      st_mtime FLOAT NOT NULL,
+      st_ctime FLOAT NOT NULL,
+      initial_file_hash VARCHAR(255) NOT NULL,
+      initial_file_size INT NOT NULL,
+      deleted_on FLOAT DEFAULT NULL,
+      marked_for_device_deletion_on FLOAT DEFAULT NULL,
+      metadata BLOB NOT NULL,
 
       FOREIGN KEY(owner_id) REFERENCES accounts(id)
         ON UPDATE CASCADE
@@ -26,8 +28,9 @@ module Schema = struct
 
   let type_v1 =
     Caqti_type.Std.(
-      t7 (option int) octets int (option int) string
-        (t9 string (option fpath) int float float string int (option float) bool)
+      t9 (option int) octets int (option int) string string string
+        (t9 string (option fpath) int float float string int (option float)
+           (option float))
         octets)
 
   let indexes =
@@ -50,6 +53,8 @@ type t = {
   owner_id : int;
   primary_album_id : int option;
   kind : Types.Item.kind;
+  title : string;
+  description : string;
   source : Types.Item.source;
   metadata : Types.Metadata.t;
 }
@@ -65,10 +70,12 @@ module Query = struct
           uuid;
           owner_id;
           primary_album_id;
+          title;
+          description;
           kind;
           source =
             {
-              name;
+              filename;
               path_in_library;
               st_size;
               st_mtime;
@@ -76,7 +83,7 @@ module Query = struct
               initial_file_hash;
               initial_file_size;
               deleted_on;
-              propagate_deletion;
+              marked_for_device_deletion_on;
             };
           metadata;
         } =
@@ -87,8 +94,10 @@ module Query = struct
           Uuidm.to_binary_string uuid,
           owner_id,
           primary_album_id,
+          title,
+          description,
           kind,
-          ( name,
+          ( filename,
             path_in_library,
             st_size,
             st_mtime,
@@ -96,7 +105,7 @@ module Query = struct
             initial_file_hash,
             initial_file_size,
             deleted_on,
-            propagate_deletion ),
+            marked_for_device_deletion_on ),
           metadata )
     in
     let decode
@@ -104,8 +113,10 @@ module Query = struct
           uuid,
           owner_id,
           primary_album_id,
+          title,
+          description,
           kind,
-          ( name,
+          ( filename,
             path_in_library,
             st_size,
             st_mtime,
@@ -113,7 +124,7 @@ module Query = struct
             initial_file_hash,
             initial_file_size,
             deleted_on,
-            propagate_deletion ),
+            marked_for_device_deletion_on ),
           metadata ) =
       let kind = Types.Item.kind_of_tag kind in
       let metadata = Marshal.from_string metadata 0 in
@@ -127,10 +138,12 @@ module Query = struct
           uuid;
           owner_id;
           primary_album_id;
+          title;
+          description;
           kind;
           source =
             {
-              name;
+              filename;
               path_in_library;
               st_size;
               st_mtime;
@@ -138,7 +151,7 @@ module Query = struct
               initial_file_hash;
               initial_file_size;
               deleted_on;
-              propagate_deletion;
+              marked_for_device_deletion_on;
             };
           metadata;
         }
@@ -149,15 +162,15 @@ module Query = struct
 
   let insert =
     (caqti_type ->! int)
-    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING \
+    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING \
         items.id"
 
   let update =
     (caqti_type ->. unit)
     @@ "UPDATE items SET \
-        (uuid,owner_id,primary_album,kind,name,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,deleted_on,propagate_deletion,metadata) \
-        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) WHERE items.id = \
-        $1"
+        (uuid,owner_id,primary_album,title,description,kind,filename,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,deleted_on,marked_for_device_deletion_on,metadata) \
+        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) WHERE \
+        items.id = $1"
 
   let select_by_id =
     (int ->! full)
@@ -224,12 +237,35 @@ open Lwt_result.Syntax
 
 let t = Query.caqti_type
 
-let to_item ({ id; uuid; kind; source; metadata; _ }, owner, primary_album) =
+let to_item
+    ( { id; uuid; title; description; kind; source; metadata; _ },
+      owner,
+      primary_album ) =
   let id = Option.get_exn_or "Item must have an id" id in
-  { Types.Item.id; uuid; owner; primary_album; kind; source; metadata }
+  {
+    Types.Item.id;
+    uuid;
+    owner;
+    primary_album;
+    title;
+    description;
+    kind;
+    source;
+    metadata;
+  }
 
 let to_db_repr
-    { Types.Item.id; uuid; owner; primary_album; kind; source; metadata } =
+    {
+      Types.Item.id;
+      uuid;
+      owner;
+      primary_album;
+      title;
+      description;
+      kind;
+      source;
+      metadata;
+    } =
   let primary_album_id =
     Option.map (fun { Types.Album.id; _ } -> id) primary_album
   in
@@ -238,6 +274,8 @@ let to_db_repr
     uuid;
     owner_id = owner.id;
     primary_album_id;
+    title;
+    description;
     kind;
     source;
     metadata;

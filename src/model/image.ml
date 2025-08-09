@@ -28,11 +28,11 @@ let hash path =
 
 let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
   let open Lwt.Syntax in
-  let name = Fpath.(filename path) in
+  let filename = Fpath.(filename path) in
   let path_in_library = Some (Config.path_in_library ~config path) in
   let+ initial_file_hash = hash path in
   {
-    name;
+    filename;
     path_in_library;
     st_size = stats.st_size;
     st_mtime = stats.st_mtime;
@@ -40,7 +40,7 @@ let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
     initial_file_hash;
     initial_file_size = stats.st_size;
     deleted_on = None;
-    propagate_deletion = false;
+    marked_for_device_deletion_on = None;
   }
 
 let add_image_to_album db image =
@@ -90,6 +90,8 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
           owner_id = owner.id;
           primary_album_id = Some album.id;
           kind = Image;
+          title = source.filename;
+          description = "";
           uuid;
           source;
           metadata;
@@ -111,7 +113,7 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
     ~path_in_library ~initial_file_hash ~initial_file_size metadata db =
   let source =
     {
-      name = original_name;
+      filename = original_name;
       path_in_library;
       st_size = 0;
       st_mtime = 0.;
@@ -119,7 +121,7 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
       initial_file_hash;
       initial_file_size;
       deleted_on = None;
-      propagate_deletion = false;
+      marked_for_device_deletion_on = None;
     }
   in
   let primary_album_id = Option.map (fun { Types.Album.id; _ } -> id) album in
@@ -130,6 +132,8 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
       owner_id;
       primary_album_id;
       kind = Image;
+      title = source.filename;
+      description = "";
       uuid;
       source;
       metadata;

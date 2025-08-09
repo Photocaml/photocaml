@@ -66,7 +66,7 @@ Subsequent scans should not consider the image as new
 
 
   $ sqlite3 data/db.sqlite <<EOF
-  > SELECT rowid, name, hex(uuid) FROM items;
+  > SELECT rowid, filename, hex(uuid) FROM items;
   > EOF
   1|DSC_1265.JPG|0000000000037964B6A90395460B70A0
   2|DSC_2294.jpg|00000000000277BA8FDD884F3EEA369A

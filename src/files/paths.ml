@@ -115,7 +115,7 @@ let path_of_variant ~config (item : Image.t) (variant : Variant.t) =
   | Source ->
       let item_dir = source_folder ~config item in
       let filename_ =
-        if Model.Image.is_local item then item.source.name
+        if Model.Image.is_local item then item.source.filename
         else Variant.jpeg Source
       in
       Fpath.(item_dir / filename_)

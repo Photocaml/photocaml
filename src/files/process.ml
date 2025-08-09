@@ -175,7 +175,7 @@ let on_upload ~config temp_file (db_placeholder : Model.Image.t) =
   in
   let* metadata = get_metadata original_file_path in
   log.debug (fun l ->
-      l "Image %S has size %ix%i" db_placeholder.source.name metadata.width
+      l "Image %S has size %ix%i" db_placeholder.source.filename metadata.width
         metadata.height);
   let+ { st_ctime; st_mtime; st_size; _ } =
     Lwt_unix.stat (Fpath.to_string original_file_path)

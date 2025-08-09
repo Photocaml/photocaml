@@ -51,7 +51,7 @@ module Item = struct
   let kind_of_tag = function "IMG" | _ -> Image
 
   type source = {
-    name : string;  (** name of the file with its extension *)
+    filename : string;  (** name of the file with its extension *)
     path_in_library : Fpath.t option;
     st_size : int;
     st_mtime : float;
@@ -59,7 +59,7 @@ module Item = struct
     initial_file_hash : string;
     initial_file_size : int;
     deleted_on : float option;  (** deletion date of the file *)
-    propagate_deletion : bool;
+    marked_for_device_deletion_on : float option;
         (** indicates if the item should be deleted from synchronized devices on
             the next synchronisation. *)
   }
@@ -70,6 +70,8 @@ module Item = struct
     owner : Account.t;
     primary_album : Album.t option;
     kind : kind;
+    title : string;
+    description : string;
     source : source;
         (** TODO files handled by the user should be handled separately *)
     metadata : Metadata.t;
