@@ -34,13 +34,13 @@ RUN apk add xz gcc g++ cmake pkgconfig meson ninja\
     expat-dev gobject-introspection-dev libgsf-dev libexif-dev\
     libjpeg-turbo-dev tiff-dev libspng-dev openjpeg-dev lcms2-dev
 WORKDIR /vips
-RUN wget https://github.com/libvips/libvips/releases/download/v8.14.1/vips-8.14.1.tar.xz
-COPY conf/vips-8.14.1.tar.xz.sha256sum ./
-RUN sha256sum -c vips-8.14.1.tar.xz.sha256sum
-RUN tar xf vips-8.14.1.tar.xz
-WORKDIR /vips/vips-8.14.1
+RUN wget https://github.com/libvips/libvips/releases/download/v8.17.1/vips-8.17.1.tar.xz
+COPY conf/vips-8.17.1.tar.xz.sha256sum ./
+RUN sha256sum -c vips-8.17.1.tar.xz.sha256sum
+RUN tar xf vips-8.17.1.tar.xz
+WORKDIR /vips/vips-8.17.1
 RUN meson setup build --buildtype release --prefix /vips-dist
-WORKDIR /vips/vips-8.14.1/build
+WORKDIR /vips/vips-8.17.1/build
 RUN meson compile
 RUN meson install
 RUN rm -rf /vips-dist/include /vips-dist/share
