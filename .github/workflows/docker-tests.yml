@@ -10,6 +10,14 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
+      # - name: Cache Docker layers
+      #   uses: actions/cache@v2
+      #   with:
+      #     path: /tmp/.buildx-cache
+      #     key: ${{ runner.os }}-buildx-${{ github.sha }}
+      #     restore-keys: |
+      #       ${{ runner.os }}-buildx-
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
@@ -24,3 +32,5 @@ jobs:
           target: tests
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # cache-from: type=local,src=/tmp/.buildx-cache
+          # cache-to: type=local,dest=/tmp/.buildx-cache
