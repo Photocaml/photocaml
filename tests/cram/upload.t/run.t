@@ -72,7 +72,8 @@ Subsequent scans should not consider the image as new
   aml.server_main  INFO Waiting for tasks to finish before exiting. (1 remaining)
   l.process_queue  INFO 0 tasks remaining
   aml.server_main  INFO All tasks finished.
-  $ find .. -name "*.jpg"  -name "*.jpeg" -o -name "*.JPG" 
+
+  $ find .. -name "*.jpg"  -name "*.jpeg" -o -name "*.JPG" | sort
   ../test_library/local_user/album1/DSC_1265.JPG
   ../upload.t/DSC_2294.JPG
 
