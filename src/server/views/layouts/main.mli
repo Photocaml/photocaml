@@ -3,6 +3,7 @@ val make :
   Model.User.id ->
   css:string ->
   ?js:string list ->
+  ?site_title:string ->
   title:string ->
   ?additional_meta_items:Html_types.head_content_fun Tyxml_html.elt list ->
   ?always_visible_navbar_items:

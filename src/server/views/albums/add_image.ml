@@ -39,7 +39,9 @@ let html config request user album =
   in
   let open Lwt.Syntax in
   let* html =
-    Layouts.Main.make request (Registered user) ~css:"_album.css"
-      ~title:"Add image to album" [ images_html ]
+    let site_title = Printf.sprintf "Photocaml - %s" album.name in
+    let title = Printf.sprintf "Add image to %s" album.name in
+    Layouts.Main.make request (Registered user) ~css:"_album.css" ~site_title
+      ~title [ images_html ]
   in
   Format.asprintf "%a" (Tyxml.Html.pp ()) html |> Dream.html |> Lwt_result.ok

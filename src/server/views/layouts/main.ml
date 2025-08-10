@@ -76,7 +76,7 @@ let navbar user ~can_create_albums ?(always_visible_navbar_items = [])
       div ~a:[ a_class [ "navbar-menu" ] ] menu_items;
     ]
 
-let make request user ~css ?(js = []) ~title
+let make request user ~css ?(js = []) ?(site_title = "Photocaml") ~title
     ?(additional_meta_items : Html_types.head_content_fun Tyxml_html.elt list =
       []) ?always_visible_navbar_items ?additional_menu_items ?(body_data = [])
     content =
@@ -105,6 +105,6 @@ let make request user ~css ?(js = []) ~title
   let content = div ~a:[ a_class [ "pc-content" ] ] content in
   html
     (head
-       (title (txt "Photocaml"))
+       (title (txt site_title))
        (link ~rel:[ `Stylesheet ] ~href:css_href () :: meta))
     (body ~a:body_data (navbar :: content :: js))

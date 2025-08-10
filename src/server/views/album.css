@@ -2,15 +2,6 @@
 @import 'photoswipe/style.css';
 @import './album_sidebar.css';
 
-html {
-    height: 100%;
-}
-
-body {
-   overflow-x: hidden;
-   height: 100%;
-}
-
 .pswp-gallery {
     display: grid;
     justify-content: center;
