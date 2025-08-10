@@ -7,6 +7,9 @@ module Schema = struct
     {| CREATE TABLE albums_of_albums (
       parent_id INTEGER NOT NULL,
       child_id INTEGER NOT NULL,
+
+      UNIQUE(parent_id, child_id) ON CONFLICT IGNORE,
+
       FOREIGN KEY(parent_id) REFERENCES albums(id)
         ON UPDATE CASCADE
         ON DELETE CASCADE,
