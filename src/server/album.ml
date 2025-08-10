@@ -32,6 +32,13 @@ let show ~config request ({ Model.Album.id = album_id; _ } as album) =
         album images
   | _ -> Dream.empty `Internal_Server_Error
 
+let add_image ~config request album =
+  Session.handle_with_authorized_user_exn request
+    (Model.Rights.Album (album, `Edit))
+  @@ fun (Registered_user user) ->
+  Albums.Add_image.html config request user album
+  |> Lwt_result.get_or_s ~default:(Dream.empty `Internal_Server_Error)
+
 let upload_image ~config:_ request album =
   Session.handle_with_authorized_user_exn request
     (Model.Rights.Album (album, `Edit))
@@ -44,5 +51,6 @@ let upload_image_api ~config request album =
   Api.Album.upload_image ~config request user album
 
 let show = Api.Album.with_album ~f:show
+let add_image = Api.Album.with_album ~f:add_image
 let upload_image = Api.Album.with_album ~f:upload_image
 let upload_image_api = Api.Album.with_album ~f:upload_image_api

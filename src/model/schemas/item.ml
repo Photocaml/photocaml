@@ -193,6 +193,27 @@ module Query = struct
        \  INNER JOIN albums ON albums.id = items.primary_album\n\
        \  WHERE items.uuid IS ?"
 
+  let select_by_owner ~excluded_album =
+    let open Caqti_query in
+    let base_query =
+      of_string_exn
+        "SELECT items.*,accounts.*,albums.* FROM items \n\
+        \  INNER JOIN accounts ON accounts.id = items.owner_id\n\
+        \  INNER JOIN albums ON albums.id = items.primary_album\n\
+        \  INNER JOIN items_of_album ON items_of_album.item_id = items.id\n\
+        \  WHERE items.owner_id IS ?"
+    in
+    Caqti_request.create Caqti_type.int full Caqti_mult.zero_or_more @@ fun _ ->
+    match excluded_album with
+    | None -> base_query
+    | Some id ->
+        S
+          [
+            base_query;
+            L " AND items_of_album.album_id IS NOT ";
+            V (Caqti_type.Field.Int, id);
+          ]
+
   let images_of_share =
     (octets ->* full)
     @@ "SELECT items.*,accounts.*,albums.* FROM shares\n\
@@ -310,6 +331,12 @@ let find_by_path (module DB : Caqti_lwt.CONNECTION) ~path =
 let find_by_key (module DB : Caqti_lwt.CONNECTION) ~uuid =
   let+ result = DB.find_opt Query.select_by_key (Uuidm.to_binary_string uuid) in
   Option.map to_item result
+
+let find_by_owner ~owner_id ?excluded_album (module DB : Caqti_lwt.CONNECTION) =
+  let+ images =
+    DB.rev_collect_list Query.(select_by_owner ~excluded_album) owner_id
+  in
+  List.map images ~f:to_item
 
 let is_image_of_share ~image_id (share : Share.t)
     (module Db : Caqti_lwt.CONNECTION) =

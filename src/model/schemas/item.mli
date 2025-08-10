@@ -52,6 +52,12 @@ val find_by_key :
   uuid:Uuidm.t ->
   (Types.Item.t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
+val find_by_owner :
+  owner_id:int ->
+  ?excluded_album:int ->
+  (module Caqti_lwt.CONNECTION) ->
+  (Types.Item.t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
 val is_image_of_share :
   image_id:int ->
   Share.t ->

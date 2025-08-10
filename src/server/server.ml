@@ -82,6 +82,7 @@ let main (config : Config.t) interface port base_url single () =
                  [
                    get "/create" Albums.Create.html;
                    get "/:album_uuid" @@ Album.show ~config;
+                   get "/:album_uuid/add" @@ Album.add_image ~config;
                    get "/:album_uuid/upload" @@ Album.upload_image ~config;
                  ];
                scope "/api" []
