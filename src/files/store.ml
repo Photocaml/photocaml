@@ -66,4 +66,5 @@ let handle_tile ~config request =
              let%lwt path = Cache.get ~config item Tiles in
              let file = Format.sprintf "%i_%i.jpg" x y in
              let path = Fpath.(path / "tiles_files" / string_of_int z / file) in
+             log.debug (fun l -> l "Serving tile from file: %a" Fpath.pp path);
              from_filesystem (Fpath.to_string path)))
