@@ -14,6 +14,23 @@ let width t = find "width" t |> Option.get_exn_or "no width" |> int_of_string
 let height t = find "height" t |> Option.get_exn_or "no height" |> int_of_string
 let date_time_original t = find "DateTimeOriginal" t
 
+let date_time_original_f t =
+  let open Option in
+  let* dto = date_time_original t in
+  (* "2023:01:05 17:36:58" *)
+  let extract pos len = String.sub dto ~pos ~len |> Int.of_string in
+  let* year = extract 0 4 in
+  let* month = extract 5 2 in
+  let* day = extract 8 2 in
+  let* hours = extract 11 2 in
+  let* minutes = extract 14 2 in
+  let* seconds = extract 17 2 in
+  let tz_offset =
+    0
+    (*TODO*)
+  in
+  Ptime.of_date_time ((year, month, day), ((hours, minutes, seconds), tz_offset))
+
 let orientation_ exif =
   let raw =
     String.Map.find_opt "Orientation" exif |> Option.value ~default:""

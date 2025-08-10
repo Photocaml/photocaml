@@ -72,4 +72,9 @@ filter: invert();
     position: absolute;
     top: 7px;
     left: 7px;
+
+    & input {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
 }

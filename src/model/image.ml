@@ -84,6 +84,12 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
   | Ok None ->
       log.debug (fun log -> log "Image not yet in db\n");
       let* metadata = get_metadata () in
+      let date_taken =
+        let datetime =
+          Metadata.date_time_original_f metadata |> Option.map Ptime.to_float_s
+        in
+        Option.get_or ~default:source.st_ctime datetime
+      in
       let deterministic = Option.is_some config.seed in
       let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
       let img =
@@ -92,6 +98,7 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
           owner_id = owner.id;
           primary_album_id = Some album.id;
           kind = Image;
+          date_taken;
           title = source.filename;
           description = None;
           uuid;
@@ -128,12 +135,19 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
   in
   let primary_album_id = Option.map (fun { Types.Album.id; _ } -> id) album in
   let owner_id = user.id in
+  let date_taken =
+    let datetime =
+      Metadata.date_time_original_f metadata |> Option.map Ptime.to_float_s
+    in
+    Option.get_or ~default:source.st_ctime datetime
+  in
   let img =
     {
       id = None;
       owner_id;
       primary_album_id;
       kind = Image;
+      date_taken;
       title = source.filename;
       description = None;
       uuid;

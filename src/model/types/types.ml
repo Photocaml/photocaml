@@ -82,6 +82,7 @@ module Item = struct
     owner : Account.t;
     primary_album : Album.t option;
     kind : kind;
+    date_taken : float;
     title : string;
     description : string option;
     source : source;
