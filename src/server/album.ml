@@ -32,7 +32,7 @@ let show ~config request ({ Model.Album.id = album_id; _ } as album) =
         album images
   | _ -> Dream.empty `Internal_Server_Error
 
-let add_image ~config request album =
+let add_images_form ~config request album =
   Session.handle_with_authorized_user_exn request
     (Model.Rights.Album (album, `Edit))
   @@ fun (Registered_user user) ->
@@ -51,6 +51,23 @@ let upload_image_api ~config request album =
   Api.Album.upload_image ~config request user album
 
 let show = Api.Album.with_album ~f:show
-let add_image = Api.Album.with_album ~f:add_image
+let add_images_form = Api.Album.with_album ~f:add_images_form
+
+let add_images ~config request =
+  Api.Album.with_album ~config request ~f:(fun ~config request album ->
+      match%lwt Dream.form request with
+      | `Ok fields ->
+          let images =
+            List.fold_left ~init:[]
+              ~f:(fun default -> function
+                | "img", uuid ->
+                    Option.map_or ~default (List.cons' default)
+                      (Uuidm.of_string uuid)
+                | _, _ -> default)
+              fields
+          in
+          Api.Album.add_images_to_album ~config request album images
+      | _ -> Dream.empty `Bad_Request)
+
 let upload_image = Api.Album.with_album ~f:upload_image
 let upload_image_api = Api.Album.with_album ~f:upload_image_api

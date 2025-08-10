@@ -43,7 +43,11 @@ let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
     marked_for_device_deletion_on = None;
   }
 
-let add_image_to_album db image =
+let add_image_to_album db album image =
+  Schemas.Items_of_album.(
+    insert db { album_id = album.Types.Album.id; item_id = image.id })
+
+let add_local_image_to_album db image =
   let path_in_library =
     Option.get_exn_or "local files should have a  path in library"
       image.source.path_in_library
@@ -59,9 +63,7 @@ let add_image_to_album db image =
   match album with
   | Some album ->
       log.debug (fun log -> log "Found album");
-      Schemas.Items_of_album.(
-        insert db { album_id = album.Types.Album.id; item_id = image.id })
-      |> Lwt_result.map ignore
+      add_image_to_album db album image |> Lwt_result.map ignore
   | None ->
       log.debug (fun log ->
           log "Not found album %S" @@ Fpath.to_string album_path_in_library);
@@ -101,7 +103,7 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
       let* img =
         Utils.Error_handling.lwt_log_caqti_error log @@ insert db img
       in
-      let+ () = add_image_to_album db img in
+      let+ () = add_local_image_to_album db img in
       img
   | Error err -> raise @@ Caqti_error.Exn err
 
