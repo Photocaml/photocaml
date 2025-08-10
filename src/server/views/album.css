@@ -34,13 +34,13 @@ body {
     height: 10rem;
 }
 
-.item-horizontal {
+[data-orientation="horizontal"] {
     grid-column-end: span 2;
     grid-row-end: span 1;
     width: 20rem;
 }
 
-.item-vertical {
+[data-orientation="vertical"] {
     grid-column-end: span 1;
     grid-row-end: span 2;
     height: 20rem;

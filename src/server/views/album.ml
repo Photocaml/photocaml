@@ -2,50 +2,8 @@ module S = Session
 open Model
 module Cache = Files.Cache
 open Common
-open Html_utils
 
 let log = Config.sub_log "photocaml.album_view"
-
-(** Prepare the image for the client side *)
-let prepare_image ~comment_count ~config (image : Image.t) =
-  let src = Route.item image Full in
-  let msrc = Route.item image Thumbnail in
-  (* todo, this is ugly *)
-  let width = fst @@ Cache.full_size ~config image in
-  let height = snd @@ Cache.full_size ~config image in
-  let maxWidth = fst @@ Image.size image in
-  let maxHeight = snd @@ Image.size image in
-  let maxZoomWidth = int_of_float (float_of_int maxWidth *. 4.) in
-  let tileUrl = Format.sprintf "%s/{x}/{y}/{z}" @@ Route.item image Tiles in
-  let key = Utils.Uuid.to_string image.uuid in
-  Messages.Image.
-    {
-      key;
-      src;
-      width;
-      height;
-      msrc;
-      tileType = "deepzoom";
-      tileUrl;
-      tileSize = 254;
-      tileOverlap = 1;
-      maxWidth;
-      maxHeight;
-      maxZoomWidth;
-      thumbCropped = "true";
-      comment_count;
-    }
-
-let gallery images =
-  let open Tyxml.Html in
-  div
-    ~a:
-      [
-        a_id "gallery";
-        a_class [ "pswp-gallery"; "pswp-gallery--single-column" ];
-      ]
-    images
-
 let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
 let html request ~share_key ~is_share ?item_key:active_item_key ~config
@@ -71,7 +29,7 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
             if String.equal item_key uuid then current_item := Some img)
           active_item_key;
         let comment_count = Result.get_or ~default:0 comment_count in
-        Lwt.return @@ prepare_image ~comment_count ~config img)
+        Lwt.return @@ Albums.Gallery.prepare_image ~comment_count ~config img)
       images
   in
   let images_script =
@@ -105,6 +63,17 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
            ~a:[ a_class [ "navbar-item" ] ]
            [
              a
+               ~a:[ a_href (Albums.Add_image.route ~album_uuid) ]
+               [
+                 button
+                   ~a:[ a_id "add_image_btn"; a_class [ "button" ] ]
+                   [ txt "Add image" ];
+               ];
+           ];
+         div
+           ~a:[ a_class [ "navbar-item" ] ]
+           [
+             a
                ~a:[ a_href (Albums.Upload_image.route ~album_uuid) ]
                [
                  button
@@ -126,7 +95,8 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
       [
         Tag.columns
           [
-            Tag.column ~c:[ "is-four-fifths" ] [ gallery images_html ];
+            Tag.column ~c:[ "is-four-fifths" ]
+              [ Gallery_utils.gallery_container images_html ];
             Tag.column
               [ Fragment.panel ~title:"Derniers commentaires" comments ];
           ];
@@ -145,7 +115,7 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
         let src = Route.item item Full in
         let src = Format.sprintf "%s%s" config.base_url src in
         let width, height = Cache.full_size ~config item in
-        Html_utils.Tag.Meta.og_image ~src ~width ~height
+        Tag.Meta.og_image ~src ~width ~height
     | None -> []
   in
   let* html =

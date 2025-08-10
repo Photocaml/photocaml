@@ -2,7 +2,6 @@ module B64 = Base64
 open Brr
 open Bindings
 open Common
-open Html_utils
 
 module Comments_source (S : sig
   val share_key : string

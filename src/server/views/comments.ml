@@ -1,4 +1,4 @@
-open Common.Html_utils
+open Common
 
 let log = Config.sub_log "photocaml.views.comment"
 

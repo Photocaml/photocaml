@@ -1,6 +1,6 @@
 open Brr
 open Bindings
-open Common.Html_utils
+open Common
 
 module On_load (Comment_source : sig
   val of_item : string -> (Messages.Comment.t list, Jv.Error.t) Fut.result

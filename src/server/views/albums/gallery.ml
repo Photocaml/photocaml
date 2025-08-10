@@ -1,0 +1,32 @@
+open Model
+module Cache = Files.Cache
+
+(** Prepare the image for the client side *)
+let prepare_image ~comment_count ~config (image : Image.t) =
+  let src = Route.item image Full in
+  let msrc = Route.item image Thumbnail in
+  (* todo, this is ugly *)
+  let width = fst @@ Cache.full_size ~config image in
+  let height = snd @@ Cache.full_size ~config image in
+  let maxWidth = fst @@ Image.size image in
+  let maxHeight = snd @@ Image.size image in
+  let maxZoomWidth = int_of_float (float_of_int maxWidth *. 4.) in
+  let tileUrl = Format.sprintf "%s/{x}/{y}/{z}" @@ Route.item image Tiles in
+  let key = Utils.Uuid.to_string image.uuid in
+  Messages.Image.
+    {
+      key;
+      src;
+      width;
+      height;
+      msrc;
+      tileType = "deepzoom";
+      tileUrl;
+      tileSize = 254;
+      tileOverlap = 1;
+      maxWidth;
+      maxHeight;
+      maxZoomWidth;
+      thumbCropped = "true";
+      comment_count;
+    }

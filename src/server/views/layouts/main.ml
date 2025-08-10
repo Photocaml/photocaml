@@ -102,8 +102,9 @@ let make request user ~css ?(js = []) ~title
       ()
     :: additional_meta_items
   in
+  let content = div ~a:[ a_class [ "pc-content" ] ] content in
   html
     (head
        (title (txt "Photocaml"))
        (link ~rel:[ `Stylesheet ] ~href:css_href () :: meta))
-    (body ~a:body_data (navbar :: List.concat [ content; js ]))
+    (body ~a:body_data (navbar :: content :: js))
