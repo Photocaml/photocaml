@@ -102,11 +102,11 @@ let main (config : Config.t) interface port base_url single () =
                    post "/device-upload" @@ Device.upload ~config;
                    post "/comment/post" @@ Api.Comment.post;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
-                   get "/comments/:item_key" Api.Comment.list;
                    get "/comments/album/:album_key" Api.Comment.of_album;
                    get "/share/:share_key/comments" Api.Comment.of_share;
                  ];
                get "/comments/form/:item_key" Views.Comments.show;
+               (* TODO: we should use the api for that *)
                get "/comments/form" not_found;
                get "/comments/form/**" not_found;
                get "/signin" Signin.html;

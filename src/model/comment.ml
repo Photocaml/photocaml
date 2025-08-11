@@ -22,18 +22,22 @@ let to_message (user : Types.User.id) { text; id; item; author; _ } =
       let item_key = Utils.Uuid.to_string item.uuid in
       { Messages.Comment.id; item_key; text; username; editor }
 
-let insert (item : Image.t) ~body author db =
+let insert (item : Image.t) (album : Album.t) share ~body author db =
   let post_time = Unix.gettimeofday () in
   let author =
     match author with
     | User.Anonymous { id; username; _ } -> (true, Some id, Some username, None)
     | Registered { id; _ } -> (false, None, None, Some id)
   in
-  insert db ~item_id:item.id ~post_time ~author ~body
+  let album_id = album.id in
+  let share_id = Option.bind share (fun (s : Share.t) -> s.id) in
+  insert db ~item_id:item.id ~album_id ~share_id ~post_time ~author ~body
 
 let delete = delete
-let for_item = for_item
-let for_share = for_share
 let for_album = for_album
-let count_for_item = count_for_item
+let for_share (share : Share.t) = for_album ~album_id:share.album.id
+
+let count_for_item (item : Image.t) (album : Album.t) =
+  count_for_item ~item_id:item.id ~album_id:album.id
+
 let by_id = by_id

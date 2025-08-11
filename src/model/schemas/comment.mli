@@ -7,6 +7,8 @@ module Schema : Table_intf.Schema
 val insert :
   (module Caqti_lwt.CONNECTION) ->
   item_id:int ->
+  album_id:int ->
+  share_id:int option ->
   post_time:float ->
   author:bool * string option * string option * int option ->
   body:string ->
@@ -34,6 +36,7 @@ val for_album :
 
 val count_for_item :
   item_id:int ->
+  album_id:int ->
   (module Caqti_lwt.CONNECTION) ->
   (int, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 

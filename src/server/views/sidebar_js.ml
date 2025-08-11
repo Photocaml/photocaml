@@ -3,6 +3,7 @@ open Bindings
 open Common
 
 module On_load (Comment_source : sig
+  val share_key : string
   val of_item : string -> (Messages.Comment.t list, Jv.Error.t) Fut.result
   val post_comment : Uri.Params.t -> Brr_io.Fetch.Response.t Fut.or_error
   val delete_comment : int -> Brr_io.Fetch.Response.t Fut.or_error
@@ -74,7 +75,9 @@ struct
   let get_form () =
     let item_key = Option.get_exn_or "Item not defined" !current_item_key in
     let form = Form_data.make form in
+    Form_data.append form ~name:"f_album_key" "";
     Form_data.append form ~name:"f_image_key" item_key;
+    Form_data.append form ~name:"f_share_key" Comment_source.share_key;
     (* TODO validate form *)
     Uri.Params.of_obj form
 

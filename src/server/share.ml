@@ -34,11 +34,8 @@ let handler ~config (request : Dream.request) =
               - client also sets a websocket connection to watch for updates of
                 the comments and refetch accordingly *)
           let%lwt all_comments =
-            match%lwt
-              Dream.sql request @@ Model.Comment.for_share ~share_key
-            with
-            | Ok res -> Lwt.return res
-            | Error _ -> Lwt.return []
+            Dream.sql request (Model.Comment.for_share share)
+            |> Lwt_result.get_or_s ~default:(Lwt.return [])
           in
 
           (* todo: seems like a bad use of a "context", better store the session itself  *)

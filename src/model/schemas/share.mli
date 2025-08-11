@@ -29,6 +29,11 @@ val of_key :
   share_key:Uuidm.t ->
   (t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
+val of_key' :
+  (module Caqti_lwt.CONNECTION) ->
+  share_key:Uuidm.t ->
+  (t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
 val with_album :
   (module Caqti_lwt.CONNECTION) ->
   album:Album.t ->

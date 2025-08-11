@@ -21,7 +21,7 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
     Lwt_list.map_p
       (fun (img : Image.t) ->
         let%lwt comment_count =
-          Dream.sql request (Comment.count_for_item ~item_id:img.id)
+          Dream.sql request (Comment.count_for_item img album)
         in
         Option.iter
           (fun uuid ->

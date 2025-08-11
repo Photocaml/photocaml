@@ -10,7 +10,7 @@ end) =
 struct
   module Comment = Messages.Comment
 
-  let () = ignore S.share_key
+  let share_key = S.share_key
   let comments = ref @@ Fut.ok []
   let subscribers = ref []
 

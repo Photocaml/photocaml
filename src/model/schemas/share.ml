@@ -78,7 +78,7 @@ module Query = struct
     INNER JOIN albums ON albums.id = shares.album_id |}
 
   let find_share =
-    (octets ->? caqti_type)
+    (octets ->! caqti_type)
     @@ {|
     SELECT shares.*, albums.* FROM shares
     INNER JOIN albums ON albums.id = shares.album_id
@@ -101,6 +101,10 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~key ~album =
 let of_key (module Db : Caqti_lwt.CONNECTION) ~share_key =
   let key = Uuidm.to_binary_string share_key in
   Db.find_opt Query.find_share key
+
+let of_key' (module Db : Caqti_lwt.CONNECTION) ~share_key =
+  let key = Uuidm.to_binary_string share_key in
+  Db.find Query.find_share key
 
 let with_album (module Db : Caqti_lwt.CONNECTION) ~(album : Types.Album.t) =
   Db.collect_list Query.find_album_shares album.id

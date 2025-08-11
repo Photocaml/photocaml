@@ -350,6 +350,10 @@ let find_by_key (module DB : Caqti_lwt.CONNECTION) ~uuid =
   let+ result = DB.find_opt Query.select_by_key (Uuidm.to_binary_string uuid) in
   Option.map to_item result
 
+let find_by_key' (module DB : Caqti_lwt.CONNECTION) ~uuid =
+  let+ result = DB.find Query.select_by_key (Uuidm.to_binary_string uuid) in
+  to_item result
+
 let find_by_owner ~owner_id ?excluded_album ?limit ~offset
     (module DB : Caqti_lwt.CONNECTION) =
   let+ images =
