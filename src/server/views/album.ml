@@ -47,40 +47,34 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
   in
   let additional_menu_items =
     let open Tyxml.Html in
-    div
-      ~a:[ a_class [ "navbar-item" ] ]
-      [
-        button
-          ~a:[ a_id "share_btn"; a_class [ "button" ] ]
-          [ strong [ txt "Partager" ] ];
-      ]
+    [
+      button
+        ~a:[ a_id "share_btn"; a_class [ "button" ] ]
+        [ strong [ txt "Partager" ] ];
+    ]
     ::
     (if not can_edit_album then []
      else
        let album_uuid = Utils.Uuid.to_string album.uuid in
        [
-         div
-           ~a:[ a_class [ "navbar-item" ] ]
-           [
-             a
-               ~a:[ a_href (Albums.Add_image.route ~album_uuid) ]
-               [
-                 button
-                   ~a:[ a_id "add_image_btn"; a_class [ "button" ] ]
-                   [ txt "Add image" ];
-               ];
-           ];
-         div
-           ~a:[ a_class [ "navbar-item" ] ]
-           [
-             a
-               ~a:[ a_href (Albums.Upload_image.route ~album_uuid) ]
-               [
-                 button
-                   ~a:[ a_id "upload_image_btn"; a_class [ "button" ] ]
-                   [ txt "Upload image" ];
-               ];
-           ];
+         [
+           a
+             ~a:[ a_href (Albums.Add_image.route album) ]
+             [
+               button
+                 ~a:[ a_id "add_image_btn"; a_class [ "button" ] ]
+                 [ txt "Add image" ];
+             ];
+         ];
+         [
+           a
+             ~a:[ a_href (Albums.Upload_image.route ~album_uuid) ]
+             [
+               button
+                 ~a:[ a_id "upload_image_btn"; a_class [ "button" ] ]
+                 [ txt "Upload image" ];
+             ];
+         ];
        ])
   in
   let columns =

@@ -56,6 +56,8 @@ val find_by_key :
 val find_by_owner :
   owner_id:int ->
   ?excluded_album:int ->
+  ?limit:int ->
+  offset:int ->
   (module Caqti_lwt.CONNECTION) ->
   (Types.Item.t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 

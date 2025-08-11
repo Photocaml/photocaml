@@ -46,6 +46,10 @@ let navbar user ~can_create_albums ?(always_visible_navbar_items = [])
           ]
         :: [ login ]
     in
+    let additional_menu_items =
+      List.map additional_menu_items ~f:(fun item ->
+          div ~a:[ a_class [ "navbar-item" ] ] item)
+    in
     List.concat [ additional_menu_items; items ]
   in
   let branding =

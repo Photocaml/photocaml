@@ -200,7 +200,7 @@ module Query = struct
        \  INNER JOIN albums ON albums.id = items.primary_album\n\
        \  WHERE items.uuid IS ?"
 
-  let select_by_owner ~excluded_album =
+  let select_by_owner ~excluded_album ?(limit = 50) ~offset () =
     let open Caqti_query in
     let base_query =
       of_string_exn
@@ -209,10 +209,12 @@ module Query = struct
         \  INNER JOIN albums ON albums.id = items.primary_album\n\
         \  WHERE items.owner_id IS ?"
     in
-    let order_by = " ORDER BY items.date_taken ASC" in
+    let int i = V (Caqti_type.Field.Int, i) in
+    let order_by = L " ORDER BY items.date_taken DESC" in
+    let limit = S [ L " LIMIT "; int limit; L " OFFSET "; int offset ] in
     Caqti_request.create Caqti_type.int full Caqti_mult.zero_or_more @@ fun _ ->
     match excluded_album with
-    | None -> S [ base_query; L order_by ]
+    | None -> S [ base_query; order_by; limit ]
     | Some id ->
         S
           [
@@ -223,7 +225,8 @@ module Query = struct
               \                 AND items_of_album.album_id = ";
             V (Caqti_type.Field.Int, id);
             L ")";
-            L order_by;
+            order_by;
+            limit;
           ]
 
   let images_of_share =
@@ -347,9 +350,12 @@ let find_by_key (module DB : Caqti_lwt.CONNECTION) ~uuid =
   let+ result = DB.find_opt Query.select_by_key (Uuidm.to_binary_string uuid) in
   Option.map to_item result
 
-let find_by_owner ~owner_id ?excluded_album (module DB : Caqti_lwt.CONNECTION) =
+let find_by_owner ~owner_id ?excluded_album ?limit ~offset
+    (module DB : Caqti_lwt.CONNECTION) =
   let+ images =
-    DB.rev_collect_list Query.(select_by_owner ~excluded_album) owner_id
+    DB.collect_list
+      Query.(select_by_owner ~excluded_album ?limit ~offset ())
+      owner_id
   in
   List.map images ~f:to_item
 

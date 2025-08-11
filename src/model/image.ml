@@ -169,9 +169,9 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
   log.info (fun l -> l "New row: %i" i);
   item
 
-let owned_by_user ?not_in (user : Account.t) db =
+let owned_by_user ?not_in ?limit (user : Account.t) db =
   let excluded_album = Option.map (fun { Album.id; _ } -> id) not_in in
-  find_by_owner ~owner_id:user.id ?excluded_album db
+  find_by_owner ~owner_id:user.id ?limit ?excluded_album db
 
 let is_image_of_share = is_image_of_share
 let images_of_share = images_of_share

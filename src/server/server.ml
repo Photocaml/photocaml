@@ -82,7 +82,11 @@ let main (config : Config.t) interface port base_url single () =
                  [
                    get "/create" Albums.Create.html;
                    get "/:album_uuid" @@ Album.show ~config;
-                   get "/:album_uuid/add" @@ Album.add_images_form ~config;
+                   get "/:album_uuid/add"
+                   @@ Album.add_images_form ~config ~offset:0
+                        ~already_selected_images:[];
+                   post "/:album_uuid/add/:offset"
+                   @@ Album.add_images_form_next ~config;
                    post "/:album_uuid/add" @@ Album.add_images ~config;
                    get "/:album_uuid/upload" @@ Album.upload_image ~config;
                  ];
@@ -95,7 +99,6 @@ let main (config : Config.t) interface port base_url single () =
                    post "/album/create" @@ Api.Album.create ~config;
                    post "/album/:album_uuid/upload"
                    @@ Album.upload_image_api ~config;
-                   (* post "/album/:album_uuid/add" @@ Api.Album.add_images ~config; *)
                    post "/device-upload" @@ Device.upload ~config;
                    post "/comment/post" @@ Api.Comment.post;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
