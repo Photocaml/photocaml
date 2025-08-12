@@ -1,6 +1,7 @@
 @import './layouts/main.css';
 @import 'photoswipe/style.css';
 @import './album_sidebar.css';
+
 .pswp-gallery {
     display: grid;
     justify-content: center;
@@ -33,6 +34,7 @@
         --l: -5%;
         --r: 0%;
     }
+
     30%,
     100% {
         --l: 100%;
@@ -52,9 +54,11 @@
     /* @keyframes duration | easing-function | delay |
      iteration-count | direction | fill-mode | play-state | name */
     animation: 2s ease-out infinite reflect;
+
     &:nth-of-type(2n) {
         animation-delay: 1s;
     }
+
     &:nth-of-type(3n) {
         animation-delay: 0.5s;
     }
@@ -107,6 +111,7 @@ button.pswp__button--comment-button {
     position: absolute;
     top: 7px;
     left: 7px;
+
     & input {
         width: 1.5rem;
         height: 1.5rem;
