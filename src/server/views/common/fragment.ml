@@ -88,7 +88,16 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
         [
           a_class ("comment-count" :: "tag" :: "is-white" :: "is-rounded" :: c);
         ]
-      [ txt @@ "💬 " ^ string_of_int comment_count ]
+      [
+        button
+          ~a:
+            [
+              (* a_href anchor; *)
+              a_user_data "link-type" "item";
+              a_user_data "item-key" key;
+            ]
+          [ txt @@ "💬 " ^ string_of_int comment_count ];
+      ]
   in
   let overlay =
     div

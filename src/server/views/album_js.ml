@@ -293,7 +293,8 @@ module Main () = struct
     in
 
     Brr.El.fold_find_by_selector set_listener
-      (Jstr.of_string "a[data-link-type=\"item\"]")
+      (Jstr.of_string
+         "a[data-link-type=\"item\"],button[data-link-type=\"item\"]")
       ()
 
   (* Start listening to events and initialize photoswipe *)

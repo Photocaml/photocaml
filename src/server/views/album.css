@@ -69,23 +69,29 @@
             width: 100%;
             padding: 0.25rem;
 
-            & * {
+            &>* {
                 opacity: 0;
             }
         }
 
         & .comment-count {
-            position: relative;
-            right: 0;
-            bottom: 0;
+            align-self: flex-end;
 
 
             border: solid 1px darkgray;
 
+            &:hover {
+                border: solid 1px white;
+            }
+
             transition: opacity 0.25s ease-out;
+
+            & button {
+                all: unset;
+            }
         }
 
-        &:hover *,
+        &:hover .item-overlay-row>*,
         & .visible {
             opacity: 1;
         }
