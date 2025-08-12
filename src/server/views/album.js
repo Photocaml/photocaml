@@ -21,7 +21,7 @@ const options = {
   allowMouseDrag: true, // display dragging cursor at max zoom level
   wheelToZoom: true, // enable wheel-based zoom
   zoom: false, // disable default zoom button
-  getViewportSizeFn: function(options, pswp) {
+  getViewportSizeFn: function (options, pswp) {
     if (portrait()) {
       return {
         x: window.innerWidth,
@@ -42,10 +42,10 @@ let trigger_resize = () => {
 }
 
 sidebar.addEventListener('transitionend', () => {
-  trigger_resize ();
+  trigger_resize();
 });
 
-lightbox.on('uiRegister', function() {
+lightbox.on('uiRegister', function () {
   lightbox.pswp.ui.registerElement({
     name: 'comment-button',
     ariaLabel: 'Show sidebar',
@@ -56,7 +56,7 @@ lightbox.on('uiRegister', function() {
   });
 });
 
-lightbox.on('uiRegister', function() {
+lightbox.on('uiRegister', function () {
   lightbox.pswp.ui.registerElement({
     name: 'comment-button',
     ariaLabel: 'Toggle Fullscreen',
@@ -64,7 +64,7 @@ lightbox.on('uiRegister', function() {
     isButton: true,
     html: '<img src="/static/icons/fullscreen.svg" width="29" />',
     onClick: e => {
-      if(!document.fullscreenElement) {
+      if (!document.fullscreenElement) {
         // FIXME: the icon should also change when fullscreen
         // is already on when launching the viewer
         e.target.src = '/static/icons/fullscreen-exit.svg';
@@ -91,7 +91,7 @@ const _deepZoomPlugin = new PhotoSwipeDeepZoom(lightbox, {
 });
 
 
-lightbox.on('uiRegister', function() {
+lightbox.on('uiRegister', function () {
   lightbox.pswp.ui.registerElement({
     name: 'diapo-button',
     ariaLabel: 'Start slideshow',
