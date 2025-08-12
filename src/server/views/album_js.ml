@@ -247,29 +247,34 @@ module Main () = struct
       ps_lightbox;
     Lightbox.on Destroy ~f:set_item_key_uri ps_lightbox
 
-  let open_item key =
+  let show_sidebar () =
+    let body = El.select_one_exn ~selector:"body" () in
+    El.set_class (Jstr.v "sidebar-open") true body
+
+  let open_item ~open_sidebar key =
     Array.find_idx !current_slides_data ~f:(fun img ->
         String.equal img.Messages.Image.key key)
     |> Option.iter (fun (id, _) ->
-           Photoswipe.Lightbox.load_and_open ps_lightbox id gallery_container)
+           Photoswipe.Lightbox.load_and_open ps_lightbox id gallery_container;
+           if open_sidebar then show_sidebar ())
 
   let scroll_to_item key =
     let selector = Format.sprintf "#thumb-%s" key in
     let thumb = El.select_one_exn ~selector () in
     El.scroll_into_view thumb
 
-  let scroll_to_and_open_item key =
+  let scroll_to_and_open_item ~open_sidebar key =
     scroll_to_item key;
-    open_item key
+    open_item ~open_sidebar key
 
-  let open_item_in_url () =
+  let open_item_in_url ~open_sidebar () =
     (* Only if nothing is already being shown *)
     if
       Photoswipe.Lightbox.(
         (not (should_open ps_lightbox)) && Option.is_none (pswp ps_lightbox))
     then
       let key = Window.get_location G.window |> Utils.Routing.get_item_key in
-      Option.iter scroll_to_and_open_item key
+      Option.iter (scroll_to_and_open_item ~open_sidebar) key
 
   (* We need to intercept links that dynamically open images *)
   let on_item_link_click () =
@@ -282,7 +287,7 @@ module Main () = struct
                  let new_key = Jstr.to_string key in
                  Console.log [ new_key ];
                  set_item_key_uri ~new_key ();
-                 open_item_in_url ()))
+                 open_item_in_url ~open_sidebar:true ()))
       @@ El.as_target el
       |> ignore
     in
@@ -299,7 +304,7 @@ module Main () = struct
     Photoswipe.Lightbox.init ps_lightbox
 
   (* Open the item indicated in the url when loading the page *)
-  let () = open_item_in_url ()
+  let () = open_item_in_url ~open_sidebar:false ()
 end
 
 let _ =
