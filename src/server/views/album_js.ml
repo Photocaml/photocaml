@@ -249,7 +249,11 @@ module Main () = struct
 
   let show_sidebar () =
     let body = El.select_one_exn ~selector:"body" () in
-    El.set_class (Jstr.v "sidebar-open") true body
+    El.set_class (Jstr.v "sidebar-open") true body;
+    G.set_timeout ~ms:500 (fun () ->
+        (* TODO This is awful *)
+        Ev.dispatch (Ev.create Ev.resize) G.target |> ignore)
+    |> ignore
 
   let open_item ~open_sidebar key =
     Array.find_idx !current_slides_data ~f:(fun img ->
