@@ -33,13 +33,11 @@ Send image via device sync
 Add a comment 
   $ curl http://localhost:7531/api/token -w %header{'X-CSRF-Token'} >token
   $ curl http://localhost:7531/api/comment/post \
-  > -d "dream.csrf=$(cat token)&f_body=pouet&f_image_key=00000000-0002-77BA-8FDD-884F3EEA369A&f_username=local_user"
-
+  > -d "dream.csrf=$(cat token)&f_body=pouet&f_album_key=00000000-0001-70DC-A49F-961B6427C69B&f_share_key=&f_image_key=00000000-0002-77BA-8FDD-884F3EEA369A&f_username=local_user"
 
 Get the comment s
-  $ curl http://localhost:7531/api/comments/00000000-0002-77BA-8FDD-884F3EEA369A \
+  $ curl http://localhost:7531/api/album/00000000-0001-70DC-A49F-961B6427C69B/comments \
   [{"id":1,"item_key":"00000000-0002-77BA-8FDD-884F3EEA369A","text":"pouet","username":"local_user","editor":true}]
-
 Stop the server and wait for all processing to finish
   $ kill $PID && wait $PID
 
@@ -68,7 +66,7 @@ Subsequent scans should not consider the image as new
   aml.model.image  INFO REQ 4 New row: 2
      dream.logger  INFO REQ 5 GET /api/token
      dream.logger  INFO REQ 6 POST /api/comment/post
-     dream.logger  INFO REQ 7 GET /api/comments/00000000-0002-77BA-8FDD-884F3EEA369A
+     dream.logger  INFO REQ 7 GET /api/album/00000000-0001-70DC-A49F-961B6427C69B/comments
   aml.server_main  INFO Waiting for tasks to finish before exiting. (1 remaining)
   l.process_queue  INFO 0 tasks remaining
   aml.server_main  INFO All tasks finished.
@@ -77,6 +75,11 @@ Subsequent scans should not consider the image as new
   ../test_library/local_user/album1/DSC_1265.JPG
   ../upload.t/DSC_2294.JPG
 
+  $ sqlite3 data/db.sqlite <<EOF
+  > SELECT rowid, name, hex(uuid) FROM albums;
+  > EOF
+  1|album1|000000000002788EB0174B0EE21DD15C
+  2|My testDevice|00000000000170DCA49F961B6427C69B
 
   $ sqlite3 data/db.sqlite <<EOF
   > SELECT rowid, filename, hex(uuid) FROM items;

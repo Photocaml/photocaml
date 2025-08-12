@@ -29,7 +29,7 @@ struct
 
     let url =
       match S.album_key with
-      | Some key -> Format.sprintf "/api/comments/album/%s" key
+      | Some key -> Format.sprintf "/api/album/%s/comments" key
       | None -> Format.sprintf "/api/share/%s/comments" S.share_key
     in
     let result =
