@@ -82,13 +82,21 @@ let comment =
 let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
   let open Tyxml.Html in
   let badge =
-    if comment_count > 0 then
+    let c = if comment_count > 0 then [ "visible" ] else [] in
+    div
+      ~a:
+        [
+          a_class ("comment-count" :: "tag" :: "is-white" :: "is-rounded" :: c);
+        ]
+      [ txt @@ "💬 " ^ string_of_int comment_count ]
+  in
+  let overlay =
+    div
+      ~a:[ a_class [ "item-overlay" ] ]
       [
-        span
-          ~a:[ a_class [ "comment-count"; "tag"; "is-white" ] ]
-          [ txt @@ string_of_int comment_count ];
+        div ~a:[ a_class [ "item-overlay-row" ] ] [];
+        div ~a:[ a_class [ "item-overlay-row" ] ] [ badge ];
       ]
-    else []
   in
   let data_attributes = Gallery_utils.data_attributes item in
   a
@@ -96,7 +104,9 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
       (a_id (Format.sprintf "thumb-%s" key)
       :: a_class [ "pswp-gallery__item"; "item" ]
       :: a_href src :: a_target "_blank" :: data_attributes)
-    (img
-       ~a:[ a_class [ "thumb" ]; a_loading `Lazy ]
-       ~src:msrc ~alt:"Thumbnail" ()
-    :: badge)
+    [
+      img
+        ~a:[ a_class [ "thumb" ]; a_loading `Lazy ]
+        ~src:msrc ~alt:"Thumbnail" ();
+      overlay;
+    ]

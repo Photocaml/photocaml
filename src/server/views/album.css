@@ -49,7 +49,52 @@
     line-height: 0;
     width: 10rem;
     height: 10rem;
-    background: linear-gradient( 110deg, rgba(232, 232, 232, 1) var(--l), rgba(255, 255, 255, 1) var(--l), rgba(255, 255, 255, 1) var(--r), rgba(232, 232, 232, 1) var(--r));
+
+    & .item-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+
+        width: 100%;
+        height: 100%;
+
+        & .item-overlay-row {
+            display: flex;
+            flex-direction: row;
+
+            width: 100%;
+            padding: 0.25rem;
+
+            & * {
+                opacity: 0;
+            }
+        }
+
+        & .comment-count {
+            position: relative;
+            right: 0;
+            bottom: 0;
+
+
+            border: solid 1px darkgray;
+
+            transition: opacity 0.25s ease-out;
+        }
+
+        &:hover *,
+        & .visible {
+            opacity: 1;
+        }
+    }
+
+
+
+    /* Animated background showing before the image is loaded */
+    background: linear-gradient(110deg, rgba(232, 232, 232, 1) var(--l), rgba(255, 255, 255, 1) var(--l), rgba(255, 255, 255, 1) var(--r), rgba(232, 232, 232, 1) var(--r));
     background-clip: content-box;
     /* @keyframes duration | easing-function | delay |
      iteration-count | direction | fill-mode | play-state | name */
@@ -101,11 +146,6 @@ button.pswp__button--comment-button {
     filter: invert();
 }
 
-.item .comment-count {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-}
 
 .item .checkbox-container {
     position: absolute;
