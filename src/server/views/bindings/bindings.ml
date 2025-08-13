@@ -115,10 +115,6 @@ module Photoswipe = struct
     let pswp t : pswp option = Jv.find t "pswp"
     let should_open t = Jv.get t "shouldOpen" |> Jv.to_bool
 
-    let load_and_open t idx gallery =
-      let options = Jv.obj [| ("gallery", El.to_jv gallery) |] in
-      Jv.call t "loadAndOpen" [| Jv.of_int idx; options |] |> ignore
-
     module Event = struct
       type pointer = { type_ : string; original_event : Ev.Pointer.t Ev.t }
 
@@ -135,26 +131,52 @@ module Photoswipe = struct
         | Change
         | Destroy : unit t
         | Content_activate : Slide.Content.t t
+        | Opening_animation_end : unit t
         | Pointer_down : Ev.Pointer.t Ev.t t
+
+      let event_name (type a) (event : a t) =
+        match event with
+        | Bind_events -> "bindEvents"
+        | Change -> "change"
+        | Destroy -> "destroy"
+        | Pointer_down -> "pointerDown"
+        | Opening_animation_end -> "openingAnimationEnd"
+        | Content_activate -> "contentActivate"
     end
 
     let on (type a) (event : a Event.t) ~(f : a -> unit) t =
       let unit_callback event f =
-        let ev = Jv.of_string event in
-        Jv.call t "on" [| ev; Jv.repr f |] |> ignore
+        Jv.call t "on" [| event; Jv.repr f |] |> ignore
       in
+      let event_name = Jv.of_string (Event.event_name event) in
       match event with
-      | Bind_events -> unit_callback "bindEvents" f
-      | Change -> unit_callback "change" f
-      | Destroy -> unit_callback "destroy" f
+      | Bind_events -> unit_callback event_name f
+      | Change -> unit_callback event_name f
+      | Destroy -> unit_callback event_name f
       | Pointer_down ->
           let f' pe = f @@ Event.pointer_of_jv pe in
-          let ev = Jv.of_string "pointerDown" in
-          Jv.call t "on" [| ev; Jv.repr f' |] |> ignore
+          Jv.call t "on" [| event_name; Jv.repr f' |] |> ignore
+      | Opening_animation_end -> unit_callback event_name f
       | Content_activate ->
           let f' pe = f @@ Event.content_of_jv pe in
-          let ev = Jv.of_string "contentActivate" in
-          Jv.call t "on" [| ev; Jv.repr f' |] |> ignore
+          Jv.call t "on" [| event_name; Jv.repr f' |] |> ignore
+
+    let off (type a) (event : a Event.t) ~(f : a -> unit) t =
+      let name = Event.event_name event in
+      let ev = Jv.of_string name in
+      Jv.call t "off" [| ev; Jv.repr f |] |> ignore
+
+    let load_and_open t idx gallery =
+      let options = Jv.obj [| ("gallery", El.to_jv gallery) |] in
+      let _ = Jv.call t "loadAndOpen" [| Jv.of_int idx; options |] in
+      let waiter, resolve = Lwt.wait () in
+      let event = Event.Opening_animation_end in
+      let rec f () =
+        Lwt.wakeup_later resolve ();
+        off event ~f t
+      in
+      let () = on event ~f t in
+      waiter
   end
 
   let current_slide t : Slide.t = Jv.get t "currSlide"

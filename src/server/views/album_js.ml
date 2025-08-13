@@ -249,18 +249,15 @@ module Main () = struct
 
   let show_sidebar () =
     let body = El.select_one_exn ~selector:"body" () in
-    El.set_class (Jstr.v "sidebar-open") true body;
-    G.set_timeout ~ms:500 (fun () ->
-        (* TODO This is awful *)
-        Ev.dispatch (Ev.create Ev.resize) G.target |> ignore)
-    |> ignore
+    El.set_class (Jstr.v "sidebar-open") true body
 
   let open_item ~open_sidebar key =
     Array.find_idx !current_slides_data ~f:(fun img ->
         String.equal img.Messages.Image.key key)
     |> Option.iter (fun (id, _) ->
-           Photoswipe.Lightbox.load_and_open ps_lightbox id gallery_container;
-           if open_sidebar then show_sidebar ())
+           Photoswipe.Lightbox.load_and_open ps_lightbox id gallery_container
+           |> Lwt.map (fun () -> if open_sidebar then show_sidebar ())
+           |> ignore)
 
   let scroll_to_item key =
     let selector = Format.sprintf "#thumb-%s" key in
