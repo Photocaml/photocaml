@@ -7,6 +7,8 @@ module Schema = struct
     {| CREATE TABLE comments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       item_id INTEGER NOT NULL,
+      album_id INTEGER NOT NULL,
+      share_id INTEGER,
       parent_id INTEGER DEFAULT NULL,
       deleted BOOLEAN NOT NULL DEFAULT false,
       post_time FLOAT,
@@ -19,6 +21,12 @@ module Schema = struct
       FOREIGN KEY(item_id) REFERENCES items(id)
         ON UPDATE CASCADE
         ON DELETE CASCADE,
+      FOREIGN KEY(album_id) REFERENCES albums(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+      FOREIGN KEY(share_id) REFERENCES shares(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
       FOREIGN KEY(parent_id) REFERENCES comments(id)
         ON UPDATE CASCADE
         ON DELETE CASCADE,
@@ -27,6 +35,7 @@ module Schema = struct
   let add_foreign_key_index =
     [
       {| CREATE INDEX comments_item_id ON comments(item_id) |};
+      {| CREATE INDEX comments_album_id ON comments(album_id) |};
       {| CREATE INDEX comments_account_id ON comments(account_id) |};
     ]
 
@@ -39,6 +48,8 @@ end
 type t = {
   id : int option;
   item_id : int;
+  album_id : int;
+  share_id : int option;
   parent_id : int option;
   deleted : bool;
   post_time : float;
@@ -46,10 +57,30 @@ type t = {
   text : string;
 }
 
-let to_comment { id; item_id = _; parent_id; deleted; post_time; author; text }
-    item =
+let to_comment
+    {
+      id;
+      item_id = _;
+      album_id;
+      share_id;
+      parent_id;
+      deleted;
+      post_time;
+      author;
+      text;
+    } item =
   let id = Option.get_exn_or "Comment must have an id" id in
-  { Types.Comment.id; item; parent_id; deleted; post_time; author; text }
+  {
+    Types.Comment.id;
+    item;
+    album_id;
+    share_id;
+    parent_id;
+    deleted;
+    post_time;
+    author;
+    text;
+  }
 
 module Query = struct
   open Caqti_type.Std
@@ -60,17 +91,47 @@ module Query = struct
   let caqti_type =
     (* todo: this is hacky since the type does not reflect the table content
        anymore *)
-    let encode { id; item_id; parent_id; deleted; post_time; author; text } =
+    let encode
+        {
+          id;
+          item_id;
+          album_id;
+          share_id;
+          parent_id;
+          deleted;
+          post_time;
+          author;
+          text;
+        } =
       let author =
         match author with
         | Anonymous { id; username; shares = _ } ->
             (true, Some id, Some username, None)
         | Registered { id; _ } -> (false, None, None, Some id)
       in
-      Ok (id, item_id, parent_id, deleted, post_time, author, text, None)
+      Ok
+        ( id,
+          item_id,
+          album_id,
+          share_id,
+          parent_id,
+          deleted,
+          post_time,
+          author,
+          text,
+          None )
     in
     let decode
-        (id, item_id, parent_id, deleted, post_time, author, text, account) =
+        ( id,
+          item_id,
+          album_id,
+          share_id,
+          parent_id,
+          deleted,
+          post_time,
+          author,
+          text,
+          account ) =
       let author =
         match (author, account) with
         | (true, Some id, Some username, None), None ->
@@ -78,18 +139,30 @@ module Query = struct
         | (false, None, None, Some _), Some account -> Registered account
         | _ -> raise (Invalid_argument "Must be anon or author")
       in
-      Ok { id; item_id; parent_id; deleted; post_time; author; text }
+      Ok
+        {
+          id;
+          item_id;
+          album_id;
+          share_id;
+          parent_id;
+          deleted;
+          post_time;
+          author;
+          text;
+        }
     in
     let rep =
-      t8 (option int) int (option int) bool float caqti_author string
-        (option Account.t)
+      t10 (option int) int int (option int) (option int) bool float caqti_author
+        string (option Account.t)
     in
     custom ~encode ~decode rep
 
   let insert =
-    (t4 int float caqti_author string ->! int)
-    @@ "INSERT INTO comments (item_id, post_time, anonymous, anon_id, \
-        anon_name, account_id, text) VALUES (?,?,?,?,?,?,?) RETURNING id"
+    (t6 int int (option int) float caqti_author string ->! int)
+    @@ "INSERT INTO comments (item_id, album_id, share_id, post_time, \
+        anonymous, anon_id, anon_name, account_id, text) VALUES \
+        (?,?,?,?,?,?,?,?,?) RETURNING id"
 
   let select_by_id =
     Caqti_type.(int ->! t3 caqti_type Item.t Account.t)
@@ -107,9 +180,9 @@ module Query = struct
       LEFT JOIN accounts AS author ON author.id = comments.account_id
       WHERE comments.item_id IS ? ORDER BY post_time DESC |}
 
-  let count_by_item =
-    Caqti_type.(int ->! int)
-    @@ "SELECT COUNT(*) FROM comments WHERE item_id IS ?"
+  let count_by_item_and_album =
+    Caqti_type.(t2 int int ->! int)
+    @@ "SELECT COUNT(*) FROM comments WHERE item_id IS ? AND album_id is ?"
 
   let select_by_share =
     (octets ->* t3 caqti_type Item.t Account.t)
@@ -132,7 +205,7 @@ module Query = struct
       INNER JOIN items ON items.id = comments.item_id
       INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
       LEFT JOIN accounts AS author ON author.id = comments.account_id
-      WHERE item_id IN (SELECT item_id FROM items_of_album WHERE album_id IS ?)
+      WHERE album_id IS ?
       ORDER BY post_time DESC |}
 
   let delete =
@@ -141,9 +214,11 @@ end
 
 open Lwt_result.Syntax
 
-let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~post_time ~author ~body
-    =
-  let* id = Db.find Query.insert (item_id, post_time, author, body) in
+let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~album_id ~share_id
+    ~post_time ~author ~body =
+  let* id =
+    Db.find Query.insert (item_id, album_id, share_id, post_time, author, body)
+  in
   let+ comment, item, item_owner = Db.find Query.select_by_id id in
   to_comment comment (Item.to_item (item, item_owner, None))
 
@@ -176,7 +251,7 @@ let for_album ~album_id (module Db : Caqti_lwt.CONNECTION) =
       to_comment comment (Item.to_item (item, item_owner, None)))
     results
 
-let count_for_item ~item_id (module Db : Caqti_lwt.CONNECTION) =
-  Db.find Query.count_by_item item_id
+let count_for_item ~item_id ~album_id (module Db : Caqti_lwt.CONNECTION) =
+  Db.find Query.count_by_item_and_album (item_id, album_id)
 
 let delete ~id (module Db : Caqti_lwt.CONNECTION) = Db.exec Query.delete id

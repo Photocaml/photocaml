@@ -6,6 +6,7 @@ type t = {
   owner_id : int;
   primary_album_id : int option;
   kind : Types.Item.kind;
+  date_taken : float;
   title : string;
   description : string option;
   source : Types.Item.source;
@@ -51,6 +52,19 @@ val find_by_key :
   (module Caqti_lwt.CONNECTION) ->
   uuid:Uuidm.t ->
   (Types.Item.t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val find_by_key' :
+  (module Caqti_lwt.CONNECTION) ->
+  uuid:Uuidm.t ->
+  (Types.Item.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val find_by_owner :
+  owner_id:int ->
+  ?excluded_album:int ->
+  ?limit:int ->
+  offset:int ->
+  (module Caqti_lwt.CONNECTION) ->
+  (Types.Item.t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val is_image_of_share :
   image_id:int ->

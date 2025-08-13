@@ -12,9 +12,27 @@
 
 html {
     overflow: hidden;
+    height: 100%;
+}
+
+body {
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
 }
 
 .thumb-cropped {
     object-fit: cover;
     border-radius: 6px;
 }
+
+.pc-content {
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.hidden {
+    display: none;
+}
+

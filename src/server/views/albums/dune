@@ -3,4 +3,4 @@
  (flags :standard -open Std)
  (preprocess
   (pps tyxml-ppx))
- (libraries std dream session files api messages db tyxml common layouts))
+ (libraries std dream session files api route messages db tyxml common layouts))

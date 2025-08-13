@@ -31,7 +31,9 @@ let order = [ `Edit; `Upload; `Comment; `Read ]
 
 type _ action =
   | Albums : [ `Read | `Edit ] -> Account.t action
-  | Album : Album.t * common -> Account.t action
+  | Album :
+      Album.t * [ common | `Add_images of Image.t list ]
+      -> Account.t action
   | Share : Uuidm.t * String.Set.t * [ `Read | `Comment ] -> User.t action
   | Image : Image.t * common -> User.t action
   | Comment : Comment.t * common -> User.t action
@@ -57,11 +59,23 @@ let check_policy (type b) request user (action : b action) :
   | Albums _, User.Registered account ->
       (* Todo: finer control *)
       Lwt_result.return (Some (Registered_user account))
-  | Album (album, _), Registered account ->
+  | Album (album, #common), Registered account ->
       Lwt_result.return
       @@
       (* todo: abstract type for id ?  *)
       if Int.equal album.owner account.id then Some (Registered_user account)
+      else None
+  | Album (album, `Add_images images), Registered account ->
+      Lwt_result.return
+      @@
+      (* todo: abstract type for id ?  *)
+      if
+        Int.equal album.owner account.id
+        && not
+             (List.exists
+                ~f:(fun { Image.owner; _ } -> owner.id <> account.id)
+                images)
+      then Some (Registered_user account)
       else None
   | Share (share_key, shares, (`Read | `Comment)), id ->
       let share_is_allowed =
@@ -71,7 +85,7 @@ let check_policy (type b) request user (action : b action) :
       else Lwt_result.return (Some (User { id }))
   | Image (image, (`Read | `Comment)), (Registered account as id) ->
       (* To read an image a registered user must own it, or have access to a
-         share containing that image. *)
+         share containing that image. TODO *)
       if Int.equal image.owner.id account.id then
         Lwt_result.return (Some (User { id }))
       else Lwt_result.return None

@@ -9,19 +9,32 @@ let pp_fields fmt (fields : (string * string) list) =
 
 let can action (img : Image.t) = Model.Rights.Image (img, action)
 
-let post request ~body ~username uuid =
-  match%lwt Dream.sql request (Image.find_by_key ~uuid) with
-  | Error _ -> Lwt_result.ok @@ Dream.empty `Bad_Request
-  | Ok None -> Lwt_result.ok @@ Dream.empty `Not_Found
-  | Ok (Some item) ->
-      let%lwt () = S.update_username ~username @@ S.of_request request in
-      Session.handle_with_user_if_authorized request (can `Comment item)
-        ~else_:(fun _ -> Lwt_result.ok @@ Dream.empty `Unauthorized)
-        (function
-          | User { id = user } ->
-          let open Lwt_result.Syntax in
-          let* _ = Dream.sql request (Comment.insert item ~body user) in
-          Lwt_result.ok @@ Dream.empty `OK)
+let post request ~body ~username ~share_key ~album_key uuid =
+  let open Lwt_result.Syntax in
+  let* item = Dream.sql request (Image.find_by_key' ~uuid) in
+  let* share =
+    Option.map
+      (fun share_key -> Dream.sql request (Share.of_key' ~share_key))
+      share_key
+    |> function
+    | Some share -> Lwt_result.map Option.some share
+    | None -> Lwt_result.return None
+  in
+  let* album =
+    match (album_key, share) with
+    | Some album_key, _ ->
+        Dream.sql request (Album.find_by_uuid ~uuid:album_key)
+    | None, Some share -> Lwt_result.return share.album
+    | None, None -> Lwt.return_error `Bad_Request
+  in
+  let%lwt () = S.update_username ~username @@ S.of_request request in
+  Session.handle_with_user_if_authorized request (can `Comment item)
+    ~else_:(fun _ -> Lwt_result.ok @@ Dream.empty `Unauthorized)
+    (function
+      | User { id = user } ->
+      let open Lwt_result.Syntax in
+      let* _ = Dream.sql request (Comment.insert item album share ~body user) in
+      Lwt_result.ok @@ Dream.empty `OK)
 
 let post request =
   let%lwt result =
@@ -33,14 +46,26 @@ let post request =
         Lwt_result.ok @@ Dream.empty `Bad_Request
     | `Ok
         [
-          ("f_body", body); ("f_image_key", item_key); ("f_username", username);
+          ("f_album_key", album_key);
+          ("f_body", body);
+          ("f_image_key", item_key);
+          ("f_share_key", share_key);
+          ("f_username", username);
         ] ->
         log.debug (fun log ->
-            log "Post:\nitem_key = %S\nbody = %S\nusername = %S" item_key body
-              username);
+            log
+              "Post:\n\
+               share_key = %S\n\
+               album_key = %S\n\
+               item_key = %S\n\
+               body = %S\n\
+               username = %S"
+              share_key album_key item_key body username);
+        let share_key = Uuidm.of_string share_key in
+        let album_key = Uuidm.of_string album_key in
         Option.map_or
           ~default:(Lwt_result.ok @@ Dream.empty `Bad_Request)
-          (post request ~body ~username)
+          (post request ~body ~username ~share_key ~album_key)
         @@ Uuidm.of_string item_key
     | `Ok l ->
         log.debug (fun log ->
@@ -56,6 +81,7 @@ let post request =
   | Error (#Caqti_error.call_or_retrieve as err) ->
       log.error (fun log -> log "Caqti error: %a" Caqti_error.pp err);
       Dream.empty `Bad_Request
+  | Error `Bad_Request -> Dream.empty `Bad_Request
 
 let delete request =
   let id = Dream.param request "comment_id" |> int_of_string in
@@ -68,26 +94,6 @@ let delete request =
       | Ok () -> Dream.empty `No_Content
       | _ -> Dream.empty `Unauthorized)
 
-let list request =
-  let item_key = Dream.param request "item_key" in
-  Uuidm.of_string item_key
-  |> Option.map_or ~default:(Dream.empty `Bad_Request) (fun uuid ->
-         match%lwt Dream.sql request (Image.find_by_key ~uuid) with
-         | Error _ -> Dream.empty `Bad_Request
-         | Ok None -> Dream.empty `Not_Found
-         | Ok (Some ({ id = item_id; _ } as item)) -> (
-             Session.handle_with_authorized_user_exn request (can `Read item)
-             @@ fun (User user) ->
-             log.debug (fun log ->
-                 log "Looking for item %S's comments" item_key);
-             match%lwt Dream.sql request (Comment.for_item ~item_id) with
-             | Ok messages ->
-                 let messages =
-                   List.map ~f:(Comment.to_message user.id) messages
-                 in
-                 Dream.json @@ Messages.Comment.encode_multi messages
-             | Error c -> raise @@ Caqti_error.Exn c))
-
 let of_share request =
   let share_key = Dream.param request "share_key" in
   Uuidm.of_string share_key
@@ -97,13 +103,13 @@ let of_share request =
          Session.handle_with_authorized_user_exn request
            (Share (share_key, shares, `Read))
          @@ fun (User user) ->
-         match%lwt Dream.sql request (Comment.for_share ~share_key) with
-         | Ok messages ->
-             let messages = List.map ~f:(Comment.to_message user.id) messages in
-             Dream.json @@ Messages.Comment.encode_multi messages
-         | Error e ->
-             ignore @@ Utils.Error_handling.log_caqti_error log e;
-             Dream.empty `Internal_Server_Error)
+         let open Lwt_result.Syntax in
+         Lwt_result.get_or_s ~default:(Dream.empty `Internal_Server_Error)
+         @@
+         let* share = Dream.sql request (Share.of_key' ~share_key) in
+         let* messages = Dream.sql request (Comment.for_share share) in
+         let messages = List.map ~f:(Comment.to_message user.id) messages in
+         Dream.json (Messages.Comment.encode_multi messages) |> Lwt_result.ok)
 
 let of_album request =
   let open Lwt.Syntax in

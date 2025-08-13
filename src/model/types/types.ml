@@ -82,6 +82,7 @@ module Item = struct
     owner : Account.t;
     primary_album : Album.t option;
     kind : kind;
+    date_taken : float;
     title : string;
     description : string option;
     source : source;
@@ -111,12 +112,18 @@ module Comment = struct
     item : Item.t;
     (* TODO this is quite wasteful. We should design a way to always retrieve
        the minimum necessary amount of data from the database. *)
+    album_id : int;
+    share_id : int option;
     parent_id : int option;
     deleted : bool;
     post_time : float;
     author : User.id;
     text : string;
   }
+  (** Comments are attached to an image and an album. The same image in
+      different albums will have different comments. Additionnaly a future
+      option might enable different shares of the same album to have distinct
+      comments. *)
 end
 
 module Tag = struct

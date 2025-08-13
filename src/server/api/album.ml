@@ -60,21 +60,37 @@ let upload_image ~config request user album =
     end
   | _ -> Dream.empty `Unauthorized
 
-open Jsont_common
+(* open Jsont_common *)
 
-type add_images_to_album_parameters = Uuidm.t list [@@deriving jsont]
+(* type add_images_to_album_parameters = Uuidm.t list [@@deriving jsont] *)
 
-let add_images_to_album ~config:_ request _album =
+let add_images_to_album ~config:_ request album images_uuids =
   let open Lwt.Syntax in
   let* images =
-    let+ body = Dream.body request in
-    Jsont_bytesrw.decode_string add_images_to_album_parameters_jsont body
+    List.map images_uuids ~f:(fun uuid ->
+        Dream.sql request (Image.find_by_key ~uuid))
+    |> Lwt.all
+    |> Lwt.map
+         (List.fold_left
+            ~f:(fun acc -> function Ok (Some img) -> img :: acc | _ -> acc)
+            ~init:[])
   in
-  match images with
-  | Ok _ -> Dream.empty `OK
-  | Error s ->
-      log.warning (fun l -> l "Bad add_images_to_album_parameters: %s" s);
-      Dream.empty `Unauthorized
-
+  Session.handle_with_authorized_user_exn request
+    (Model.Rights.Album (album, `Add_images images))
+  @@ fun (Registered_user _user) ->
+  let* result =
+    Dream.sql request (fun (module Db : Caqti_lwt.CONNECTION) ->
+        Db.with_transaction (fun () ->
+            Lwt_list.fold_left_s
+              (fun () image ->
+                Image.add_image_to_album (module Db) album image
+                |> Lwt.map ignore)
+              () images
+            |> Lwt_result.ok))
+  in
+  match result with
+  | Ok () -> Dream.redirect ~status:`See_Other request @@ album_route album
+  | _ -> Dream.empty `Internal_Server_Error
+(*
 let add_images ~config request =
-  with_album ~config request ~f:add_images_to_album
+  with_album ~config request ~f:add_images_to_album *)

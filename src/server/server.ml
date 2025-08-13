@@ -82,6 +82,13 @@ let main (config : Config.t) interface port base_url single () =
                  [
                    get "/create" Albums.Create.html;
                    get "/:album_uuid" @@ Album.show ~config;
+                   get "/:album_uuid/:item_key" @@ Album.show ~config;
+                   get "/:album_uuid/add"
+                   @@ Album.add_images_form ~config ~offset:0
+                        ~already_selected_images:[];
+                   post "/:album_uuid/add/:offset"
+                   @@ Album.add_images_form_next ~config;
+                   post "/:album_uuid/add" @@ Album.add_images ~config;
                    get "/:album_uuid/upload" @@ Album.upload_image ~config;
                  ];
                scope "/api" []
@@ -93,15 +100,14 @@ let main (config : Config.t) interface port base_url single () =
                    post "/album/create" @@ Api.Album.create ~config;
                    post "/album/:album_uuid/upload"
                    @@ Album.upload_image_api ~config;
-                   (* post "/album/:album_uuid/add" @@ Api.Album.add_images ~config; *)
                    post "/device-upload" @@ Device.upload ~config;
                    post "/comment/post" @@ Api.Comment.post;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
-                   get "/comments/:item_key" Api.Comment.list;
-                   get "/comments/album/:album_key" Api.Comment.of_album;
+                   get "/album/:album_key/comments" Api.Comment.of_album;
                    get "/share/:share_key/comments" Api.Comment.of_share;
                  ];
                get "/comments/form/:item_key" Views.Comments.show;
+               (* TODO: we should use the api for that *)
                get "/comments/form" not_found;
                get "/comments/form/**" not_found;
                get "/signin" Signin.html;

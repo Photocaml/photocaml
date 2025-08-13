@@ -46,6 +46,10 @@ let navbar user ~can_create_albums ?(always_visible_navbar_items = [])
           ]
         :: [ login ]
     in
+    let additional_menu_items =
+      List.map additional_menu_items ~f:(fun item ->
+          div ~a:[ a_class [ "navbar-item" ] ] item)
+    in
     List.concat [ additional_menu_items; items ]
   in
   let branding =
@@ -76,12 +80,14 @@ let navbar user ~can_create_albums ?(always_visible_navbar_items = [])
       div ~a:[ a_class [ "navbar-menu" ] ] menu_items;
     ]
 
-let make user ~can_create_albums ~css ?(js = []) ~title
+let make request user ~css ?(js = []) ?(site_title = "Photocaml") ~title
     ?(additional_meta_items : Html_types.head_content_fun Tyxml_html.elt list =
       []) ?always_visible_navbar_items ?additional_menu_items ?(body_data = [])
     content =
+  let open Lwt.Syntax in
   let css_href = Format.sprintf "/static/%s" css in
-  let navbar =
+  let+ navbar =
+    let+ can_create_albums = Model.Rights.can_create_albums request user in
     navbar user ~can_create_albums ?always_visible_navbar_items
       ?additional_menu_items title
   in
@@ -100,8 +106,9 @@ let make user ~can_create_albums ~css ?(js = []) ~title
       ()
     :: additional_meta_items
   in
+  let content = div ~a:[ a_class [ "pc-content" ] ] content in
   html
     (head
-       (title (txt "Photocaml"))
+       (title (txt site_title))
        (link ~rel:[ `Stylesheet ] ~href:css_href () :: meta))
-    (body ~a:body_data (navbar :: List.concat [ content; js ]))
+    (body ~a:body_data (navbar :: content :: js))

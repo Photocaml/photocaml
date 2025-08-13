@@ -43,7 +43,11 @@ let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
     marked_for_device_deletion_on = None;
   }
 
-let add_image_to_album db image =
+let add_image_to_album db album image =
+  Schemas.Items_of_album.(
+    insert db { album_id = album.Types.Album.id; item_id = image.id })
+
+let add_local_image_to_album db image =
   let path_in_library =
     Option.get_exn_or "local files should have a  path in library"
       image.source.path_in_library
@@ -59,9 +63,7 @@ let add_image_to_album db image =
   match album with
   | Some album ->
       log.debug (fun log -> log "Found album");
-      Schemas.Items_of_album.(
-        insert db { album_id = album.Types.Album.id; item_id = image.id })
-      |> Lwt_result.map ignore
+      add_image_to_album db album image |> Lwt_result.map ignore
   | None ->
       log.debug (fun log ->
           log "Not found album %S" @@ Fpath.to_string album_path_in_library);
@@ -82,6 +84,12 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
   | Ok None ->
       log.debug (fun log -> log "Image not yet in db\n");
       let* metadata = get_metadata () in
+      let date_taken =
+        let datetime =
+          Metadata.date_time_original_f metadata |> Option.map Ptime.to_float_s
+        in
+        Option.get_or ~default:source.st_ctime datetime
+      in
       let deterministic = Option.is_some config.seed in
       let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
       let img =
@@ -90,6 +98,7 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
           owner_id = owner.id;
           primary_album_id = Some album.id;
           kind = Image;
+          date_taken;
           title = source.filename;
           description = None;
           uuid;
@@ -101,7 +110,7 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
       let* img =
         Utils.Error_handling.lwt_log_caqti_error log @@ insert db img
       in
-      let+ () = add_image_to_album db img in
+      let+ () = add_local_image_to_album db img in
       img
   | Error err -> raise @@ Caqti_error.Exn err
 
@@ -126,12 +135,19 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
   in
   let primary_album_id = Option.map (fun { Types.Album.id; _ } -> id) album in
   let owner_id = user.id in
+  let date_taken =
+    let datetime =
+      Metadata.date_time_original_f metadata |> Option.map Ptime.to_float_s
+    in
+    Option.get_or ~default:source.st_ctime datetime
+  in
   let img =
     {
       id = None;
       owner_id;
       primary_album_id;
       kind = Image;
+      date_taken;
       title = source.filename;
       description = None;
       uuid;
@@ -153,10 +169,15 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
   log.info (fun l -> l "New row: %i" i);
   item
 
+let owned_by_user ?not_in ?limit (user : Account.t) db =
+  let excluded_album = Option.map (fun { Album.id; _ } -> id) not_in in
+  find_by_owner ~owner_id:user.id ?limit ?excluded_album db
+
 let is_image_of_share = is_image_of_share
 let images_of_share = images_of_share
 let images_of_album = images_of_album
 let find_by_key = find_by_key
+let find_by_key' = find_by_key'
 let find_by_path = find_by_path
 let exists_in_primary_album = image_exists_in_primary_album
 

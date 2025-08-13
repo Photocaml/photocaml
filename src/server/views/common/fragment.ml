@@ -1,0 +1,121 @@
+let icon ~name ?(alt = name) size =
+  let open Tyxml.Html in
+  let src = Format.sprintf "/static/icons/%s.svg" name in
+  span ~a:[ a_class [ "icon" ] ] [ img ~src ~alt ~a:[ a_width size ] () ]
+
+let panel ~title ?c:_ ?a:_ l =
+  let title_ = title in
+  let open Tyxml.Html in
+  let heading = p ~a:[ a_class [ "panel-heading" ] ] [ txt title_ ] in
+  Tag.panel (heading :: l)
+
+let comment ~media_left { Messages.Comment.id; text; username; editor; _ } =
+  let open Tyxml.Html in
+  let delete =
+    if not editor then []
+    else
+      [
+        div
+          ~a:[ a_class [ "media-right" ] ]
+          [
+            button
+              ~a:
+                [
+                  a_class [ "delete" ];
+                  a_user_data "delete-id" (string_of_int id);
+                ]
+              [];
+          ];
+      ]
+  in
+  div
+    ~a:[ a_class [ "box" ] ]
+    [
+      article
+        ~a:[ a_class [ "media" ] ]
+        (media_left
+        :: div
+             ~a:[ a_class [ "media-content" ] ]
+             [
+               p [ strong ~a:[ a_class [ "username" ] ] [ txt username ] ];
+               p ~a:[ a_class [ "comment_text" ] ] [ txt text ];
+             ]
+        :: delete);
+    ]
+
+let comment_with_thumbnail ~key ~src =
+  let media_left =
+    let open Tyxml.Html in
+    let anchor = Format.sprintf "#%s" key in
+    div
+      ~a:[ a_class [ "media-left" ] ]
+      [
+        a
+          ~a:
+            [
+              a_href anchor;
+              a_user_data "link-type" "item";
+              a_user_data "item-key" key;
+            ]
+          [
+            img ~src ~alt:""
+              ~a:[ a_class [ "image"; "is-64x64"; "thumb-cropped" ] ]
+              ();
+          ];
+      ]
+  in
+  comment ~media_left
+
+let comment =
+  let media_left =
+    let open Tyxml.Html in
+    div
+      ~a:[ a_class [ "media-left" ] ]
+      [
+        img ~src:"/static/icons/incognito-circle.svg" ~alt:""
+          ~a:[ a_class [ "image"; "is-32x32" ] ]
+          ();
+      ]
+  in
+  comment ~media_left
+
+let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
+  let open Tyxml.Html in
+  let badge =
+    let c = if comment_count > 0 then [ "visible" ] else [] in
+    div
+      ~a:
+        [
+          a_class ("comment-count" :: "tag" :: "is-white" :: "is-rounded" :: c);
+        ]
+      [
+        button
+          ~a:
+            [
+              (* a_href anchor; *)
+              a_user_data "link-type" "item";
+              a_user_data "item-key" key;
+            ]
+          [ txt @@ "💬 " ^ string_of_int comment_count ];
+      ]
+  in
+  let overlay =
+    div
+      ~a:[ a_class [ "item-overlay" ] ]
+      [
+        div ~a:[ a_class [ "item-overlay-row" ] ] [];
+        div ~a:[ a_class [ "item-overlay-row" ] ] [ badge ];
+      ]
+  in
+  let data_attributes = Gallery_utils.data_attributes item in
+  a
+    ~a:
+      (a_id (Format.sprintf "thumb-%s" key)
+      :: a_class [ "pswp-gallery__item"; "item" ]
+      :: a_href src :: a_target "_blank" :: data_attributes)
+    [
+      img
+        ~a:[ a_class [ "thumb" ]; a_loading `Lazy ]
+        ~src:msrc ~alt:"Thumbnail" ();
+      overlay;
+    ]

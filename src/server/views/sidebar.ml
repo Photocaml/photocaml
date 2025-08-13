@@ -1,4 +1,4 @@
-open Common.Html_utils
+open Common
 
 let alert_template =
   let open Tyxml.Html in

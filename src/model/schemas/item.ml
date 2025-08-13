@@ -8,6 +8,7 @@ module Schema = struct
       owner_id INTEGER NOT NULL,
       primary_album INTEGER DEFAULT NULL,
       kind VARCHAR(255) NOT NULL,
+      date_taken FLOAT NOT NULL,
       title VARCHAR(255) NOT NULL,
       description TEXT DEFAULT NULL,
       filename VARCHAR(255) NOT NULL,
@@ -28,7 +29,8 @@ module Schema = struct
 
   let type_v1 =
     Caqti_type.Std.(
-      t9 (option int) octets int (option int) string string (option string)
+      t10 (option int) octets int (option int) string float string
+        (option string)
         (t9 string (option fpath) int float float string int (option float)
            (option float))
         octets)
@@ -53,6 +55,7 @@ type t = {
   owner_id : int;
   primary_album_id : int option;
   kind : Types.Item.kind;
+  date_taken : float;
   title : string;
   description : string option;
   source : Types.Item.source;
@@ -71,6 +74,7 @@ module Query = struct
           owner_id;
           primary_album_id;
           kind;
+          date_taken;
           title;
           description;
           source =
@@ -95,6 +99,7 @@ module Query = struct
           owner_id,
           primary_album_id,
           kind,
+          date_taken,
           title,
           description,
           ( filename,
@@ -114,6 +119,7 @@ module Query = struct
           owner_id,
           primary_album_id,
           kind,
+          date_taken,
           title,
           description,
           ( filename,
@@ -139,6 +145,7 @@ module Query = struct
           owner_id;
           primary_album_id;
           kind;
+          date_taken;
           title;
           description;
           source =
@@ -162,14 +169,14 @@ module Query = struct
 
   let insert =
     (caqti_type ->! int)
-    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING \
-        items.id"
+    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) \
+        RETURNING items.id"
 
   let update =
     (caqti_type ->. unit)
     @@ "UPDATE items SET \
-        (uuid,owner_id,primary_album,kind,title,description,filename,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,deleted_on,marked_for_device_deletion_on,metadata) \
-        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) WHERE \
+        (uuid,owner_id,primary_album,kind,date_taken,title,description,filename,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,deleted_on,marked_for_device_deletion_on,metadata) \
+        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) WHERE \
         items.id = $1"
 
   let select_by_id =
@@ -192,6 +199,35 @@ module Query = struct
        \  INNER JOIN accounts ON accounts.id = items.owner_id\n\
        \  INNER JOIN albums ON albums.id = items.primary_album\n\
        \  WHERE items.uuid IS ?"
+
+  let select_by_owner ~excluded_album ?(limit = 50) ~offset () =
+    let open Caqti_query in
+    let base_query =
+      of_string_exn
+        "SELECT items.*,accounts.*,albums.* FROM items \n\
+        \  INNER JOIN accounts ON accounts.id = items.owner_id\n\
+        \  INNER JOIN albums ON albums.id = items.primary_album\n\
+        \  WHERE items.owner_id IS ?"
+    in
+    let int i = V (Caqti_type.Field.Int, i) in
+    let order_by = L " ORDER BY items.date_taken DESC" in
+    let limit = S [ L " LIMIT "; int limit; L " OFFSET "; int offset ] in
+    Caqti_request.create Caqti_type.int full Caqti_mult.zero_or_more @@ fun _ ->
+    match excluded_album with
+    | None -> S [ base_query; order_by; limit ]
+    | Some id ->
+        S
+          [
+            base_query;
+            L
+              " AND NOT EXISTS (SELECT 1 FROM items_of_album\n\
+              \                 WHERE items_of_album.item_id = items.id\n\
+              \                 AND items_of_album.album_id = ";
+            V (Caqti_type.Field.Int, id);
+            L ")";
+            order_by;
+            limit;
+          ]
 
   let images_of_share =
     (octets ->* full)
@@ -238,7 +274,7 @@ open Lwt_result.Syntax
 let t = Query.caqti_type
 
 let to_item
-    ( { id; uuid; title; description; kind; source; metadata; _ },
+    ( { id; uuid; title; description; kind; date_taken; source; metadata; _ },
       owner,
       primary_album ) =
   let id = Option.get_exn_or "Item must have an id" id in
@@ -250,6 +286,7 @@ let to_item
     title;
     description;
     kind;
+    date_taken;
     source;
     metadata;
   }
@@ -263,6 +300,7 @@ let to_db_repr
       title;
       description;
       kind;
+      date_taken;
       source;
       metadata;
     } =
@@ -277,6 +315,7 @@ let to_db_repr
     title;
     description;
     kind;
+    date_taken;
     source;
     metadata;
   }
@@ -310,6 +349,19 @@ let find_by_path (module DB : Caqti_lwt.CONNECTION) ~path =
 let find_by_key (module DB : Caqti_lwt.CONNECTION) ~uuid =
   let+ result = DB.find_opt Query.select_by_key (Uuidm.to_binary_string uuid) in
   Option.map to_item result
+
+let find_by_key' (module DB : Caqti_lwt.CONNECTION) ~uuid =
+  let+ result = DB.find Query.select_by_key (Uuidm.to_binary_string uuid) in
+  to_item result
+
+let find_by_owner ~owner_id ?excluded_album ?limit ~offset
+    (module DB : Caqti_lwt.CONNECTION) =
+  let+ images =
+    DB.collect_list
+      Query.(select_by_owner ~excluded_album ?limit ~offset ())
+      owner_id
+  in
+  List.map images ~f:to_item
 
 let is_image_of_share ~image_id (share : Share.t)
     (module Db : Caqti_lwt.CONNECTION) =
