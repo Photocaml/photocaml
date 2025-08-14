@@ -9,9 +9,11 @@ const portrait = () => window.innerHeight > window.innerWidth
 const options = {
   gallery: '#gallery',
   appendToEl: document.querySelector('#photoswipe'),
-  children: 'a',
+  children: 'div.item',
   counter: false,
-  pswpModule: () => import('/static/photoswipe.esm.min.js'),
+  showHideAnimationType: 'zoom',
+  pswpModule: () =>
+    import('/static/photoswipe.esm.min.js'),
 
   returnFocus: false,
   bgOpacity: 0.94,

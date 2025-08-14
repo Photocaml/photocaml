@@ -108,14 +108,17 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
       ]
   in
   let data_attributes = Gallery_utils.data_attributes item in
-  a
-    ~a:
-      (a_id (Format.sprintf "thumb-%s" key)
-      :: a_class [ "pswp-gallery__item"; "item" ]
-      :: a_href src :: a_target "_blank" :: data_attributes)
+  div
+    ~a:[ a_class [ "pswp-gallery__item"; "item"; "is-clickable" ] ]
     [
-      img
-        ~a:[ a_class [ "thumb" ]; a_loading `Lazy ]
-        ~src:msrc ~alt:"Thumbnail" ();
+      a
+        ~a:
+          (a_id (Format.sprintf "thumb-%s" key)
+          :: a_href src :: a_target "_blank" :: data_attributes)
+        [
+          img
+            ~a:[ a_class [ "thumb" ]; a_loading `Lazy ]
+            ~src:msrc ~alt:"Thumbnail" ();
+        ];
       overlay;
     ]

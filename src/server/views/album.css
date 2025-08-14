@@ -95,13 +95,13 @@
     }
 }
 
-[data-orientation="horizontal"] {
+div:has(> [data-orientation="horizontal"]) {
     grid-column-end: span 2;
     grid-row-end: span 1;
     width: 20rem;
 }
 
-[data-orientation="vertical"] {
+div:has(> [data-orientation="vertical"]) {
     grid-column-end: span 1;
     grid-row-end: span 2;
     height: 20rem;
