@@ -29,16 +29,20 @@ let gallery_item ~checked ({ Messages.Image.key; src; msrc; _ } as item) =
          input ~a ());
       ]
   in
-  a
-    ~a:
-      (a_id (Format.sprintf "thumb-%s" key)
-      :: a_class [ "pswp-gallery__item"; "item" ]
-      :: a_href src :: a_target "_blank" :: data_attributes)
+  div
+    ~a:[ a_class [ "pswp-gallery__item"; "item"; "is-clickable" ] ]
     [
-      img
-        ~a:[ a_class [ "thumb" ]; a_loading `Lazy ]
-        ~src:msrc ~alt:"Thumbnail" ();
+      a
+        ~a:
+          (a_id (Format.sprintf "thumb-%s" key)
+          :: a_href src :: a_target "_blank" :: data_attributes)
+        [
+          img
+            ~a:[ a_class [ "thumb" ]; a_loading `Lazy ]
+            ~src:msrc ~alt:item.filename ();
+        ];
       form;
+      (* todo reuse overlay and functions from fragment *)
     ]
 
 let html config request ~offset user album ~already_selected_images =

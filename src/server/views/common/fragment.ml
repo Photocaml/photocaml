@@ -86,36 +86,100 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
     div
       ~a:
         [
-          a_class ("comment-count" :: "tag" :: "is-white" :: "is-rounded" :: c);
+          a_class
+            ("action-button" :: "tag" :: "is-white" :: "is-medium"
+           :: "is-rounded" :: "is-hoverable" :: c);
         ]
       [
-        button
-          ~a:
-            [
-              (* a_href anchor; *)
-              a_user_data "link-type" "item";
-              a_user_data "item-key" key;
-            ]
+        a
+          ~a:[ a_user_data "link-type" "item"; a_user_data "item-key" key ]
           [ txt @@ "💬 " ^ string_of_int comment_count ];
       ]
+  in
+  let download =
+    let full_filename =
+      let max_size = string_of_int (max item.width item.height) in
+      String.concat ~sep:"."
+      @@
+      match List.rev (String.split_on_char ~by:'.' item.filename) with
+      | ext :: name -> List.rev_append name [ max_size; ext ]
+      | name -> List.rev_append name [ max_size ]
+    in
+    [
+      div
+        ~a:
+          [
+            a_class
+              [
+                "action-button";
+                "tag";
+                "is-white";
+                "is-medium";
+                "is-rounded";
+                "is-hoverable";
+              ];
+          ]
+        [
+          a
+            ~a:
+              [
+                a_href src;
+                a_download (Some full_filename);
+                a_onclick "event.stopPropagation();";
+                a_title "Télécharger l'image";
+              ]
+            [ txt @@ "💾" ];
+        ];
+      div
+        ~a:
+          [
+            a_class
+              [
+                "action-button";
+                "tag";
+                "is-white";
+                "is-medium";
+                "is-rounded";
+                "is-hoverable";
+              ];
+          ]
+        [
+          a
+            ~a:
+              [
+                a_href item.original_src;
+                a_download (Some item.filename);
+                a_onclick "event.stopPropagation();";
+                a_title "Télécharger l'image originale";
+              ]
+            [ txt @@ "💾 ⭐️" ];
+        ];
+    ]
   in
   let overlay =
     div
       ~a:[ a_class [ "item-overlay" ] ]
       [
-        div ~a:[ a_class [ "item-overlay-row" ] ] [];
+        div ~a:[ a_class [ "item-overlay-row" ] ] download;
         div ~a:[ a_class [ "item-overlay-row" ] ] [ badge ];
       ]
   in
   let data_attributes = Gallery_utils.data_attributes item in
-  a
+  div
     ~a:
-      (a_id (Format.sprintf "thumb-%s" key)
-      :: a_class [ "pswp-gallery__item"; "item" ]
-      :: a_href src :: a_target "_blank" :: data_attributes)
+      [
+        a_class [ "pswp-gallery__item"; "item"; "is-clickable" ];
+        a_user_data "img-key" key;
+      ]
     [
-      img
-        ~a:[ a_class [ "thumb" ]; a_loading `Lazy ]
-        ~src:msrc ~alt:"Thumbnail" ();
+      a
+        ~a:
+          (a_id (Format.sprintf "thumb-%s" key)
+          :: a_href src :: a_target "_blank" :: data_attributes)
+        [
+          img
+            ~a:[ a_class [ "thumb" ]; a_loading `Lazy ]
+            ~src:msrc ~alt:item.filename ();
+        ];
       overlay;
     ]

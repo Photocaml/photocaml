@@ -59,19 +59,21 @@
         & .item-overlay-row {
             display: flex;
             flex-direction: row;
+            justify-content: flex-end;
             width: 100%;
-            padding: 0.25rem;
+            padding: 0.5rem;
+            gap: 0.5rem;
             &>* {
                 opacity: 0;
+                transition: opacity 0.35s 0.125s ease-out;
             }
         }
-        & .comment-count {
+        & .action-button {
             align-self: flex-end;
             border: solid 1px darkgray;
             &:hover {
                 border: solid 1px white;
             }
-            transition: opacity 0.25s ease-out;
             & button {
                 all: unset;
             }
@@ -95,13 +97,13 @@
     }
 }
 
-[data-orientation="horizontal"] {
+div:has(> [data-orientation="horizontal"]) {
     grid-column-end: span 2;
     grid-row-end: span 1;
     width: 20rem;
 }
 
-[data-orientation="vertical"] {
+div:has(> [data-orientation="vertical"]) {
     grid-column-end: span 1;
     grid-row-end: span 2;
     height: 20rem;

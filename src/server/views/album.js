@@ -9,9 +9,11 @@ const portrait = () => window.innerHeight > window.innerWidth
 const options = {
   gallery: '#gallery',
   appendToEl: document.querySelector('#photoswipe'),
-  children: 'a',
+  children: 'div.item',
   counter: false,
-  pswpModule: () => import('/static/photoswipe.esm.min.js'),
+  showHideAnimationType: 'zoom',
+  pswpModule: () =>
+    import('/static/photoswipe.esm.min.js'),
 
   returnFocus: false,
   bgOpacity: 0.94,
@@ -69,8 +71,7 @@ lightbox.on('uiRegister', function () {
         // is already on when launching the viewer
         e.target.src = '/static/icons/fullscreen-exit.svg';
         document.documentElement.requestFullscreen()
-      }
-      else {
+      } else {
         // FIXME: the icon should also change when fullscreen
         // without clicking the button
         e.target.src = '/static/icons/fullscreen.svg';
