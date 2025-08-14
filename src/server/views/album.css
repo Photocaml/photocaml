@@ -63,6 +63,7 @@
             padding: 0.25rem;
             &>* {
                 opacity: 0;
+                transition: opacity 0.35s 0.25s ease-out;
             }
         }
         & .comment-count {
@@ -71,9 +72,14 @@
             &:hover {
                 border: solid 1px white;
             }
-            transition: opacity 0.25s ease-out;
             & button {
                 all: unset;
+            }
+        }
+        & .download-button {
+            & button {
+                font-size: 0.75rem;
+                width: 1rem;
             }
         }
         &:hover .item-overlay-row>*,

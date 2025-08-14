@@ -89,21 +89,38 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
           a_class ("comment-count" :: "tag" :: "is-white" :: "is-rounded" :: c);
         ]
       [
-        button
+        a
+          ~a:[ a_user_data "link-type" "item"; a_user_data "item-key" key ]
+          [ txt @@ "💬 " ^ string_of_int comment_count ];
+      ]
+  in
+  let download =
+    let full_filename =
+      let max_size = string_of_int (max item.width item.height) in
+      String.concat ~sep:"."
+      @@
+      match List.rev (String.split_on_char ~by:'.' item.filename) with
+      | ext :: name -> List.rev_append name [ max_size; ext ]
+      | name -> List.rev_append name [ max_size ]
+    in
+    div
+      ~a:[ a_class [ "download-button"; "tag"; "is-white"; "is-rounded" ] ]
+      [
+        a
           ~a:
             [
-              (* a_href anchor; *)
-              a_user_data "link-type" "item";
-              a_user_data "item-key" key;
+              a_href src;
+              a_download (Some full_filename);
+              a_onclick "event.stopPropagation();";
             ]
-          [ txt @@ "💬 " ^ string_of_int comment_count ];
+          [ txt @@ "💾" ];
       ]
   in
   let overlay =
     div
       ~a:[ a_class [ "item-overlay" ] ]
       [
-        div ~a:[ a_class [ "item-overlay-row" ] ] [];
+        div ~a:[ a_class [ "item-overlay-row" ] ] [ download ];
         div ~a:[ a_class [ "item-overlay-row" ] ] [ badge ];
       ]
   in

@@ -13,10 +13,12 @@ let prepare_image ~comment_count ~config (image : Image.t) =
   let maxZoomWidth = int_of_float (float_of_int maxWidth *. 4.) in
   let tileUrl = Format.sprintf "%s/{x}/{y}/{z}" @@ Route.item image Tiles in
   let key = Utils.Uuid.to_string image.uuid in
+  let filename = image.source.filename in
   Messages.Image.
     {
       key;
       src;
+      filename;
       width;
       height;
       msrc;
