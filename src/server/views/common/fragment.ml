@@ -88,7 +88,7 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
         [
           a_class
             ("action-button" :: "tag" :: "is-white" :: "is-medium"
-           :: "is-rounded" :: c);
+           :: "is-rounded" :: "is-hoverable" :: c);
         ]
       [
         a
@@ -110,7 +110,14 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
         ~a:
           [
             a_class
-              [ "action-button"; "tag"; "is-white"; "is-medium"; "is-rounded" ];
+              [
+                "action-button";
+                "tag";
+                "is-white";
+                "is-medium";
+                "is-rounded";
+                "is-hoverable";
+              ];
           ]
         [
           a
@@ -127,7 +134,14 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
         ~a:
           [
             a_class
-              [ "action-button"; "tag"; "is-white"; "is-medium"; "is-rounded" ];
+              [
+                "action-button";
+                "tag";
+                "is-white";
+                "is-medium";
+                "is-rounded";
+                "is-hoverable";
+              ];
           ]
         [
           a
