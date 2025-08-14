@@ -166,7 +166,11 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
   in
   let data_attributes = Gallery_utils.data_attributes item in
   div
-    ~a:[ a_class [ "pswp-gallery__item"; "item"; "is-clickable" ] ]
+    ~a:
+      [
+        a_class [ "pswp-gallery__item"; "item"; "is-clickable" ];
+        a_user_data "img-key" key;
+      ]
     [
       a
         ~a:
