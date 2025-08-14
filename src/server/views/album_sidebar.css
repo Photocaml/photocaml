@@ -1,7 +1,6 @@
 :root {
     /* Size of the sidebar in landscape mode */
     --sidebar-h-width: 24rem;
-
     /* Size of the sidebar in portrait mode */
     --sidebar-v-height: 40%;
 }
@@ -30,45 +29,35 @@
 }
 
 @media screen and (orientation:landscape) {
-
     .pswp {
         transition: right 0.25s ease-out;
     }
-
     #sidebar {
         transition: right 0.25s ease-out;
     }
-
     .sidebar-open .pswp {
         right: var(--sidebar-h-width);
     }
-
     .sidebar-open #sidebar {
         right: 0;
     }
-
 }
 
 @media screen and (orientation:portrait) {
-
     .pswp {
         transition: max-height 0.25s ease-out;
     }
-
     #sidebar {
         right: 0;
         top: 100%;
-        width:100%;
+        width: 100%;
         height: var(--sidebar-v-height);
         transition: top 0.25s ease-out;
     }
-
     .sidebar-open #sidebar {
         top: calc(100% - var(--sidebar-v-height));
     }
-
     .sidebar-open .pswp {
         max-height: calc(100% - var(--sidebar-v-height));
     }
-
- }
+}

@@ -71,8 +71,7 @@ lightbox.on('uiRegister', function () {
         // is already on when launching the viewer
         e.target.src = '/static/icons/fullscreen-exit.svg';
         document.documentElement.requestFullscreen()
-      }
-      else {
+      } else {
         // FIXME: the icon should also change when fullscreen
         // without clicking the button
         e.target.src = '/static/icons/fullscreen.svg';
