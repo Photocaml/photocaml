@@ -161,7 +161,7 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
         [
           img
             ~a:[ a_class [ "thumb" ]; a_loading `Lazy ]
-            ~src:msrc ~alt:"Thumbnail" ();
+            ~src:msrc ~alt:item.filename ();
         ];
       overlay;
     ]
