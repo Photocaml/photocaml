@@ -50,6 +50,7 @@ module Image = struct
     type t = {
       key : string;
       src : string;
+      original_src : string;
       filename : string;
       width : int;
       height : int;

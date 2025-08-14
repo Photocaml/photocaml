@@ -86,7 +86,9 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
     div
       ~a:
         [
-          a_class ("comment-count" :: "tag" :: "is-white" :: "is-rounded" :: c);
+          a_class
+            ("action-button" :: "tag" :: "is-white" :: "is-medium"
+           :: "is-rounded" :: c);
         ]
       [
         a
@@ -103,24 +105,48 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
       | ext :: name -> List.rev_append name [ max_size; ext ]
       | name -> List.rev_append name [ max_size ]
     in
-    div
-      ~a:[ a_class [ "download-button"; "tag"; "is-white"; "is-rounded" ] ]
-      [
-        a
-          ~a:
-            [
-              a_href src;
-              a_download (Some full_filename);
-              a_onclick "event.stopPropagation();";
-            ]
-          [ txt @@ "💾" ];
-      ]
+    [
+      div
+        ~a:
+          [
+            a_class
+              [ "action-button"; "tag"; "is-white"; "is-medium"; "is-rounded" ];
+          ]
+        [
+          a
+            ~a:
+              [
+                a_href src;
+                a_download (Some full_filename);
+                a_onclick "event.stopPropagation();";
+                a_title "Télécharger l'image";
+              ]
+            [ txt @@ "💾" ];
+        ];
+      div
+        ~a:
+          [
+            a_class
+              [ "action-button"; "tag"; "is-white"; "is-medium"; "is-rounded" ];
+          ]
+        [
+          a
+            ~a:
+              [
+                a_href item.original_src;
+                a_download (Some item.filename);
+                a_onclick "event.stopPropagation();";
+                a_title "Télécharger l'image originale";
+              ]
+            [ txt @@ "💾 ⭐️" ];
+        ];
+    ]
   in
   let overlay =
     div
       ~a:[ a_class [ "item-overlay" ] ]
       [
-        div ~a:[ a_class [ "item-overlay-row" ] ] [ download ];
+        div ~a:[ a_class [ "item-overlay-row" ] ] download;
         div ~a:[ a_class [ "item-overlay-row" ] ] [ badge ];
       ]
   in

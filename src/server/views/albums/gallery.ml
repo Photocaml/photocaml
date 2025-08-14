@@ -5,6 +5,7 @@ module Cache = Files.Cache
 let prepare_image ~comment_count ~config (image : Image.t) =
   let src = Route.item image Full in
   let msrc = Route.item image Thumbnail in
+  let original_src = Route.item image Source in
   (* todo, this is ugly *)
   let width = fst @@ Cache.full_size ~config image in
   let height = snd @@ Cache.full_size ~config image in
@@ -18,6 +19,7 @@ let prepare_image ~comment_count ~config (image : Image.t) =
     {
       key;
       src;
+      original_src;
       filename;
       width;
       height;
