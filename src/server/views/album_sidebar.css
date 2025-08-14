@@ -15,8 +15,8 @@
     right: calc(var(--sidebar-h-width) * -1);
     width: var(--sidebar-h-width);
     height: 100%;
-    z-index:99999998;
-    background-color: #000c;
+    z-index: 99999998;
+    background-color: #000F;
 }
 
 #sidebar .box {
