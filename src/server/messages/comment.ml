@@ -7,7 +7,7 @@ type t = {
   username : string;
   editor : bool;
 }
-[@@deriving yojson]
+[@@deriving yojson, jsont]
 
 let dummy =
   {

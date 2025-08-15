@@ -65,7 +65,7 @@ module Image = struct
       thumbCropped : string;
       comment_count : int;
     }
-    [@@deriving yojson]
+    [@@deriving yojson, jsont]
   end
 
   include T

@@ -94,7 +94,7 @@ let delete request =
       | Ok () -> Dream.empty `No_Content
       | _ -> Dream.empty `Unauthorized)
 
-let of_share request =
+let with_auth_and_share request f =
   let share_key = Dream.param request "share_key" in
   Uuidm.of_string share_key
   |> Option.map_or ~default:(Dream.empty `Bad_Request) (fun share_key ->
@@ -107,9 +107,21 @@ let of_share request =
          Lwt_result.get_or_s ~default:(Dream.empty `Internal_Server_Error)
          @@
          let* share = Dream.sql request (Share.of_key' ~share_key) in
-         let* messages = Dream.sql request (Comment.for_share share) in
-         let messages = List.map ~f:(Comment.to_message user.id) messages in
-         Dream.json (Messages.Comment.encode_multi messages) |> Lwt_result.ok)
+         f user share)
+
+let of_share request =
+  with_auth_and_share request @@ fun user share ->
+  let open Lwt_result.Syntax in
+  let* messages = Dream.sql request (Comment.for_share share) in
+  let messages = List.map ~f:(Comment.to_message user.id) messages in
+  Dream.json (Messages.Comment.encode_multi messages) |> Lwt_result.ok
+
+let of_share_live request =
+  with_auth_and_share request @@ fun user share ->
+  let open Lwt_result.Syntax in
+  let* messages = Dream.sql request (Comment.for_share share) in
+  let messages = List.map ~f:(Comment.to_message user.id) messages in
+  Dream.json (Messages.Comment.encode_multi messages) |> Lwt_result.ok
 
 let of_album request =
   let open Lwt.Syntax in
