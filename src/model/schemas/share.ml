@@ -8,7 +8,7 @@ type t = {
 }
 
 let print fmt t =
-  let key = Utils.Uuid.to_string t.key in
+  let key = Uuidm.to_string t.key in
   Format.fprintf fmt "%s\t%s" key t.album.name
 
 module Schema = struct

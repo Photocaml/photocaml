@@ -13,7 +13,7 @@ let handler ~config (request : Dream.request) =
   match%lwt Dream.sql request (Model.Share.of_key ~share_key) with
   | Ok (Some share) -> (
       (* We add the share key to the session *)
-      let key = Utils.Uuid.to_string share_key in
+      let key = Uuidm.to_string share_key in
       log.debug (fun log -> log "Adding share key to session %s" key);
       let session = Session.of_request request in
       let%lwt () = Session.add_share session ~share_key:key in

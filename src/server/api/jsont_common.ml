@@ -3,5 +3,5 @@ module Uuidm = struct
 
   let jsont =
     let dec v = Uuidm.of_string v |> Option.get_exn_or "Bad uuid" in
-    Jsont.(map ~enc:Utils.Uuid.to_string string ~dec)
+    Jsont.(map ~enc:Uuidm.to_string string ~dec)
 end

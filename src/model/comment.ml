@@ -11,7 +11,7 @@ let to_message (user : Types.User.id) { text; id; item; author; _ } =
         | Anonymous { id; _ } when String.equal author_id id -> true
         | _ -> false
       in
-      let item_key = Utils.Uuid.to_string item.uuid in
+      let item_key = Uuidm.to_string item.uuid in
       { Messages.Comment.id; item_key; text; username; editor }
   | Registered { id = author_id; username; _ } ->
       let editor =
@@ -19,7 +19,7 @@ let to_message (user : Types.User.id) { text; id; item; author; _ } =
         | Registered { id; _ } when Int.equal author_id id -> true
         | _ -> false
       in
-      let item_key = Utils.Uuid.to_string item.uuid in
+      let item_key = Uuidm.to_string item.uuid in
       { Messages.Comment.id; item_key; text; username; editor }
 
 let insert (item : Image.t) (album : Album.t) share ~body author db =

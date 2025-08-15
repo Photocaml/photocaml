@@ -34,7 +34,7 @@ module Multipart = struct
 
   let stream_file request ~temp_dir item_uuid =
     (* TODO enforce max file size and user quota *)
-    let temp_file = Fpath.(temp_dir / Utils.Uuid.to_string item_uuid) in
+    let temp_file = Fpath.(temp_dir / Uuidm.to_string item_uuid) in
     let temp_file_str = Fpath.to_string temp_file in
     Lwt_io.with_file ~mode:Output
       ~flags:[ O_WRONLY; O_CREAT; O_TRUNC; O_NONBLOCK ]
@@ -86,7 +86,7 @@ module Multipart = struct
         end
         else
           let deterministic = Config.is_deterministic config in
-          let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
+          let uuid = Uuidm.new_random_uuid_v7 ~deterministic () in
           let* temp_file = stream_file request ~temp_dir uuid in
           match temp_file with
           | None -> get_images ()

@@ -41,9 +41,7 @@ let log = sub_log "photocaml.config"
 
 let make log_level seed library_folder =
   let () =
-    match seed with
-    | Some seed -> Utils.Uuid.init ~seed ()
-    | None -> Utils.Uuid.init ()
+    match seed with Some seed -> Uuidm.init ~seed () | None -> Uuidm.init ()
   in
   Dream.initialize_log ~level:log_level ();
   List.iter !sub_logs ~f:(Fun.flip Dream.set_log_level log_level);

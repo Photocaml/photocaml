@@ -47,7 +47,7 @@ let time ~name ~log ~f =
   log (Format.sprintf "%s took %fs" name (Sys.time () -. before));
   return
 
-module Uuid = Uuid
+(* module Uuid = Uuid *)
 
 module Argon2 : sig
   include module type of Argon2

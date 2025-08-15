@@ -79,7 +79,7 @@ let check_policy (type b) request user (action : b action) :
       else None
   | Share (share_key, shares, (`Read | `Comment)), id ->
       let share_is_allowed =
-        String.Set.mem (Utils.Uuid.to_string share_key) shares
+        String.Set.mem (Uuidm.to_string share_key) shares
       in
       if not share_is_allowed then Lwt_result.return None
       else Lwt_result.return (Some (User { id }))

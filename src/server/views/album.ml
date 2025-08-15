@@ -55,7 +55,7 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
     ::
     (if not can_edit_album then []
      else
-       let album_uuid = Utils.Uuid.to_string album.uuid in
+       let album_uuid = Uuidm.to_string album.uuid in
        [
          [
            a
@@ -81,7 +81,7 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
     let comments =
       log.debug (fun l -> l "Found %i comments" (List.length all_comments));
       List.map all_comments ~f:(fun (c : Comment.t) ->
-          let key = Utils.Uuid.to_string c.item.uuid in
+          let key = Uuidm.to_string c.item.uuid in
           let src = Route.item c.item Thumbnail in
           Comment.to_message user c |> Fragment.comment_with_thumbnail ~key ~src)
     in
@@ -98,10 +98,7 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
   in
   let body_data =
     if is_share then [ ("share-key", share_key) ]
-    else
-      [
-        ("album-key", Utils.Uuid.to_string album.uuid); ("share-key", share_key);
-      ]
+    else [ ("album-key", Uuidm.to_string album.uuid); ("share-key", share_key) ]
   in
   let additional_meta_items =
     match !current_item with

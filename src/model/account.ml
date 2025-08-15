@@ -66,9 +66,7 @@ let create ~config db ?(active = true) ~username ~local ~email ?email_verified
   in
   let date_created = Unix.time () in
   let uuid =
-    Utils.Uuid.new_random_uuid_v7
-      ~deterministic:(Config.is_deterministic config)
-      ()
+    Uuidm.new_random_uuid_v7 ~deterministic:(Config.is_deterministic config) ()
   in
   let+ user =
     create db ~uuid ~active ~username ~is_local:local ~password ~email

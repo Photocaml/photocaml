@@ -20,9 +20,7 @@ let show ~config request ({ Model.Album.id = album_id; _ } as album) =
       in
       let* shares = Dream.sql request (Model.Share.with_album ~album) in
       let share_key =
-        match shares with
-        | Ok (s :: _) -> s.key |> Utils.Uuid.to_string
-        | _ -> ""
+        match shares with Ok (s :: _) -> s.key |> Uuidm.to_string | _ -> ""
       in
       let context =
         (* todo: why are we doing that ? *)

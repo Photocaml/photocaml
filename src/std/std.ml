@@ -31,3 +31,8 @@ module Lwt_result = struct
   let get_or_s ~default t =
     Lwt.bind t @@ function Ok v -> Lwt.return v | Error _ -> default
 end
+
+module Uuidm = struct
+  include Uuidm
+  include Uuid
+end
