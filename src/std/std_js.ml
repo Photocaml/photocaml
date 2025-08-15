@@ -2,6 +2,8 @@
 
 include ContainersLabels
 
+let () = Hashtbl.randomize ()
+
 module String = struct
   include String
   module Map : Map.S with type key = string = Map.Make (String)

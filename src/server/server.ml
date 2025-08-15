@@ -19,7 +19,6 @@ let stop : unit Lwt_mvar.t = Lwt_mvar.create_empty ()
 (* Todo: For more thorough protection, generate CSRF tokens with Dream.csrf_token, send them to the client (for instance, in <meta> tags of a single-page application), and require their presence in an X-CSRF-Token: header. *)
 let main (config : Config.t) interface port base_url single () =
   Utils.try_libev log ();
-  Hashtbl.randomize ();
   let single_middleware =
     if single then (* If single, we stop after the first request *)
       fun m req ->
