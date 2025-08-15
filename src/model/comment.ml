@@ -3,6 +3,15 @@ open Schemas.Comment
 
 let log = Config.sub_log "model"
 
+module Publication = Hermes.Make_publication (struct
+  module Key = Int
+
+  type t = Messages.Comment.t
+
+  let name = "comments"
+  let load_initial_values () = []
+end)
+
 let to_message (user : Types.User.id) { text; id; item; author; _ } =
   match author with
   | Anonymous { id = author_id; username; _ } ->

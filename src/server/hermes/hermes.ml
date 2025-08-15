@@ -7,15 +7,6 @@ module type Publication_desc = sig
   val load_initial_values : unit -> t list
 end
 
-module Comments = struct
-  module Key = Uuidm
-
-  type t = Messages.Comment.t
-
-  let name = "comments"
-  let load_initial_values () = []
-end
-
 module type Publication = sig
   module Desc : Publication_desc
 
@@ -74,5 +65,3 @@ module Make_publication (Desc : Publication_desc) :
 
   include Pub
 end
-
-module C = Make_publication (Comments)

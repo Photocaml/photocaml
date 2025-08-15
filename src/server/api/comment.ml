@@ -119,6 +119,11 @@ let of_share request =
 let of_share_live request =
   with_auth_and_share request @@ fun user share ->
   let open Lwt_result.Syntax in
+  let _subscription =
+    Comment.Publication.subscribe share.album.id
+      (fun { Messages.Comment.text; _ } ->
+        log.error (fun l -> l "New Comment: %s" text))
+  in
   let* messages = Dream.sql request (Comment.for_share share) in
   let messages = List.map ~f:(Comment.to_message user.id) messages in
   Dream.json (Messages.Comment.encode_multi messages) |> Lwt_result.ok

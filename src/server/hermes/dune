@@ -3,4 +3,4 @@
  (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx ppx_deriving_jsont))
- (libraries std dream model jsont))
+ (libraries std dream jsont))
