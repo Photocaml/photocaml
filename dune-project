@@ -20,6 +20,8 @@
  (depends
   re
   brr
+  lwd
+  brr-lwd
   (caqti-driver-sqlite3
    (>= "2.1.1"))
   cmdliner
