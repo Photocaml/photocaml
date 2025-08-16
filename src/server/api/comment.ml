@@ -33,7 +33,10 @@ let post request ~body ~username ~share_key ~album_key uuid =
     (function
       | User { id = user } ->
       let open Lwt_result.Syntax in
-      let* _ = Dream.sql request (Comment.insert item album share ~body user) in
+      let* comment =
+        Dream.sql request (Comment.insert item album share ~body user)
+      in
+      Comment.Publication.post album.id (Comment.to_message user comment);
       Lwt_result.ok @@ Dream.empty `OK)
 
 let post request =

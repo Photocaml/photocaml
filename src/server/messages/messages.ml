@@ -45,10 +45,11 @@ end
 
 module Comment = struct
   include Comment
-  include Make_json_conv (Comment)
-  module Marshal = Marshal (Comment)
 
   type update = { action : Update.action; values : t list } [@@deriving jsont]
+
+  include Make_json_conv (Comment)
+  module Marshal = Marshal (Comment)
 end
 
 module Image = struct
