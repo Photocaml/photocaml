@@ -27,7 +27,7 @@
   containers-data
   conf-libev ; Required for Lwt
   (dream
-   (>= "1.0.0~alpha7"))
+   (>= "1.0.0~alpha8"))
   dream-encoding
   fpath
   conan

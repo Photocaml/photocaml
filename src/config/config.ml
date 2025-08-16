@@ -30,11 +30,13 @@ let default =
 
 let cache_file_permissions = 0o640
 let cache_dir_permissions = 0o750
-let sub_logs : string list ref = ref [ "dream.logger" ]
 
-let sub_log name =
+let sub_logs : (Dream.log_level option * string) list ref =
+  ref [ (None, "dream.logger") ]
+
+let sub_log ?level name =
   let log = Dream.sub_log name in
-  sub_logs := name :: !sub_logs;
+  sub_logs := (level, name) :: !sub_logs;
   log
 
 let log = sub_log "photocaml.config"
@@ -44,7 +46,9 @@ let make log_level seed library_folder =
     match seed with Some seed -> Uuidm.init ~seed () | None -> Uuidm.init ()
   in
   Dream.initialize_log ~level:log_level ();
-  List.iter !sub_logs ~f:(Fun.flip Dream.set_log_level log_level);
+  List.iter !sub_logs ~f:(fun (level, log) ->
+      let level = Option.get_or ~default:log_level level in
+      Dream.set_log_level log level);
   { default with log_level; seed; library_folder }
 
 let database_uri t = Format.sprintf "sqlite3:%a" Fpath.pp t.database

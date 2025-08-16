@@ -16,7 +16,7 @@ depends: [
   "containers"
   "containers-data"
   "conf-libev"
-  "dream" {>= "1.0.0~alpha7"}
+  "dream" {>= "1.0.0~alpha8"}
   "dream-encoding"
   "fpath"
   "conan"

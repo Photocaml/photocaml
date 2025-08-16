@@ -13,9 +13,7 @@ let show ~config request ({ Model.Album.id = album_id; _ } as album) =
   with
   | Ok images ->
       let* all_comments =
-        let+ result =
-          Dream.sql request (Model.Comment.for_album ~album_id:album.id)
-        in
+        let+ result = Dream.sql request (Model.Comment.for_album album) in
         Result.get_exn result
       in
       let* shares = Dream.sql request (Model.Share.with_album ~album) in

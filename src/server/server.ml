@@ -104,6 +104,8 @@ let main (config : Config.t) interface port base_url single () =
                    post "/comment/post" @@ Api.Comment.post;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
                    get "/album/:album_key/comments" Api.Comment.of_album;
+                   get "/album/:album_key/live-comments"
+                     Api.Comment.of_album_live;
                    get "/share/:share_key/comments" Api.Comment.of_share;
                    get "/share/:share_key/live-comments"
                      Api.Comment.of_share_live;

@@ -109,6 +109,24 @@ let with_auth_and_share request f =
          let* share = Dream.sql request (Share.of_key' ~share_key) in
          f user share)
 
+let with_auth_and_album request f =
+  (* TODO This really needs a rework *)
+  let album_key = Dream.param request "album_key" in
+  Uuidm.of_string album_key
+  |> Option.map_or ~default:(Dream.empty `Bad_Request) (fun uuid ->
+         Lwt_result.get_or_s ~default:(Dream.empty `Bad_Request)
+         @@
+         let open Lwt_result.Syntax in
+         let* album = Dream.sql request (Album.find_by_uuid ~uuid) in
+         Lwt_result.ok
+           ( (* TODO should handle_with_authorized_user_exn be a result too ?*)
+             Session.handle_with_authorized_user_exn request
+               (Album (album, `Read))
+           @@ fun (Registered_user user) ->
+             Lwt_result.get_or_s
+               ~default:(Dream.empty `Internal_Server_Error)
+               (f user album) ))
+
 let of_share request =
   with_auth_and_share request @@ fun user share ->
   let open Lwt_result.Syntax in
@@ -116,17 +134,62 @@ let of_share request =
   let messages = List.map ~f:(Comment.to_message user.id) messages in
   Dream.json (Messages.Comment.encode_multi messages) |> Lwt_result.ok
 
+let live_stream (album : Album.t) =
+  let messages_stream, push_message = Lwt_stream.create () in
+  let subscription =
+    Comment.Publication.subscribe album.id (fun message ->
+        push_message (Some message))
+  in
+
+  let () =
+    Lwt.async (fun () ->
+        let rec f () =
+          Comment.Publication.post album.id Messages.Comment.dummy;
+          let sleep = Lwt_unix.sleep 2. in
+          Lwt.bind sleep f
+        in
+        f ())
+  in
+  try%lwt
+    Dream.stream
+      ~headers:[ ("Content-Type", "text/event-stream") ]
+      (fun stream ->
+        let open Lwt.Syntax in
+        try%lwt
+          let+ () =
+            Lwt_stream.iter_s
+              (fun _message ->
+                try%lwt
+                  log.error (fun l -> l "Pushing message");
+                  let* () = Dream.write stream "data: pouet\n\n" in
+                  let+ () = Dream.flush stream in
+                  log.error (fun l -> l "Successful write")
+                with exn ->
+                  log.error (fun l -> l "Error write");
+                  Lwt.reraise exn)
+              messages_stream
+          in
+          Comment.Publication.unsubscribe subscription
+        with exn ->
+          log.error (fun l -> l "Error error");
+          Lwt.reraise exn)
+  with exn ->
+    let () = Comment.Publication.unsubscribe subscription in
+    Lwt.reraise exn
+
 let of_share_live request =
   with_auth_and_share request @@ fun user share ->
   let open Lwt_result.Syntax in
-  let _subscription =
-    Comment.Publication.subscribe share.album.id
-      (fun { Messages.Comment.text; _ } ->
-        log.error (fun l -> l "New Comment: %s" text))
-  in
-  let* messages = Dream.sql request (Comment.for_share share) in
-  let messages = List.map ~f:(Comment.to_message user.id) messages in
-  Dream.json (Messages.Comment.encode_multi messages) |> Lwt_result.ok
+  let* comments = Dream.sql request (Comment.for_share share) in
+  let _messages = List.map ~f:(Comment.to_message user.id) comments in
+  Lwt_result.ok (live_stream share.album)
+
+let of_album_live request =
+  with_auth_and_album request @@ fun user album ->
+  let open Lwt_result.Syntax in
+  let* comments = Dream.sql request (Comment.for_album album) in
+  let _messages = List.map ~f:(Comment.to_message (Registered user)) comments in
+  Lwt_result.ok (live_stream album)
 
 let of_album request =
   let open Lwt.Syntax in
@@ -139,9 +202,7 @@ let of_album request =
             Session.handle_with_authorized_user_exn request
               (Album (album, `Read))
             @@ fun (Registered_user user) ->
-            match%lwt
-              Dream.sql request (Comment.for_album ~album_id:album.id)
-            with
+            match%lwt Dream.sql request (Comment.for_album album) with
             | Ok messages ->
                 let messages =
                   List.map ~f:(Comment.to_message (Registered user)) messages

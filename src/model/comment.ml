@@ -43,8 +43,8 @@ let insert (item : Image.t) (album : Album.t) share ~body author db =
   insert db ~item_id:item.id ~album_id ~share_id ~post_time ~author ~body
 
 let delete = delete
-let for_album = for_album
-let for_share (share : Share.t) = for_album ~album_id:share.album.id
+let for_album (album : Album.t) = for_album ~album_id:album.id
+let for_share (share : Share.t) = for_album share.album
 
 let count_for_item (item : Image.t) (album : Album.t) =
   count_for_item ~item_id:item.id ~album_id:album.id

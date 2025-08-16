@@ -155,3 +155,9 @@ lightbox.on('uiRegister', function () {
 // });
 
 window.lightbox = lightbox;
+
+const evtSource = new EventSource("/api/album/01989A04-106C-7CD7-BE72-9BF7899C55C2/live-comments");
+
+evtSource.onmessage = (event) => {
+  console.log(`message: ${event}`)
+};
