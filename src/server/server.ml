@@ -57,7 +57,7 @@ let main (config : Config.t) interface port base_url single () =
   @@ Dream.logger @@ Dream_encoding.compress
   @@ Dream.sql_pool (Config.database_uri config)
   @@ initialize_db_middleware config
-  @@ single_middleware
+  @@ single_middleware @@ Dream.origin_referrer_check
   @@ Dream.(
        router
          [
