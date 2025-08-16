@@ -39,10 +39,16 @@ struct
     Base64.decode_exn s |> fun s -> Marshal.from_string s 0
 end
 
+module Update = struct
+  type action = New | Deleted [@@deriving jsont]
+end
+
 module Comment = struct
   include Comment
   include Make_json_conv (Comment)
   module Marshal = Marshal (Comment)
+
+  type update = { action : Update.action; values : t list } [@@deriving jsont]
 end
 
 module Image = struct

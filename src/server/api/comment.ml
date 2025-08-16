@@ -140,42 +140,23 @@ let live_stream (album : Album.t) =
     Comment.Publication.subscribe album.id (fun message ->
         push_message (Some message))
   in
-
-  let () =
-    Lwt.async (fun () ->
-        let rec f () =
-          Comment.Publication.post album.id Messages.Comment.dummy;
-          let sleep = Lwt_unix.sleep 2. in
-          Lwt.bind sleep f
-        in
-        f ())
-  in
-  try%lwt
-    Dream.stream
-      ~headers:[ ("Content-Type", "text/event-stream") ]
-      (fun stream ->
-        let open Lwt.Syntax in
-        try%lwt
-          let+ () =
+  Dream.websocket (fun websocket ->
+      let open Lwt.Syntax in
+      let+ () =
+        Lwt.choose
+          [
+            (* We don't expect any message from this websocket's socket
+                   client, we can consider that the connexion was aborted if
+                   this promise resolves. We should really use Sever Sen Events
+                   here, but I didn't figure out how one can listen to the
+                   connection closing with those... TODO *)
+            Dream.receive websocket |> Lwt.map ignore;
             Lwt_stream.iter_s
-              (fun _message ->
-                try%lwt
-                  log.error (fun l -> l "Pushing message");
-                  let* () = Dream.write stream "data: pouet\n\n" in
-                  let+ () = Dream.flush stream in
-                  log.error (fun l -> l "Successful write")
-                with exn ->
-                  log.error (fun l -> l "Error write");
-                  Lwt.reraise exn)
-              messages_stream
-          in
-          Comment.Publication.unsubscribe subscription
-        with exn ->
-          log.error (fun l -> l "Error error");
-          Lwt.reraise exn)
-  with exn ->
-    let () = Comment.Publication.unsubscribe subscription in
-    Lwt.reraise exn
+              (fun _message -> Dream.send websocket "data: pouet")
+              messages_stream;
+          ]
+      in
+      Comment.Publication.unsubscribe subscription)
 
 let of_share_live request =
   with_auth_and_share request @@ fun user share ->
