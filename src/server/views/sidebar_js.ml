@@ -6,7 +6,7 @@ module On_load (Comment_source : sig
   val share_key : string
   val of_item : string -> (Messages.Comment.t list, Jv.Error.t) Fut.result
   val post_comment : Uri.Params.t -> Brr_io.Fetch.Response.t Fut.or_error
-  val delete_comment : int -> Brr_io.Fetch.Response.t Fut.or_error
+  val delete_comment : string -> Brr_io.Fetch.Response.t Fut.or_error
   val subscribe : f:(Messages.Comment.t list -> unit) -> unit
 end) =
 struct
@@ -35,7 +35,7 @@ struct
   let bind_delete_button elt () =
     let delete _ev =
       let comment_id =
-        Option.bind (El.user_data elt "delete-id") Int.of_string
+        El.user_data elt "delete-id"
         |> Option.get_exn_or "Unable to get comment id for deletion."
       in
       ignore @@ Comment_source.delete_comment comment_id

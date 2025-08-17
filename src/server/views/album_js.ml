@@ -124,13 +124,6 @@ struct
        List.iter !subscribers ~f:(fun f -> f coms));
     !comments
 
-  let with_comment_refresh f =
-    let open Fut.Result_syntax in
-    let open Brr_io.Fetch in
-    let+ res = f in
-    if Response.ok res then ignore @@ fetch_comments ();
-    res
-
   let post_comment form_data =
     let open Brr_io in
     let url = Jstr.v "/api/comment/post" in
@@ -146,13 +139,13 @@ struct
              ])
         ()
     in
-    with_comment_refresh @@ Fetch.url ~init url
+    Fetch.url ~init url
 
-  let delete_comment id =
+  let delete_comment key =
     let open Brr_io in
-    let url = Printf.sprintf "/api/comment/delete/%i" @@ id in
+    let url = Printf.sprintf "/api/comment/delete/%s" key in
     let init = Fetch.Request.init ~method':(Jstr.v "DELETE") () in
-    with_comment_refresh @@ Fetch.url ~init @@ Jstr.v url
+    Fetch.url ~init @@ Jstr.v url
 
   let filter_for_item ?(comments = !comments) key =
     let open Fut.Result_syntax in
@@ -391,7 +384,7 @@ module Main () = struct
     |> Option.get_exn_or "Not such element"
 
   let last_comments =
-    let render_comment { Comment.item_key; text; username; _ } =
+    let render_comment { Comment.key; item_key; text; username; editor; _ } =
       let src = Route.item item_key "thumb" |> j in
       let media_left =
         Elwd.div
@@ -421,26 +414,45 @@ module Main () = struct
                  ]);
           ]
       in
+      let delete =
+        if not editor then []
+        else
+          [
+            `R
+              (Elwd.div
+                 ~at:[ `P (c "media-right") ]
+                 [
+                   `R
+                     (Elwd.button
+                        ~at:[ `P (c "delete") ]
+                        ~ev:
+                          [
+                            `P
+                              (Elwd.handler Ev.click (fun ev ->
+                                   Ev.prevent_default ev;
+                                   ignore @@ Comments.delete_comment key));
+                          ]
+                        []);
+                 ]);
+          ]
+      in
       Elwd.div
         ~at:[ `P (c "block") ]
-        [
-          `R
-            (Elwd.article
-               ~at:[ `P (c "media") ]
-               [
-                 `R media_left;
-                 `P
-                   (El.div
-                      ~at:[ c "media-content" ]
-                      [
-                        El.p
-                          [
-                            El.strong ~at:[ c "username" ] [ El.txt' username ];
-                          ];
-                        El.p ~at:[ c "comment_text" ] [ El.txt' text ];
-                      ]);
-               ]);
-        ]
+        (`R
+           (Elwd.article
+              ~at:[ `P (c "media") ]
+              [
+                `R media_left;
+                `P
+                  (El.div
+                     ~at:[ c "media-content" ]
+                     [
+                       El.p
+                         [ El.strong ~at:[ c "username" ] [ El.txt' username ] ];
+                       El.p ~at:[ c "comment_text" ] [ El.txt' text ];
+                     ]);
+              ])
+        :: delete)
     in
     let s =
       Lwd_table.map_reduce
