@@ -1,7 +1,7 @@
 open Ppx_yojson_conv_lib.Yojson_conv.Primitives
 
 type t = {
-  id : int;
+  key : string;
   item_key : string;
   text : string;
   username : string;
@@ -11,7 +11,7 @@ type t = {
 
 let dummy =
   {
-    id = 0;
+    key = "6F923D6F-6809-4DF1-8EC1-E2D224106974";
     item_key = "";
     text = "placeholder";
     username = "placeholder";

@@ -23,6 +23,9 @@ struct
     let open Fut.Result_syntax in
     let comments = Lwd_table.make () in
     let _ =
+      let comment_index : (string, Comment.t Lwd_table.row) Hashtbl.t =
+        Hashtbl.create 128
+      in
       let+ token =
         let open Fetch in
         let* response = url (Jstr.v "/api/token") in
@@ -56,15 +59,25 @@ struct
       let _ =
         Ev.listen Message.Ev.message
           (fun e ->
-            let data =
+            match
               Message.Ev.data (Ev.as_type e)
-              |> Jsont_brr.decode Messages.Comment.jsont
-            in
-            Result.iter (fun message -> Lwd_table.append' comments message) data)
+              |> Jsont_brr.decode Messages.Comment.update_jsont
+            with
+            | Ok { action = New; values } ->
+                List.iter values ~f:(fun (comment : Messages.Comment.t) ->
+                    let row = Lwd_table.prepend ~set:comment comments in
+                    Hashtbl.add comment_index comment.key row)
+            | Ok { action = Deleted; values } ->
+                List.iter values ~f:(fun { Messages.Comment.key; _ } ->
+                    let row = Hashtbl.pop_exn comment_index key in
+                    Lwd_table.remove row)
+            | Error err -> Console.error [ "Decoding error: %S"; err ])
           ws'
       in
       Ev.listen Websocket.Ev.close
-        (fun _ -> Console.warn [ "Websocket closed" ])
+        (fun _ ->
+          (* TODO Try reconnecting *)
+          Console.warn [ "Websocket closed" ])
         ws'
     in
     comments

@@ -9,7 +9,8 @@ let pp_fields fmt (fields : (string * string) list) =
 
 let can action (img : Image.t) = Model.Rights.Image (img, action)
 
-let post request ~body ~username ~share_key ~album_key uuid =
+let post (config : Config.t) request ~body ~username ~share_key ~album_key uuid
+    =
   let open Lwt_result.Syntax in
   let* item = Dream.sql request (Image.find_by_key' ~uuid) in
   let* share =
@@ -34,12 +35,15 @@ let post request ~body ~username ~share_key ~album_key uuid =
       | User { id = user } ->
       let open Lwt_result.Syntax in
       let* comment =
-        Dream.sql request (Comment.insert item album share ~body user)
+        let deterministic = Option.is_some config.seed in
+        let uuid = Uuidm.new_random_uuid_v7 ~deterministic () in
+        Dream.sql request (Comment.insert item uuid album share ~body user)
       in
-      Comment.Publication.post album.id (Comment.to_message user comment);
+      Comment.Publication.post album.id
+        { action = New; values = [ Comment.to_message user comment ] };
       Lwt_result.ok @@ Dream.empty `OK)
 
-let post request =
+let post ~config request =
   let%lwt result =
     match%lwt Dream.form request with
     | `Ok (("f_body", body) :: _) when String.(trim body |> is_empty) ->
@@ -68,7 +72,7 @@ let post request =
         let album_key = Uuidm.of_string album_key in
         Option.map_or
           ~default:(Lwt_result.ok @@ Dream.empty `Bad_Request)
-          (post request ~body ~username ~share_key ~album_key)
+          (post config request ~body ~username ~share_key ~album_key)
         @@ Uuidm.of_string item_key
     | `Ok l ->
         log.debug (fun log ->
@@ -137,7 +141,7 @@ let of_share request =
   let messages = List.map ~f:(Comment.to_message user.id) messages in
   Dream.json (Messages.Comment.encode_multi messages) |> Lwt_result.ok
 
-let live_stream request (album : Album.t) =
+let live_stream request initial_messages (album : Album.t) =
   Dream.websocket @@ fun websocket ->
   let open Lwt.Syntax in
   (* The first message from the client must contain a valid CSRF token *)
@@ -173,16 +177,25 @@ let live_stream request (album : Album.t) =
                    here, but didn't figure out how one can listen to the
                    connection closing with those... TODO *)
             Dream.receive websocket |> Lwt.map ignore;
-            Lwt_stream.iter_s
-              (fun message ->
-                Jsont_bytesrw.encode_string Messages.Comment.jsont message
-                |> Result.map_err (fun err ->
-                       log.error (fun l ->
-                           l "Failed to serialize message: %S" err))
-                |> Result.map_or ~default:Lwt.return_unit (fun mess ->
-                       log.debug (fun l -> l "Sending message: %S" mess);
-                       Dream.send websocket mess))
-              messages_stream;
+            (let* () =
+               let messages =
+                 Jsont_bytesrw.encode_string Messages.Comment.update_jsont
+                   { Messages.Comment.action = New; values = initial_messages }
+               in
+               Result.map_or ~default:Lwt.return_unit (Dream.send websocket)
+                 messages
+             in
+             Lwt_stream.iter_s
+               (fun message ->
+                 Jsont_bytesrw.encode_string Messages.Comment.update_jsont
+                   message
+                 |> Result.map_err (fun err ->
+                        log.error (fun l ->
+                            l "Failed to serialize message: %S" err))
+                 |> Result.map_or ~default:Lwt.return_unit (fun mess ->
+                        log.debug (fun l -> l "Sending message: %S" mess);
+                        Dream.send websocket mess))
+               messages_stream);
           ]
       in
       Comment.Publication.unsubscribe subscription;
@@ -192,15 +205,15 @@ let of_share_live request =
   with_auth_and_share request @@ fun user share ->
   let open Lwt_result.Syntax in
   let* comments = Dream.sql request (Comment.for_share share) in
-  let _messages = List.map ~f:(Comment.to_message user.id) comments in
-  Lwt_result.ok (live_stream request share.album)
+  let messages = List.map ~f:(Comment.to_message user.id) comments in
+  Lwt_result.ok (live_stream request messages share.album)
 
 let of_album_live request =
   with_auth_and_album request @@ fun user album ->
   let open Lwt_result.Syntax in
   let* comments = Dream.sql request (Comment.for_album album) in
-  let _messages = List.map ~f:(Comment.to_message (Registered user)) comments in
-  Lwt_result.ok (live_stream request album)
+  let messages = List.map ~f:(Comment.to_message (Registered user)) comments in
+  Lwt_result.ok (live_stream request messages album)
 
 let of_album request =
   let open Lwt.Syntax in

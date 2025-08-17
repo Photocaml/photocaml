@@ -6,6 +6,7 @@ module Schema = struct
   let table_v1 =
     {| CREATE TABLE comments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      uuid BLOB UNIQUE NOT NULL,
       item_id INTEGER NOT NULL,
       album_id INTEGER NOT NULL,
       share_id INTEGER,
@@ -34,6 +35,7 @@ module Schema = struct
 
   let add_foreign_key_index =
     [
+      {| CREATE INDEX comments_key_index ON comments(uuid) |};
       {| CREATE INDEX comments_item_id ON comments(item_id) |};
       {| CREATE INDEX comments_album_id ON comments(album_id) |};
       {| CREATE INDEX comments_account_id ON comments(account_id) |};
@@ -47,6 +49,7 @@ end
 
 type t = {
   id : int option;
+  uuid : Uuidm.t;
   item_id : int;
   album_id : int;
   share_id : int option;
@@ -60,6 +63,7 @@ type t = {
 let to_comment
     {
       id;
+      uuid;
       item_id = _;
       album_id;
       share_id;
@@ -72,6 +76,7 @@ let to_comment
   let id = Option.get_exn_or "Comment must have an id" id in
   {
     Types.Comment.id;
+    uuid;
     item;
     album_id;
     share_id;
@@ -94,6 +99,7 @@ module Query = struct
     let encode
         {
           id;
+          uuid;
           item_id;
           album_id;
           share_id;
@@ -111,6 +117,7 @@ module Query = struct
       in
       Ok
         ( id,
+          Uuidm.to_binary_string uuid,
           item_id,
           album_id,
           share_id,
@@ -123,6 +130,7 @@ module Query = struct
     in
     let decode
         ( id,
+          uuid,
           item_id,
           album_id,
           share_id,
@@ -139,9 +147,14 @@ module Query = struct
         | (false, None, None, Some _), Some account -> Registered account
         | _ -> raise (Invalid_argument "Must be anon or author")
       in
+      let uuid =
+        Uuidm.of_binary_string uuid
+        |> Option.get_exn_or "Invalid UUID in database"
+      in
       Ok
         {
           id;
+          uuid;
           item_id;
           album_id;
           share_id;
@@ -153,16 +166,16 @@ module Query = struct
         }
     in
     let rep =
-      t10 (option int) int int (option int) (option int) bool float caqti_author
-        string (option Account.t)
+      t11 (option int) octets int int (option int) (option int) bool float
+        caqti_author string (option Account.t)
     in
     custom ~encode ~decode rep
 
   let insert =
-    (t6 int int (option int) float caqti_author string ->! int)
-    @@ "INSERT INTO comments (item_id, album_id, share_id, post_time, \
+    (t7 int octets int (option int) float caqti_author string ->! int)
+    @@ "INSERT INTO comments (item_id, uuid, album_id, share_id, post_time, \
         anonymous, anon_id, anon_name, account_id, text) VALUES \
-        (?,?,?,?,?,?,?,?,?) RETURNING id"
+        (?,?,?,?,?,?,?,?,?,?) RETURNING id"
 
   let select_by_id =
     Caqti_type.(int ->! t3 caqti_type Item.t Account.t)
@@ -214,10 +227,12 @@ end
 
 open Lwt_result.Syntax
 
-let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~album_id ~share_id
+let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~uuid ~album_id ~share_id
     ~post_time ~author ~body =
+  let uuid = Uuidm.to_binary_string uuid in
   let* id =
-    Db.find Query.insert (item_id, album_id, share_id, post_time, author, body)
+    Db.find Query.insert
+      (item_id, uuid, album_id, share_id, post_time, author, body)
   in
   let+ comment, item, item_owner = Db.find Query.select_by_id id in
   to_comment comment (Item.to_item (item, item_owner, None))

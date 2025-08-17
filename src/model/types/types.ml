@@ -109,6 +109,7 @@ end
 module Comment = struct
   type t = {
     id : int;
+    uuid : Uuidm.t;
     item : Item.t;
     (* TODO this is quite wasteful. We should design a way to always retrieve
        the minimum necessary amount of data from the database. *)

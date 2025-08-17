@@ -6,13 +6,14 @@ let log = Config.sub_log "model"
 module Publication = Hermes.Make_publication (struct
   module Key = Int
 
-  type t = Messages.Comment.t
+  type t = Messages.Comment.update
 
   let name = "comments"
   let load_initial_values () = []
 end)
 
-let to_message (user : Types.User.id) { text; id; item; author; _ } =
+let to_message (user : Types.User.id) { text; uuid; item; author; _ } =
+  let key = Uuidm.to_string uuid in
   match author with
   | Anonymous { id = author_id; username; _ } ->
       let editor =
@@ -21,7 +22,7 @@ let to_message (user : Types.User.id) { text; id; item; author; _ } =
         | _ -> false
       in
       let item_key = Uuidm.to_string item.uuid in
-      { Messages.Comment.id; item_key; text; username; editor }
+      { Messages.Comment.key; item_key; text; username; editor }
   | Registered { id = author_id; username; _ } ->
       let editor =
         match user with
@@ -29,9 +30,9 @@ let to_message (user : Types.User.id) { text; id; item; author; _ } =
         | _ -> false
       in
       let item_key = Uuidm.to_string item.uuid in
-      { Messages.Comment.id; item_key; text; username; editor }
+      { Messages.Comment.key; item_key; text; username; editor }
 
-let insert (item : Image.t) (album : Album.t) share ~body author db =
+let insert (item : Image.t) uuid (album : Album.t) share ~body author db =
   let post_time = Unix.gettimeofday () in
   let author =
     match author with
@@ -40,7 +41,7 @@ let insert (item : Image.t) (album : Album.t) share ~body author db =
   in
   let album_id = album.id in
   let share_id = Option.bind share (fun (s : Share.t) -> s.id) in
-  insert db ~item_id:item.id ~album_id ~share_id ~post_time ~author ~body
+  insert db ~item_id:item.id ~uuid ~album_id ~share_id ~post_time ~author ~body
 
 let delete = delete
 let for_album (album : Album.t) = for_album ~album_id:album.id

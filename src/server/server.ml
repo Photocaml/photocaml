@@ -103,7 +103,7 @@ let main (config : Config.t) interface port base_url single () =
                    post "/album/:album_uuid/upload"
                    @@ Album.upload_image_api ~config;
                    post "/device-upload" @@ Device.upload ~config;
-                   post "/comment/post" @@ Api.Comment.post;
+                   post "/comment/post" @@ Api.Comment.post ~config;
                    delete "/comment/delete/:comment_id" Api.Comment.delete;
                    get "/album/:album_key/comments" Api.Comment.of_album;
                    get "/album/:album_key/live-comments"

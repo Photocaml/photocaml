@@ -11,7 +11,7 @@ let panel ~title ?(c = []) ?(a = []) l =
   Tag.panel ~c ~a:a'
     [ heading; div ~a:[ a_class [ "panel-block"; "panel-content" ] ] l ]
 
-let comment ~media_left { Messages.Comment.id; text; username; editor; _ } =
+let comment ~media_left { Messages.Comment.key; text; username; editor; _ } =
   let open Tyxml.Html in
   let delete =
     if not editor then []
@@ -19,15 +19,7 @@ let comment ~media_left { Messages.Comment.id; text; username; editor; _ } =
       [
         div
           ~a:[ a_class [ "media-right" ] ]
-          [
-            button
-              ~a:
-                [
-                  a_class [ "delete" ];
-                  a_user_data "delete-id" (string_of_int id);
-                ]
-              [];
-          ];
+          [ button ~a:[ a_class [ "delete" ]; a_user_data "delete-id" key ] [] ];
       ]
   in
   div
