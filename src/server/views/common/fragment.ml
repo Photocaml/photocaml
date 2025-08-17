@@ -23,7 +23,7 @@ let comment ~media_left { Messages.Comment.key; text; username; editor; _ } =
       ]
   in
   div
-    ~a:[ a_class [ "box" ] ]
+    ~a:[ a_class [ "block" ] ]
     [
       article
         ~a:[ a_class [ "media" ] ]

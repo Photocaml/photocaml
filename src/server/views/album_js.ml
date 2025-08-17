@@ -263,69 +263,12 @@ module Main () = struct
 
   module Sidebar = Sidebar_js.On_load (Comments)
 
-  let last_comments_container =
-    El.find_first_by_selector (Jstr.v "#last-comments .panel-content")
-    |> Option.get_exn_or "Not such element"
-
   let _dom_parse_from_string =
     let parser = Jv.new' (Jv.get Jv.global "DOMParser") [||] in
     fun s ->
       Jv.call parser "parseFromString"
         [| Jv.of_string s; Jv.of_string "text/html" |]
       |> Document.of_jv |> Document.body |> El.children |> List.hd
-
-  let last_comments =
-    let render_comment { Comment.item_key; text; _ } =
-      let src = Route.item item_key "thumb" |> j in
-      let anchor = Format.sprintf "#%s" item_key |> j in
-      let media_left =
-        El.div
-          ~at:[ c "media-left" ]
-          [
-            El.a
-              ~at:
-                [
-                  At.href anchor;
-                  At.v (j "data-link-type") (j "item");
-                  (* TODO We can simply use a Lwd event now. *)
-                  At.v (j "data-item-key") (j item_key);
-                ]
-              [
-                El.img
-                  ~at:[ At.src src; c "image"; c "is-64x64"; c "thumb-cropped" ]
-                  ();
-              ];
-          ]
-      in
-      El.div
-        ~at:[ c "box" ]
-        [
-          El.article
-            ~at:[ c "media" ]
-            [
-              media_left;
-              El.div
-                ~at:[ c "media-content" ]
-                [ El.p [ El.strong ~at:[ c "username" ] [ El.txt' text ] ] ];
-            ];
-        ]
-    in
-    let s =
-      Lwd_table.map_reduce
-        (fun _row value -> Lwd_seq.element (render_comment value))
-        Lwd_seq.monoid Comments.live_comments
-    in
-    Elwd.div [ `S s ]
-
-  let () =
-    let last_comments = Lwd.observe @@ last_comments in
-    let on_invalidate _ =
-      ignore @@ G.request_animation_frame
-      @@ fun _ -> ignore @@ Lwd.quick_sample last_comments
-    in
-    El.replace_children last_comments_container
-      [| El.to_jv (Lwd.quick_sample last_comments) |];
-    Lwd.set_on_invalidate last_comments on_invalidate
 
   (* On mouse stops/move *)
   let watch_mouse ?target ~on_stop ~on_move () =
@@ -441,6 +384,80 @@ module Main () = struct
       (Jstr.of_string
          "a[data-link-type=\"item\"],button[data-link-type=\"item\"]")
       ()
+
+  (* Show live comments *)
+  let last_comments_container =
+    El.find_first_by_selector (Jstr.v "#last-comments .panel-content")
+    |> Option.get_exn_or "Not such element"
+
+  let last_comments =
+    let render_comment { Comment.item_key; text; username; _ } =
+      let src = Route.item item_key "thumb" |> j in
+      let media_left =
+        Elwd.div
+          ~at:[ `P (c "media-left") ]
+          [
+            `R
+              (Elwd.a
+                 ~ev:
+                   [
+                     `P
+                       (Elwd.handler Ev.click (fun ev ->
+                            Ev.prevent_default ev;
+                            set_item_key_uri ~new_key:item_key ();
+                            open_item_in_url ~open_sidebar:true ()));
+                   ]
+                 [
+                   `P
+                     (El.img
+                        ~at:
+                          [
+                            At.src src;
+                            c "image";
+                            c "is-64x64";
+                            c "thumb-cropped";
+                          ]
+                        ());
+                 ]);
+          ]
+      in
+      Elwd.div
+        ~at:[ `P (c "block") ]
+        [
+          `R
+            (Elwd.article
+               ~at:[ `P (c "media") ]
+               [
+                 `R media_left;
+                 `P
+                   (El.div
+                      ~at:[ c "media-content" ]
+                      [
+                        El.p
+                          [
+                            El.strong ~at:[ c "username" ] [ El.txt' username ];
+                          ];
+                        El.p ~at:[ c "comment_text" ] [ El.txt' text ];
+                      ]);
+               ]);
+        ]
+    in
+    let s =
+      Lwd_table.map_reduce
+        (fun _row value -> Lwd_seq.element (render_comment value))
+        Lwd_seq.monoid Comments.live_comments
+    in
+    Elwd.div [ `S (Lwd_seq.lift s) ]
+
+  let () =
+    let last_comments = Lwd.observe @@ last_comments in
+    let on_invalidate _ =
+      ignore @@ G.request_animation_frame
+      @@ fun _ -> ignore @@ Lwd.quick_sample last_comments
+    in
+    El.replace_children last_comments_container
+      [| El.to_jv (Lwd.quick_sample last_comments) |];
+    Lwd.set_on_invalidate last_comments on_invalidate
 
   (* Start listening to events and initialize photoswipe *)
   let () =
