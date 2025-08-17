@@ -54,7 +54,10 @@ module Make_publication (Desc : Publication_desc) :
       let empty =
         H.find_opt subscriptions key
         |> Option.map (fun subscribers ->
-               Hashtbl.remove subscribers id;
+               if Hashtbl.mem subscribers id then begin
+                 Hashtbl.remove subscribers id;
+                 decr sub_count
+               end;
                Hashtbl.length subscribers = 0)
         |> Option.get_or ~default:false
       in

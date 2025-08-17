@@ -137,43 +137,70 @@ let of_share request =
   let messages = List.map ~f:(Comment.to_message user.id) messages in
   Dream.json (Messages.Comment.encode_multi messages) |> Lwt_result.ok
 
-let live_stream (album : Album.t) =
-  let messages_stream, push_message = Lwt_stream.create () in
-  let subscription =
-    Comment.Publication.subscribe album.id (fun message ->
-        push_message (Some message))
+let live_stream request (album : Album.t) =
+  Dream.websocket @@ fun websocket ->
+  let open Lwt.Syntax in
+  (* The first message from the client must contain a valid CSRF token *)
+  let* token =
+    Lwt.pick
+      [
+        Dream.receive websocket;
+        (let+ () = Lwt_unix.sleep 5. in
+         log.debug (fun l -> l "[SEC][WS] Token check timeout.");
+         None);
+      ]
   in
-  Dream.websocket (fun websocket ->
-      let open Lwt.Syntax in
-      let+ () =
-        Lwt.choose
+  match%lwt
+    token
+    |> Option.map_or ~default:(Lwt.return `Invalid)
+         (Dream.verify_csrf_token request)
+  with
+  | `Expired _ | `Invalid | `Wrong_session ->
+      log.debug (fun l -> l "Closing websocket");
+      Dream.close_websocket websocket
+  | `Ok ->
+      let messages_stream, push_message = Lwt_stream.create () in
+      let subscription =
+        Comment.Publication.subscribe album.id (fun message ->
+            push_message (Some message))
+      in
+      let* () =
+        Lwt.pick
           [
             (* We don't expect any message from this websocket's socket
                    client, we can consider that the connexion was aborted if
-                   this promise resolves. We should really use Sever Sen Events
-                   here, but I didn't figure out how one can listen to the
+                   this promise resolves. We should really use Sever Sent Events
+                   here, but didn't figure out how one can listen to the
                    connection closing with those... TODO *)
             Dream.receive websocket |> Lwt.map ignore;
             Lwt_stream.iter_s
-              (fun _message -> Dream.send websocket "data: pouet")
+              (fun message ->
+                Jsont_bytesrw.encode_string Messages.Comment.jsont message
+                |> Result.map_err (fun err ->
+                       log.error (fun l ->
+                           l "Failed to serialize message: %S" err))
+                |> Result.map_or ~default:Lwt.return_unit (fun mess ->
+                       log.debug (fun l -> l "Sending message: %S" mess);
+                       Dream.send websocket mess))
               messages_stream;
           ]
       in
-      Comment.Publication.unsubscribe subscription)
+      Comment.Publication.unsubscribe subscription;
+      Dream.close_websocket websocket
 
 let of_share_live request =
   with_auth_and_share request @@ fun user share ->
   let open Lwt_result.Syntax in
   let* comments = Dream.sql request (Comment.for_share share) in
   let _messages = List.map ~f:(Comment.to_message user.id) comments in
-  Lwt_result.ok (live_stream share.album)
+  Lwt_result.ok (live_stream request share.album)
 
 let of_album_live request =
   with_auth_and_album request @@ fun user album ->
   let open Lwt_result.Syntax in
   let* comments = Dream.sql request (Comment.for_album album) in
   let _messages = List.map ~f:(Comment.to_message (Registered user)) comments in
-  Lwt_result.ok (live_stream album)
+  Lwt_result.ok (live_stream request album)
 
 let of_album request =
   let open Lwt.Syntax in
