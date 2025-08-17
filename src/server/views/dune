@@ -15,7 +15,7 @@
  (name album_js)
  (modules album_js sidebar_js)
  (flags :standard -open Std_js)
- (libraries std_js brr utils messages bindings common base64)
+ (libraries std_js lwd brr brr-lwd jsont.brr utils route messages bindings common base64)
  (modes js))
 
 

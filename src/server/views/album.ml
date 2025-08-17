@@ -92,7 +92,11 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
             Tag.column ~c:[ "is-four-fifths" ]
               [ Gallery_utils.gallery_container images_html ];
             Tag.column
-              [ Fragment.panel ~title:"Derniers commentaires" comments ];
+              [
+                Fragment.panel
+                  ~a:[ Tyxml.Html.a_id "last-comments" ]
+                  ~title:"Derniers commentaires" comments;
+              ];
           ];
       ]
   in

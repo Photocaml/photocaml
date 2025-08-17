@@ -2,57 +2,67 @@ module B64 = Base64
 open Brr
 open Bindings
 open Common
+module Comment = Messages.Comment
 
 module Comments_source (S : sig
   val share_key : string
   val album_key : string option
 end) =
 struct
-  module Comment = Messages.Comment
-
   let share_key = S.share_key
   let comments = ref @@ Fut.ok []
   let subscribers = ref []
 
-  let _connection =
+  let live_comments =
     let open Brr_io in
     let open Fut.Result_syntax in
-    let+ token =
-      let open Fetch in
-      let* response = url (Jstr.v "/api/token") in
-      match
-        Response.headers response |> Headers.find (Jstr.v "X-CSRF-Token")
-      with
-      | None -> Fut.error (Jv.Error.v (Jstr.v "Failed to get token."))
-      | Some token -> Fut.ok token
-    in
-    let ws, ws' =
-      let uri =
-        (* TODO secure connection, saner route handling. *)
-        match S.album_key with
-        | Some key ->
-            Printf.sprintf "ws://localhost:8080/api/album/%s/live-comments" key
-        | None ->
-            Printf.sprintf "ws://localhost:8080/api/share/%s/live-comments"
-              S.share_key
+    let comments = Lwd_table.make () in
+    let _ =
+      let+ token =
+        let open Fetch in
+        let* response = url (Jstr.v "/api/token") in
+        match
+          Response.headers response |> Headers.find (Jstr.v "X-CSRF-Token")
+        with
+        | None -> Fut.error (Jv.Error.v (Jstr.v "Failed to get token."))
+        | Some token -> Fut.ok token
       in
-      let ws = Websocket.(create (Jstr.v uri)) in
-      (ws, Websocket.as_target ws)
-    in
-    let _ =
-      Ev.listen Ev.open'
-        (fun _ ->
-          Console.debug [ "Websocket opened, sending token." ];
-          Websocket.send_string ws token)
-        ws'
-    in
-    let _ = Ev.listen Message.Ev.message (fun e -> Console.debug [ e ]) ws' in
-    let _ =
+      let ws, ws' =
+        let uri =
+          (* TODO secure connection, saner route handling. *)
+          match S.album_key with
+          | Some key ->
+              Printf.sprintf "ws://localhost:8080/api/album/%s/live-comments"
+                key
+          | None ->
+              Printf.sprintf "ws://localhost:8080/api/share/%s/live-comments"
+                S.share_key
+        in
+        let ws = Websocket.(create (Jstr.v uri)) in
+        (ws, Websocket.as_target ws)
+      in
+      let _ =
+        Ev.listen Ev.open'
+          (fun _ ->
+            Console.debug [ "Websocket opened, sending token." ];
+            Websocket.send_string ws token)
+          ws'
+      in
+      let _ =
+        Ev.listen Message.Ev.message
+          (fun e ->
+            let data =
+              Message.Ev.data (Ev.as_type e)
+              |> Jsont_brr.decode Messages.Comment.jsont
+            in
+            Result.iter (fun message -> Lwd_table.append' comments message) data)
+          ws'
+      in
       Ev.listen Websocket.Ev.close
         (fun _ -> Console.warn [ "Websocket closed" ])
         ws'
     in
-    Console.log [ ("token?", token); ws ]
+    comments
 
   let subscribe ~(f : Comment.t list -> unit) =
     (* todo: careful, this can only grow... *)
@@ -69,8 +79,8 @@ struct
 
     let url =
       match S.album_key with
-      | Some key -> Format.sprintf "/api/album/%s/comments" key
-      | None -> Format.sprintf "/api/share/%s/comments" S.share_key
+      | Some key -> Printf.sprintf "/api/album/%s/comments" key
+      | None -> Printf.sprintf "/api/share/%s/comments" S.share_key
     in
     let result =
       let* response = Fetch.url @@ Jstr.v url in
@@ -110,7 +120,7 @@ struct
 
   let delete_comment id =
     let open Brr_io in
-    let url = Format.sprintf "/api/comment/delete/%i" @@ id in
+    let url = Printf.sprintf "/api/comment/delete/%i" @@ id in
     let init = Fetch.Request.init ~method':(Jstr.v "DELETE") () in
     with_comment_refresh @@ Fetch.url ~init @@ Jstr.v url
 
@@ -147,7 +157,7 @@ module On_load () = struct
       Jv.get l "origin" |> Jv.to_string
     in
     (* todo: centralize url handling *)
-    let url = Format.sprintf "%s/share/%s" base share_key in
+    let url = Printf.sprintf "%s/share/%s" base share_key in
     let open Fut.Result_syntax in
     let+ () = Brr_io.Clipboard.write_text clipboard @@ Jstr.v url in
     on_url_copied ()
@@ -222,6 +232,42 @@ module Main () = struct
   end)
 
   module Sidebar = Sidebar_js.On_load (Comments)
+
+  let last_comments_container =
+    El.find_first_by_selector (Jstr.v "#last-comments .panel-content")
+    |> Option.get_exn_or "Not such element"
+
+  let dom_parse_from_string =
+    let parser = Jv.new' (Jv.get Jv.global "DOMParser") [||] in
+    fun s ->
+      Jv.call parser "parseFromString"
+        [| Jv.of_string s; Jv.of_string "text/html" |]
+      |> Document.of_jv |> Document.body |> El.children |> List.hd
+
+  let last_comments =
+    let render_comment ({ Comment.item_key; _ } as c) =
+      let pp_elt = Tyxml.Html.pp_elt () in
+      let src = Route.item item_key "thumb" in
+      Fragment.comment_with_thumbnail ~key:item_key ~src c
+      |> Format.asprintf "%a" pp_elt
+      |> dom_parse_from_string
+    in
+    let s =
+      Lwd_table.map_reduce
+        (fun _row value -> Lwd_seq.element (render_comment value))
+        Lwd_seq.monoid Comments.live_comments
+    in
+    Brr_lwd.Elwd.div [ `S s ]
+
+  let () =
+    let last_comments = Lwd.observe @@ last_comments in
+    let on_invalidate _ =
+      ignore @@ G.request_animation_frame
+      @@ fun _ -> ignore @@ Lwd.quick_sample last_comments
+    in
+    El.replace_children last_comments_container
+      [| El.to_jv (Lwd.quick_sample last_comments) |];
+    Lwd.set_on_invalidate last_comments on_invalidate
 
   (* On mouse stops/move *)
   let watch_mouse ?target ~on_stop ~on_move () =
@@ -300,7 +346,7 @@ module Main () = struct
            |> ignore)
 
   let scroll_to_item key =
-    let selector = Format.sprintf "#thumb-%s" key in
+    let selector = Printf.sprintf "#thumb-%s" key in
     let thumb = El.select_one_exn ~selector () in
     El.scroll_into_view ~behavior:`Smooth thumb
 
