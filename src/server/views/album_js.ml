@@ -14,6 +14,48 @@ struct
   let comments = ref @@ Fut.ok []
   let subscribers = ref []
 
+  let _connection =
+    let open Brr_io in
+    let open Fut.Result_syntax in
+    let+ token =
+      let open Fetch in
+      let* response = url (Jstr.v "/api/token") in
+      match
+        Response.headers response |> Headers.find (Jstr.v "X-CSRF-Token")
+      with
+      | None -> Fut.error (Jv.Error.v (Jstr.v "Failed to get token."))
+      | Some token -> Fut.ok token
+    in
+    let ws =
+      let url =
+        match S.album_key with
+        | Some key ->
+            Printf.sprintf "ws://localhost:8080/api/album/%s/live-comments" key
+        | None ->
+            Printf.sprintf "ws://localhost:8080/api/album/%s/live-comments"
+              S.share_key
+      in
+      Websocket.create (Jstr.v url)
+    in
+    let _ =
+      Ev.listen Ev.open'
+        (fun _ ->
+          Console.debug [ "Websocket opened, sending token." ];
+          let _ =
+            Ev.listen Message.Ev.message
+              (fun e -> Console.debug [ e ])
+              (Websocket.as_target ws)
+          in
+          Websocket.send_string ws token)
+        (Websocket.as_target ws)
+    in
+    let _ =
+      Ev.listen Websocket.Ev.close
+        (fun _ -> Console.warn [ "Websocket closed" ])
+        (Websocket.as_target ws)
+    in
+    Console.log [ ("token?", token); ws ]
+
   let subscribe ~(f : Comment.t list -> unit) =
     (* todo: careful, this can only grow... *)
     subscribers := f :: !subscribers;
