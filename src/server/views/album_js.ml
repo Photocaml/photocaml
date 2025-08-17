@@ -304,7 +304,7 @@ module Main () = struct
   let scroll_to_item key =
     let selector = Format.sprintf "#thumb-%s" key in
     let thumb = El.select_one_exn ~selector () in
-    El.scroll_into_view thumb
+    El.scroll_into_view ~behavior:`Smooth thumb
 
   let scroll_to_and_open_item ~open_sidebar key =
     scroll_to_item key;
