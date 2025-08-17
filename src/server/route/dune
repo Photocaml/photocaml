@@ -1,6 +1,6 @@
 (library
  (name route)
- (flags :standard -open Std)
+ (flags :standard -open Std_js)
  (preprocess
   (pps lwt_ppx))
- (libraries std dream model files))
+ (libraries std_js uri))

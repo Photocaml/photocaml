@@ -82,7 +82,7 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
       log.debug (fun l -> l "Found %i comments" (List.length all_comments));
       List.map all_comments ~f:(fun (c : Comment.t) ->
           let key = Uuidm.to_string c.item.uuid in
-          let src = Route.item c.item Thumbnail in
+          let src = Route.item key "thumb" in
           Comment.to_message user c |> Fragment.comment_with_thumbnail ~key ~src)
     in
     Tag.section
@@ -103,7 +103,8 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
   let additional_meta_items =
     match !current_item with
     | Some item ->
-        let src = Route.item item Full in
+        let key = Uuidm.to_string item.uuid in
+        let src = Route.item key "full" in
         let src = Format.sprintf "%s%s" config.base_url src in
         let width, height = Cache.full_size ~config item in
         Tag.Meta.og_image ~src ~width ~height

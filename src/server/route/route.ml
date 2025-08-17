@@ -1,8 +1,31 @@
-open Model
+(* TODO rename and refactor: we want route construction to only rely on Std_js *)
 
-let of_list = Dream.to_path
+(* The to_path function is copied from Dream *)
+let iri_safe_octets = String.init 128 ~f:(fun i -> Char.chr (i + 128))
+let iri_generic = `Custom (`Generic, iri_safe_octets, "")
 
-let item_l (item : Image.t) variant =
-  [ "store"; Uuidm.to_string item.uuid; Files.Paths.Variant.to_string variant ]
+let to_percent_encoded ?(international = true) string =
+  let component = if international then iri_generic else `Generic in
+  Uri.pct_encode ~component string
 
-let item item variant = of_list (item_l item variant)
+let to_path ?(relative = false) ?(international = true) components =
+  let rec filter_empty_components = function
+    | "" :: (_ :: _ as path) -> filter_empty_components path
+    | component :: path -> component :: filter_empty_components path
+    | [] -> []
+  in
+  let components = filter_empty_components components in
+
+  let components =
+    match (relative, components) with
+    | false, [] -> [ ""; "" ]
+    | false, _ -> "" :: components
+    | true, _ -> components
+  in
+
+  components
+  |> List.map ~f:(to_percent_encoded ~international)
+  |> String.concat ~sep:"/"
+
+let item_l uuid variant = [ "store"; uuid; variant ]
+let item uuid variant = to_path (item_l uuid variant)
