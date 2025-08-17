@@ -37,14 +37,26 @@ struct
       in
       let ws, ws' =
         let uri =
-          (* TODO secure connection, saner route handling. *)
+          let host, port, scheme =
+            let uri = Window.location G.window in
+            Uri.
+              ( host uri |> Jstr.to_string,
+                port uri,
+                scheme uri |> Jstr.to_string |> function
+                | "http" -> "ws"
+                | _ -> "wss" )
+          in
+          let host =
+            match port with
+            | Some port -> Printf.sprintf "%s:%i" host port
+            | None -> host
+          in
+          let make_uri =
+            Printf.sprintf "%s://%s/api/%s/%s/live-comments" scheme host
+          in
           match S.album_key with
-          | Some key ->
-              Printf.sprintf "ws://localhost:8080/api/album/%s/live-comments"
-                key
-          | None ->
-              Printf.sprintf "ws://localhost:8080/api/share/%s/live-comments"
-                S.share_key
+          | Some key -> make_uri "album" key
+          | None -> make_uri "share" S.share_key
         in
         let ws = Websocket.(create (Jstr.v uri)) in
         (ws, Websocket.as_target ws)
