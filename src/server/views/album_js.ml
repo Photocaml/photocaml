@@ -26,33 +26,31 @@ struct
       | None -> Fut.error (Jv.Error.v (Jstr.v "Failed to get token."))
       | Some token -> Fut.ok token
     in
-    let ws =
-      let url =
+    let ws, ws' =
+      let uri =
+        (* TODO secure connection, saner route handling. *)
         match S.album_key with
         | Some key ->
             Printf.sprintf "ws://localhost:8080/api/album/%s/live-comments" key
         | None ->
-            Printf.sprintf "ws://localhost:8080/api/album/%s/live-comments"
+            Printf.sprintf "ws://localhost:8080/api/share/%s/live-comments"
               S.share_key
       in
-      Websocket.create (Jstr.v url)
+      let ws = Websocket.(create (Jstr.v uri)) in
+      (ws, Websocket.as_target ws)
     in
     let _ =
       Ev.listen Ev.open'
         (fun _ ->
           Console.debug [ "Websocket opened, sending token." ];
-          let _ =
-            Ev.listen Message.Ev.message
-              (fun e -> Console.debug [ e ])
-              (Websocket.as_target ws)
-          in
           Websocket.send_string ws token)
-        (Websocket.as_target ws)
+        ws'
     in
+    let _ = Ev.listen Message.Ev.message (fun e -> Console.debug [ e ]) ws' in
     let _ =
       Ev.listen Websocket.Ev.close
         (fun _ -> Console.warn [ "Websocket closed" ])
-        (Websocket.as_target ws)
+        ws'
     in
     Console.log [ ("token?", token); ws ]
 
