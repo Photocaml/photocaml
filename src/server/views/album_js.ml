@@ -1,7 +1,12 @@
 module B64 = Base64
 open Brr
+open Brr_lwd
 open Bindings
 open Common
+
+let j = Jstr.v
+let c s = At.class' (j s)
+
 module Comment = Messages.Comment
 
 module Comments_source (S : sig
@@ -237,7 +242,7 @@ module Main () = struct
     El.find_first_by_selector (Jstr.v "#last-comments .panel-content")
     |> Option.get_exn_or "Not such element"
 
-  let dom_parse_from_string =
+  let _dom_parse_from_string =
     let parser = Jv.new' (Jv.get Jv.global "DOMParser") [||] in
     fun s ->
       Jv.call parser "parseFromString"
@@ -245,19 +250,47 @@ module Main () = struct
       |> Document.of_jv |> Document.body |> El.children |> List.hd
 
   let last_comments =
-    let render_comment ({ Comment.item_key; _ } as c) =
-      let pp_elt = Tyxml.Html.pp_elt () in
-      let src = Route.item item_key "thumb" in
-      Fragment.comment_with_thumbnail ~key:item_key ~src c
-      |> Format.asprintf "%a" pp_elt
-      |> dom_parse_from_string
+    let render_comment { Comment.item_key; text; _ } =
+      let src = Route.item item_key "thumb" |> j in
+      let anchor = Format.sprintf "#%s" item_key |> j in
+      let media_left =
+        El.div
+          ~at:[ c "media-left" ]
+          [
+            El.a
+              ~at:
+                [
+                  At.href anchor;
+                  At.v (j "data-link-type") (j "item");
+                  (* TODO We can simply use a Lwd event now. *)
+                  At.v (j "data-item-key") (j item_key);
+                ]
+              [
+                El.img
+                  ~at:[ At.src src; c "image"; c "is-64x64"; c "thumb-cropped" ]
+                  ();
+              ];
+          ]
+      in
+      El.div
+        ~at:[ c "box" ]
+        [
+          El.article
+            ~at:[ c "media" ]
+            [
+              media_left;
+              El.div
+                ~at:[ c "media-content" ]
+                [ El.p [ El.strong ~at:[ c "username" ] [ El.txt' text ] ] ];
+            ];
+        ]
     in
     let s =
       Lwd_table.map_reduce
         (fun _row value -> Lwd_seq.element (render_comment value))
         Lwd_seq.monoid Comments.live_comments
     in
-    Brr_lwd.Elwd.div [ `S s ]
+    Elwd.div [ `S s ]
 
   let () =
     let last_comments = Lwd.observe @@ last_comments in
