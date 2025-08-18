@@ -101,14 +101,6 @@ struct
         | _ -> Lwd_seq.empty)
       Lwd_seq.monoid live_comments
 
-  let subscribe ~(f : Comment.t list -> unit) =
-    (* todo: careful, this can only grow... *)
-    subscribers := f :: !subscribers;
-    ignore
-      (let open Fut.Result_syntax in
-       let+ comments = !comments in
-       f comments)
-
   let fetch_comments () =
     let open Brr_io in
     let open Fut.Result_syntax in
@@ -154,13 +146,6 @@ struct
     let init = Fetch.Request.init ~method':(Jstr.v "DELETE") () in
     Fetch.url ~init @@ Jstr.v url
 
-  let filter_for_item ?(comments = !comments) uuid =
-    let open Fut.Result_syntax in
-    let+ comments = comments in
-    List.filter comments ~f:(fun { Comment.item_uuid; _ } ->
-        String.equal item_uuid uuid)
-
-  let of_item uuid = filter_for_item uuid
   let () = ignore @@ fetch_comments ()
 end
 
@@ -262,13 +247,6 @@ module Main () = struct
   end)
 
   module Sidebar = Sidebar_js.On_load (Comments)
-
-  let _dom_parse_from_string =
-    let parser = Jv.new' (Jv.get Jv.global "DOMParser") [||] in
-    fun s ->
-      Jv.call parser "parseFromString"
-        [| Jv.of_string s; Jv.of_string "text/html" |]
-      |> Document.of_jv |> Document.body |> El.children |> List.hd
 
   (* On mouse stops/move *)
   let watch_mouse ?target ~on_stop ~on_move () =
