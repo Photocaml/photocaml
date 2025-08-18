@@ -17,6 +17,7 @@ module Schema = struct
       anon_id VARCHAR(255),
       anon_name VARCHAR(255),
       account_id INTEGER DEFAULT NULL,
+      reaction VARCHER(255) DEFAULT NULL,
       text TEXT,
 
       FOREIGN KEY(item_id) REFERENCES items(id)
@@ -57,7 +58,8 @@ type t = {
   deleted : bool;
   post_time : float;
   author : User.id;
-  text : string;
+  reaction : string option;
+  text : string option;
 }
 
 let to_comment
@@ -71,9 +73,18 @@ let to_comment
       deleted;
       post_time;
       author;
+      reaction;
       text;
     } item =
   let id = Option.get_exn_or "Comment must have an id" id in
+  let content =
+    match (reaction, text) with
+    | None, None ->
+        raise
+          (Invalid_argument "Comment record must have a reaction or a text.")
+    | Some reaction, None -> Types.Comment.Reaction reaction
+    | reaction, Some text -> Text { reaction; text }
+  in
   {
     Types.Comment.id;
     uuid;
@@ -84,7 +95,7 @@ let to_comment
     deleted;
     post_time;
     author;
-    text;
+    content;
   }
 
 module Query = struct
@@ -107,6 +118,7 @@ module Query = struct
           deleted;
           post_time;
           author;
+          reaction;
           text;
         } =
       let author =
@@ -125,7 +137,7 @@ module Query = struct
           deleted,
           post_time,
           author,
-          text,
+          (reaction, text),
           None )
     in
     let decode
@@ -138,7 +150,7 @@ module Query = struct
           deleted,
           post_time,
           author,
-          text,
+          (reaction, text),
           account ) =
       let author =
         match (author, account) with
@@ -162,20 +174,25 @@ module Query = struct
           deleted;
           post_time;
           author;
+          reaction;
           text;
         }
     in
     let rep =
       t11 (option int) octets int int (option int) (option int) bool float
-        caqti_author string (option Account.t)
+        caqti_author
+        (t2 (option string) (option string))
+        (option Account.t)
     in
     custom ~encode ~decode rep
 
   let insert =
-    (t7 int octets int (option int) float caqti_author string ->! int)
+    t8 int octets int (option int) float caqti_author (option string)
+      (option string)
+    ->! int
     @@ "INSERT INTO comments (item_id, uuid, album_id, share_id, post_time, \
-        anonymous, anon_id, anon_name, account_id, text) VALUES \
-        (?,?,?,?,?,?,?,?,?,?) RETURNING id"
+        anonymous, anon_id, anon_name, account_id, reaction, text) VALUES \
+        (?,?,?,?,?,?,?,?,?,?,?) RETURNING id"
 
   let select_by_id =
     Caqti_type.(int ->! t3 caqti_type Item.t Account.t)
@@ -236,11 +253,11 @@ end
 open Lwt_result.Syntax
 
 let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~uuid ~album_id ~share_id
-    ~post_time ~author ~body =
+    ~post_time ~author ~reaction ~body =
   let uuid = Uuidm.to_binary_string uuid in
   let* id =
     Db.find Query.insert
-      (item_id, uuid, album_id, share_id, post_time, author, body)
+      (item_id, uuid, album_id, share_id, post_time, author, reaction, body)
   in
   let+ comment, item, item_owner = Db.find Query.select_by_id id in
   to_comment comment (Item.to_item (item, item_owner, None))

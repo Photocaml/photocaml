@@ -107,6 +107,10 @@ module User = struct
 end
 
 module Comment = struct
+  type content =
+    | Reaction of string
+    | Text of { reaction : string option; text : string }
+
   type t = {
     id : int;
     uuid : Uuidm.t;
@@ -119,7 +123,7 @@ module Comment = struct
     deleted : bool;
     post_time : float;
     author : User.id;
-    text : string;
+    content : content;
   }
   (** Comments are attached to an image and an album. The same image in
       different albums will have different comments. Additionnaly a future

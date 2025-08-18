@@ -37,7 +37,9 @@ let post (config : Config.t) request ~body ~username ~share_key ~album_key uuid
       let* comment =
         let deterministic = Option.is_some config.seed in
         let uuid = Uuidm.new_random_uuid_v7 ~deterministic () in
-        Dream.sql request (Comment.insert item uuid album share ~body user)
+        let body = Some body in
+        Dream.sql request
+          (Comment.insert item uuid album share ~reaction:None ~body user)
       in
       Comment.Publication.post album.id
         { action = New; values = [ Comment.to_message user comment ] };

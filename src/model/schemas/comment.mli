@@ -12,7 +12,8 @@ val insert :
   share_id:int option ->
   post_time:float ->
   author:bool * string option * string option * int option ->
-  body:string ->
+  reaction:string option ->
+  body:string option ->
   (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val by_id :
