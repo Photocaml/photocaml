@@ -3,10 +3,7 @@ open Brr
 open Brr_lwd
 open Bindings
 open Common
-
-let j = Jstr.v
-let c s = At.class' (j s)
-
+open Client_js.Utils
 module Comment = Messages.Comment
 
 module Comments_source (S : sig
@@ -93,6 +90,16 @@ struct
         ws'
     in
     comments
+
+  let item_live_comments ~item_uuid:item_uuid' =
+    Lwd_table.map_reduce
+      (fun _row value ->
+        match value with
+        | { Messages.Comment.item_uuid; _ }
+          when String.equal item_uuid' item_uuid ->
+            Lwd_seq.element value
+        | _ -> Lwd_seq.empty)
+      Lwd_seq.monoid live_comments
 
   let subscribe ~(f : Comment.t list -> unit) =
     (* todo: careful, this can only grow... *)
@@ -384,80 +391,19 @@ module Main () = struct
     |> Option.get_exn_or "Not such element"
 
   let last_comments =
-    let render_comment { Comment.uuid; item_uuid; text; username; editor; _ } =
-      let src = Route.item item_uuid "thumb" |> j in
-      let media_left =
-        Elwd.div
-          ~at:[ `P (c "media-left") ]
-          [
-            `R
-              (Elwd.a
-                 ~ev:
-                   [
-                     `P
-                       (Elwd.handler Ev.click (fun ev ->
-                            Ev.prevent_default ev;
-                            set_item_uuid_uri item_uuid ();
-                            open_item_in_url ~open_sidebar:true ()));
-                   ]
-                 [
-                   `P
-                     (El.img
-                        ~at:
-                          [
-                            At.src src;
-                            c "image";
-                            c "is-64x64";
-                            c "thumb-cropped";
-                          ]
-                        ());
-                 ]);
-          ]
-      in
-      let delete =
-        if not editor then []
-        else
-          [
-            `R
-              (Elwd.div
-                 ~at:[ `P (c "media-right") ]
-                 [
-                   `R
-                     (Elwd.button
-                        ~at:[ `P (c "delete") ]
-                        ~ev:
-                          [
-                            `P
-                              (Elwd.handler Ev.click (fun ev ->
-                                   Ev.prevent_default ev;
-                                   ignore @@ Comments.delete_comment uuid));
-                          ]
-                        []);
-                 ]);
-          ]
-      in
-      Elwd.div
-        ~at:[ `P (c "block") ]
-        (`R
-           (Elwd.article
-              ~at:[ `P (c "media") ]
-              (`R media_left
-              :: `P
-                   (El.div
-                      ~at:[ c "media-content" ]
-                      [
-                        El.p
-                          [
-                            El.strong ~at:[ c "username" ] [ El.txt' username ];
-                          ];
-                        El.p ~at:[ c "comment_text" ] [ El.txt' text ];
-                      ])
-              :: delete))
-        :: [])
-    in
     let s =
       Lwd_table.map_reduce
-        (fun _row value -> Lwd_seq.element (render_comment value))
+        (fun _row value ->
+          let thumb_click_action ~item_uuid =
+            set_item_uuid_uri item_uuid ();
+            open_item_in_url ~open_sidebar:true ()
+          in
+          let delete_action ~comment_uuid =
+            Comments.delete_comment comment_uuid
+          in
+          Lwd_seq.element
+            (Client_js.Parts.render_comment ~thumb_click_action ~delete_action
+               value))
         Lwd_seq.monoid Comments.live_comments
     in
     Elwd.div ~at:[ `P (At.id (j "last-comments")) ] [ `S (Lwd_seq.lift s) ]

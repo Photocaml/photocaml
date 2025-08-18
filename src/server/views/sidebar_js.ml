@@ -1,6 +1,7 @@
 open Brr
 open Bindings
 open Common
+module Comment = Messages.Comment
 
 module On_load (Comment_source : sig
   val share_key : string
@@ -8,6 +9,7 @@ module On_load (Comment_source : sig
   val post_comment : Uri.Params.t -> Brr_io.Fetch.Response.t Fut.or_error
   val delete_comment : string -> Brr_io.Fetch.Response.t Fut.or_error
   val subscribe : f:(Messages.Comment.t list -> unit) -> unit
+  val item_live_comments : item_uuid:string -> Comment.t Lwd_seq.t Lwd.t
 end) =
 struct
   let sidebar = El.select_one_exn ~selector:"#sidebar" ()
@@ -45,6 +47,8 @@ struct
   let bind_delete_buttons ~root =
     let selector = Jstr.v "[data-delete-id]" in
     El.fold_find_by_selector bind_delete_button ~root selector ()
+
+  let live_comments _ = ignore Comment_source.item_live_comments
 
   let show_comments coms =
     Console.log [ "Show comment"; coms ];
