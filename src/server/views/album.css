@@ -143,3 +143,7 @@ button.pswp__button--comment-button {
         height: 1.5rem;
     }
 }
+
+#last-comments {
+    width: 100%;
+}

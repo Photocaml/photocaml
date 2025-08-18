@@ -20,6 +20,11 @@ val by_id :
   id:int ->
   (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) Lwt_result.t
 
+val by_uuid :
+  Uuidm.t ->
+  (module Caqti_lwt.CONNECTION) ->
+  (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) Lwt_result.t
+
 val for_item :
   item_id:int ->
   (module Caqti_lwt.CONNECTION) ->

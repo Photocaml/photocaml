@@ -185,6 +185,14 @@ module Query = struct
       LEFT JOIN accounts AS author ON author.id = comments.account_id
       WHERE comments.id IS ? |}
 
+  let select_by_uuid =
+    Caqti_type.(octets ->! t3 caqti_type Item.t Account.t)
+    @@ {|SELECT comments.*, author.*, items.*, item_owner.* FROM comments
+      INNER JOIN items ON items.id = comments.item_id
+      INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
+      LEFT JOIN accounts AS author ON author.id = comments.account_id
+      WHERE comments.uuid IS ? |}
+
   let select_by_item =
     Caqti_type.(int ->* t3 caqti_type Item.t Account.t)
     @@ {|SELECT comments.*, author.*, items.*, item_owner.* FROM comments
@@ -239,6 +247,11 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~uuid ~album_id ~share_id
 
 let by_id (module Db : Caqti_lwt.CONNECTION) ~id =
   let+ comment, item, item_owner = Db.find Query.select_by_id id in
+  to_comment comment (Item.to_item (item, item_owner, None))
+
+let by_uuid uuid (module Db : Caqti_lwt.CONNECTION) =
+  let uuid = Uuidm.to_binary_string uuid in
+  let+ comment, item, item_owner = Db.find Query.select_by_uuid uuid in
   to_comment comment (Item.to_item (item, item_owner, None))
 
 let for_item ~item_id (module Db : Caqti_lwt.CONNECTION) =

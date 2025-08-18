@@ -51,3 +51,4 @@ let count_for_item (item : Image.t) (album : Album.t) =
   count_for_item ~item_id:item.id ~album_id:album.id
 
 let by_id = by_id
+let by_uuid = by_uuid

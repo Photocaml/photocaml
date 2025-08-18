@@ -91,15 +91,24 @@ let post ~config request =
   | Error `Bad_Request -> Dream.empty `Bad_Request
 
 let delete request =
-  let id = Dream.param request "comment_id" |> int_of_string in
-  match%lwt Dream.sql request (Comment.by_id ~id) with
-  | Error _ -> Dream.empty `Bad_Request
-  | Ok comment -> (
-      Session.handle_with_authorized_user_exn request (Comment (comment, `Edit))
-      @@ fun (User _user) ->
-      match%lwt Dream.sql request (Comment.delete ~id:comment.id) with
-      | Ok () -> Dream.empty `No_Content
-      | _ -> Dream.empty `Unauthorized)
+  Dream.param request "comment_uuid"
+  |> Uuidm.of_string
+  |> Option.map_or ~default:(Dream.empty `Bad_Request) @@ fun uuid ->
+     match%lwt Dream.sql request (Comment.by_uuid uuid) with
+     | Error _ -> Dream.empty `Bad_Request
+     | Ok comment -> (
+         Session.handle_with_authorized_user_exn request
+           (Comment (comment, `Edit))
+         @@ fun (User user) ->
+         match%lwt Dream.sql request (Comment.delete ~id:comment.id) with
+         | Ok () ->
+             Comment.Publication.post comment.album_id
+               {
+                 action = Deleted;
+                 values = [ Comment.to_message user.id comment ];
+               };
+             Dream.empty `OK
+         | _ -> Dream.empty `Internal_Server_Error)
 
 let with_auth_and_share request f =
   let share_key = Dream.param request "share_key" in

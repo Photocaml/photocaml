@@ -217,7 +217,7 @@ module On_load () = struct
     (* that's very hackish *)
     El.set_inner_html gallery_container html
 
-  let set_item_uuid_uri ?(uuid = "") () =
+  let set_item_uuid_uri uuid () =
     let uri =
       Window.get_location G.window |> Utils.Routing.replace_item_uuid ~uuid
     in
@@ -322,10 +322,10 @@ module Main () = struct
         Option.iter
           (fun uuid ->
             ignore @@ Sidebar.change_current_item uuid;
-            set_item_uuid_uri ~uuid ())
+            set_item_uuid_uri uuid ())
           key)
       ps_lightbox;
-    Lightbox.on Destroy ~f:set_item_uuid_uri ps_lightbox
+    Lightbox.on Destroy ~f:(set_item_uuid_uri "") ps_lightbox
 
   let show_sidebar () =
     let body = El.select_one_exn ~selector:"body" () in
@@ -367,7 +367,7 @@ module Main () = struct
                  Ev.prevent_default event;
                  let uuid = Jstr.to_string uuid in
                  Console.log [ uuid ];
-                 set_item_uuid_uri ~uuid ();
+                 set_item_uuid_uri uuid ();
                  open_item_in_url ~open_sidebar:true ()))
       @@ El.as_target el
       |> ignore
@@ -397,7 +397,7 @@ module Main () = struct
                      `P
                        (Elwd.handler Ev.click (fun ev ->
                             Ev.prevent_default ev;
-                            set_item_uuid_uri ~uuid ();
+                            set_item_uuid_uri item_uuid ();
                             open_item_in_url ~open_sidebar:true ()));
                    ]
                  [
@@ -441,25 +441,26 @@ module Main () = struct
         (`R
            (Elwd.article
               ~at:[ `P (c "media") ]
-              [
-                `R media_left;
-                `P
-                  (El.div
-                     ~at:[ c "media-content" ]
-                     [
-                       El.p
-                         [ El.strong ~at:[ c "username" ] [ El.txt' username ] ];
-                       El.p ~at:[ c "comment_text" ] [ El.txt' text ];
-                     ]);
-              ])
-        :: delete)
+              (`R media_left
+              :: `P
+                   (El.div
+                      ~at:[ c "media-content" ]
+                      [
+                        El.p
+                          [
+                            El.strong ~at:[ c "username" ] [ El.txt' username ];
+                          ];
+                        El.p ~at:[ c "comment_text" ] [ El.txt' text ];
+                      ])
+              :: delete))
+        :: [])
     in
     let s =
       Lwd_table.map_reduce
         (fun _row value -> Lwd_seq.element (render_comment value))
         Lwd_seq.monoid Comments.live_comments
     in
-    Elwd.div [ `S (Lwd_seq.lift s) ]
+    Elwd.div ~at:[ `P (At.id (j "last-comments")) ] [ `S (Lwd_seq.lift s) ]
 
   let () =
     let last_comments = Lwd.observe @@ last_comments in
