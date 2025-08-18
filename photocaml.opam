@@ -34,6 +34,7 @@ depends: [
   "jsont"
   "bytesrw"
   "uuidm"
+  "cohttp-lwt-unix"
   "odoc" {with-doc}
 ]
 build: [

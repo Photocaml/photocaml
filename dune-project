@@ -50,4 +50,6 @@
   ; tyxml
   uuidm
   ; argon2
+  ; vendored emoji deps
+  cohttp-lwt-unix
   ))

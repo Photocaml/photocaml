@@ -301,6 +301,13 @@ let () =
         (string_escape_hex e.emoji) )
     emojis
 
+let pp_print_list_to_ocaml_assoc fmt a =
+  Format.fprintf fmt "[%a]"
+    (Format.pp_print_list
+       ~pp_sep:(fun fmt () -> Format.fprintf fmt " ; ")
+       (fun fmt a -> Format.fprintf fmt "(%S, %s)" a a) )
+    a
+
 let pp_print_list_to_ocaml_array fmt a =
   Format.fprintf fmt "[|%a|]"
     (Format.pp_print_list
@@ -344,4 +351,7 @@ let all_names = List.map (fun emoji -> emoji.name) emojis
 
 let () =
   Format.printf "@\n(** All included emojis in an array *)@\n";
-  Format.printf "let all_emojis = %a@\n" pp_print_list_to_ocaml_array all_names
+  Format.printf "let all_emojis = %a@\n" pp_print_list_to_ocaml_array all_names;
+  Format.printf "module StringMap = Map.Make (String)\n";
+  Format.printf "let all_emojis_by_name = StringMap.of_list %a@\n"
+    pp_print_list_to_ocaml_assoc all_names
