@@ -31,6 +31,8 @@
   (dream
    (>= "1.0.0~alpha8"))
   dream-encoding
+  (emoji
+   (>= "2.0.0"))
   fpath
   conan
   conan-database
