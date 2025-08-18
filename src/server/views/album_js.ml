@@ -78,10 +78,10 @@ struct
             | Ok { action = New; values } ->
                 List.iter values ~f:(fun (comment : Messages.Comment.t) ->
                     let row = Lwd_table.prepend ~set:comment comments in
-                    Hashtbl.add comment_index comment.key row)
+                    Hashtbl.add comment_index comment.uuid row)
             | Ok { action = Deleted; values } ->
-                List.iter values ~f:(fun { Messages.Comment.key; _ } ->
-                    let row = Hashtbl.pop_exn comment_index key in
+                List.iter values ~f:(fun { Messages.Comment.uuid; _ } ->
+                    let row = Hashtbl.pop_exn comment_index uuid in
                     Lwd_table.remove row)
             | Error err -> Console.error [ "Decoding error: %S"; err ])
           ws'
@@ -141,19 +141,19 @@ struct
     in
     Fetch.url ~init url
 
-  let delete_comment key =
+  let delete_comment uuid =
     let open Brr_io in
-    let url = Printf.sprintf "/api/comment/delete/%s" key in
+    let url = Printf.sprintf "/api/comment/delete/%s" uuid in
     let init = Fetch.Request.init ~method':(Jstr.v "DELETE") () in
     Fetch.url ~init @@ Jstr.v url
 
-  let filter_for_item ?(comments = !comments) key =
+  let filter_for_item ?(comments = !comments) uuid =
     let open Fut.Result_syntax in
     let+ comments = comments in
-    List.filter comments ~f:(fun { Comment.item_key; _ } ->
-        String.equal item_key key)
+    List.filter comments ~f:(fun { Comment.item_uuid; _ } ->
+        String.equal item_uuid uuid)
 
-  let of_item key = filter_for_item key
+  let of_item uuid = filter_for_item uuid
   let () = ignore @@ fetch_comments ()
 end
 
@@ -217,9 +217,9 @@ module On_load () = struct
     (* that's very hackish *)
     El.set_inner_html gallery_container html
 
-  let set_item_key_uri ?(new_key = "") () =
+  let set_item_uuid_uri ?(uuid = "") () =
     let uri =
-      Window.get_location G.window |> Utils.Routing.replace_item_key ~new_key
+      Window.get_location G.window |> Utils.Routing.replace_item_uuid ~uuid
     in
     let history = Window.history G.window in
     Result.iter (fun uri -> Window.History.replace_state ~uri history) uri
@@ -320,12 +320,12 @@ module Main () = struct
           >|= Jstr.to_string
         in
         Option.iter
-          (fun new_key ->
-            ignore @@ Sidebar.change_current_item new_key;
-            set_item_key_uri ~new_key ())
+          (fun uuid ->
+            ignore @@ Sidebar.change_current_item uuid;
+            set_item_uuid_uri ~uuid ())
           key)
       ps_lightbox;
-    Lightbox.on Destroy ~f:set_item_key_uri ps_lightbox
+    Lightbox.on Destroy ~f:set_item_uuid_uri ps_lightbox
 
   let show_sidebar () =
     let body = El.select_one_exn ~selector:"body" () in
@@ -363,11 +363,11 @@ module Main () = struct
       let open Ev in
       listen click (fun event ->
           El.at (Jstr.v "data-item-key") el
-          |> Option.iter (fun key ->
+          |> Option.iter (fun uuid ->
                  Ev.prevent_default event;
-                 let new_key = Jstr.to_string key in
-                 Console.log [ new_key ];
-                 set_item_key_uri ~new_key ();
+                 let uuid = Jstr.to_string uuid in
+                 Console.log [ uuid ];
+                 set_item_uuid_uri ~uuid ();
                  open_item_in_url ~open_sidebar:true ()))
       @@ El.as_target el
       |> ignore
@@ -384,8 +384,8 @@ module Main () = struct
     |> Option.get_exn_or "Not such element"
 
   let last_comments =
-    let render_comment { Comment.key; item_key; text; username; editor; _ } =
-      let src = Route.item item_key "thumb" |> j in
+    let render_comment { Comment.uuid; item_uuid; text; username; editor; _ } =
+      let src = Route.item item_uuid "thumb" |> j in
       let media_left =
         Elwd.div
           ~at:[ `P (c "media-left") ]
@@ -397,7 +397,7 @@ module Main () = struct
                      `P
                        (Elwd.handler Ev.click (fun ev ->
                             Ev.prevent_default ev;
-                            set_item_key_uri ~new_key:item_key ();
+                            set_item_uuid_uri ~uuid ();
                             open_item_in_url ~open_sidebar:true ()));
                    ]
                  [
@@ -430,7 +430,7 @@ module Main () = struct
                             `P
                               (Elwd.handler Ev.click (fun ev ->
                                    Ev.prevent_default ev;
-                                   ignore @@ Comments.delete_comment key));
+                                   ignore @@ Comments.delete_comment uuid));
                           ]
                         []);
                  ]);

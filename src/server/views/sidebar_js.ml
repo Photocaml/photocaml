@@ -50,8 +50,8 @@ struct
     Console.log [ "Show comment"; coms ];
     let for_item item =
       let item_comments =
-        List.filter coms ~f:(fun { Messages.Comment.item_key; _ } ->
-            String.equal item_key item)
+        List.filter coms ~f:(fun { Messages.Comment.item_uuid; _ } ->
+            String.equal item_uuid item)
       in
       let html = List.map ~f:Fragment.comment item_comments in
       let html =
@@ -62,9 +62,9 @@ struct
     in
     Option.iter for_item !current_item_key
 
-  let set_comments_for_item item_key =
+  let set_comments_for_item item_uuid =
     let open Fut.Result_syntax in
-    let+ coms = Comment_source.of_item item_key in
+    let+ coms = Comment_source.of_item item_uuid in
     show_comments coms
 
   (** Changes active item and fetch comments *)
