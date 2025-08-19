@@ -108,6 +108,12 @@ struct
         String.equal item_uuid comment.item_uuid)
       live_comments
 
+  let item_comment_count ~item_uuid =
+    Lwd_seq.fold_monoid
+      (fun (comment : Messages.Comment.t) ->
+        if String.equal item_uuid comment.item_uuid then 1 else 0)
+      (0, ( + )) live_comments
+
   let post_comment form_data =
     let open Brr_io in
     let url = Jstr.v "/api/comment/post" in
@@ -144,6 +150,13 @@ module On_load () = struct
   let album_key =
     El.at (Jstr.v "data-album-key") body |> Option.map Jstr.to_string
 
+  module Comments = Comments_source (struct
+    let share_key = share_key
+    let album_key = album_key
+  end)
+
+  module Sidebar = Sidebar_js.On_load (Comments)
+
   let on_url_copied () =
     Bindings.El.set_inner_html share_btn "<strong>Lien copié !</strong>";
     El.set_at (Jstr.v "disabled") (Some (Jstr.v "true")) share_btn
@@ -172,7 +185,7 @@ module On_load () = struct
   (* todo: move all the photoswipe logic from album.js here with proper bindings !
 *)
   let ps_lightbox = El.global_jv "lightbox"
-  let gallery_container = El.select_one_exn ~selector:"#gallery" ()
+  let gallery_container () = El.select_one_exn ~selector:"#gallery" ()
 
   let initial_slides_data =
     El.global_jv "slides_data" |> Jv.to_string
@@ -180,17 +193,25 @@ module On_load () = struct
 
   let current_slides_data = ref initial_slides_data
 
-  let populate_gallery slides =
-    let html =
-      let buf = Buffer.create 16 in
-      let fmt = Format.formatter_of_buffer buf in
-      Array.iter slides ~f:(fun (s : Messages.Image.t) ->
-          Format.fprintf fmt "%a" (Tyxml_html.pp_elt ())
-          @@ Fragment.gallery_item s);
-      Buffer.contents buf
+  let render_gallery items =
+    let items =
+      Array.fold_left items ~init:[] ~f:(fun acc (item : Messages.Image.t) ->
+          let comment_count = Comments.item_comment_count ~item_uuid:item.key in
+          `R (Client_js.Parts.render_thumb ~comment_count item) :: acc)
+      |> List.rev
     in
-    (* that's very hackish *)
-    El.set_inner_html gallery_container html
+    Elwd.div ~at:[ pid "gallery"; pc "pswp-gallery" ] items
+
+  let populate_gallery items =
+    let gallery = Lwd.observe @@ render_gallery items in
+
+    let on_invalidate _ =
+      ignore @@ G.request_animation_frame
+      @@ fun _ -> ignore @@ Lwd.quick_sample gallery
+    in
+    El.insert_siblings `Replace (gallery_container ())
+      [ Lwd.quick_sample gallery ];
+    Lwd.set_on_invalidate gallery on_invalidate
 
   let set_item_uuid_uri uuid () =
     let uri =
@@ -219,17 +240,6 @@ module On_load () = struct
         @@
         (populate_gallery slides;
          Photoswipe.Lightbox.init ps_lightbox))
-end
-
-module Main () = struct
-  include On_load ()
-
-  module Comments = Comments_source (struct
-    let share_key = share_key
-    let album_key = album_key
-  end)
-
-  module Sidebar = Sidebar_js.On_load (Comments)
 
   (* On mouse stops/move *)
   let watch_mouse ?target ~on_stop ~on_move () =
@@ -303,7 +313,8 @@ module Main () = struct
     Array.find_idx !current_slides_data ~f:(fun img ->
         String.equal img.Messages.Image.key key)
     |> Option.iter (fun (id, _) ->
-           Photoswipe.Lightbox.load_and_open ps_lightbox id gallery_container
+           Photoswipe.Lightbox.load_and_open ps_lightbox id
+             (gallery_container ())
            |> Lwt.map (fun () -> if open_sidebar then show_sidebar ())
            |> ignore)
 
@@ -380,6 +391,7 @@ module Main () = struct
 
   (* Start listening to events and initialize photoswipe *)
   let () =
+    populate_gallery !current_slides_data;
     on_content_activate ();
     on_item_link_click ();
     on_bind_events ();
@@ -393,6 +405,6 @@ let _ =
   let open Ev in
   listen dom_content_loaded
     (fun _ ->
-      let module _ = Main () in
+      let module _ = On_load () in
       ())
     (Window.as_target G.window)

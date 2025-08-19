@@ -237,7 +237,8 @@ module Query = struct
        \    INNER JOIN items ON items.id = items_of_album.item_id\n\
        \    INNER JOIN accounts ON accounts.id = items.owner_id\n\
        \    INNER JOIN albums ON albums.id = items.primary_album\n\
-       \    WHERE shares.uuid IS ?"
+       \    WHERE shares.uuid IS ?\n\
+       \    ORDER BY items.date_taken DESC"
 
   let images_of_album =
     (int ->* full)
@@ -245,7 +246,8 @@ module Query = struct
        \    INNER JOIN items_of_album ON items_of_album.album_id = ?\n\
        \    INNER JOIN accounts ON accounts.id = items.owner_id\n\
        \    INNER JOIN albums ON albums.id = items.primary_album\n\
-       \    WHERE items.id IS items_of_album.item_id"
+       \    WHERE items.id IS items_of_album.item_id\n\
+       \    ORDER BY items.date_taken DESC"
 
   let exists_with_name_in_primary_album =
     (t2 string int ->! bool)

@@ -132,23 +132,6 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
 
 let show_images ~(context : Config.Context.t) ?item_key ~is_share ~all_comments
     request album images =
-  let images =
-    List.sort
-      ~cmp:(fun i1 i2 ->
-        (* is that sort function cursed ? *)
-        match
-          ( Metadata.date_time_original i1.Image.metadata,
-            Metadata.date_time_original i2.Image.metadata )
-        with
-        | Some date, Some date' ->
-            let date_cmp = String.compare date date' in
-            (* In very fast bursts images can have the same timestamp *)
-            if date_cmp = 0 then
-              String.compare i1.Image.source.filename i2.source.filename
-            else date_cmp
-        | _, _ -> String.compare i1.Image.source.filename i2.source.filename)
-      images
-  in
   let share_key = Option.value ~default:"" context.share_key in
   let%lwt html =
     html request ~config:context.config ~share_key ?item_key ~is_share
