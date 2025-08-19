@@ -13,7 +13,7 @@ end) =
 struct
   let share_key = S.share_key
 
-  let live_comments, _live_reactions =
+  let live_comments, live_reactions =
     let open Brr_io in
     let open Fut.Result_syntax in
     let comments = Lwd_table.make () in
@@ -108,6 +108,16 @@ struct
         String.equal item_uuid comment.item_uuid)
       live_comments
 
+  let item_live_reactions_counts ~item_uuid =
+    Lwd_seq.fold_monoid
+      (fun (comment : Messages.Comment.t) ->
+        if String.equal item_uuid comment.item_uuid then
+          String.Map.singleton comment.reaction 1
+        else String.Map.empty)
+      ( String.Map.empty,
+        fun h h' -> String.Map.union (fun _key c1 c2 -> Some (c1 + c2)) h h' )
+      live_reactions
+
   let item_comment_count ~item_uuid =
     Lwd_seq.fold_monoid
       (fun (comment : Messages.Comment.t) ->
@@ -196,8 +206,11 @@ module On_load () = struct
   let render_gallery items =
     let items =
       Array.fold_left items ~init:[] ~f:(fun acc (item : Messages.Image.t) ->
-          let comment_count = Comments.item_comment_count ~item_uuid:item.key in
-          `R (Client_js.Parts.render_thumb ~comment_count item) :: acc)
+          let item_uuid = item.key in
+          let comment_count = Comments.item_comment_count ~item_uuid in
+          let reactions = Comments.item_live_reactions_counts ~item_uuid in
+          `R (Client_js.Parts.render_thumb ~comment_count ~reactions item)
+          :: acc)
       |> List.rev
     in
     Elwd.div ~at:[ pid "gallery"; pc "pswp-gallery" ] items

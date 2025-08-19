@@ -28,10 +28,14 @@ let thumb_data
     user_data "pswp-tile-overlap" @@ string_of_int tileOverlap;
     user_data "pswp-max-zoom-width" @@ string_of_int maxZoomWidth ]
 
-let render_thumb ~comment_count
+let render_thumb ~comment_count ~(reactions : int Std_js.String.Map.t Lwd.t)
     ({ Messages.Image.key; src; msrc; filename; _ } as item) =
   let overlay =
     let badges =
+      let _reactions =
+        (* Lwd.map reactions ~f:(fun map -> String.Map. ) *)
+        ignore reactions
+      in
       let comment_visibility =
         Lwd.map comment_count ~f:(fun i ->
             if i > 0 then c "visible" else At.void)
