@@ -15,7 +15,7 @@ struct
   let comments = ref @@ Fut.ok []
   let subscribers = ref []
 
-  let live_comments =
+  let live_comments, _live_reactions =
     let open Brr_io in
     let open Fut.Result_syntax in
     let comments = Lwd_table.make () in
@@ -89,17 +89,26 @@ struct
           Console.warn [ "Websocket closed" ])
         ws'
     in
-    comments
+    let comments_reactions =
+      Lwd_table.map_reduce
+        (fun _row value ->
+          let open Lwd_seq in
+          match value with
+          | { Messages.Comment.kind = Text; _ } -> (element value, empty)
+          | { Messages.Comment.kind = Reaction; _ } -> (empty, element value))
+        ( Lwd_seq.(empty, empty),
+          fun (l, r) (l', r') -> (Lwd_seq.concat l l', Lwd_seq.concat r r') )
+        comments
+    in
+    let comments = Lwd.map comments_reactions ~f:fst in
+    let reactions = Lwd.map comments_reactions ~f:snd in
+    (comments, reactions)
 
-  let item_live_comments ~item_uuid:item_uuid' =
-    Lwd_table.map_reduce
-      (fun _row value ->
-        match value with
-        | { Messages.Comment.item_uuid; _ }
-          when String.equal item_uuid' item_uuid ->
-            Lwd_seq.element value
-        | _ -> Lwd_seq.empty)
-      Lwd_seq.monoid live_comments
+  let item_live_comments ~item_uuid =
+    Lwd_seq.filter
+      (fun (comment : Messages.Comment.t) ->
+        String.equal item_uuid comment.item_uuid)
+      live_comments
 
   let fetch_comments () =
     let open Brr_io in
@@ -370,8 +379,8 @@ module Main () = struct
 
   let last_comments =
     let s =
-      Lwd_table.map_reduce
-        (fun _row value ->
+      Lwd_seq.map
+        (fun comment ->
           let thumb_click_action ~item_uuid =
             set_item_uuid_uri item_uuid ();
             open_item_in_url ~open_sidebar:true ()
@@ -379,10 +388,9 @@ module Main () = struct
           let delete_action ~comment_uuid =
             Comments.delete_comment comment_uuid
           in
-          Lwd_seq.element
-            (Client_js.Parts.render_comment ~thumb_click_action ~delete_action
-               value))
-        Lwd_seq.monoid Comments.live_comments
+          Client_js.Parts.render_comment ~thumb_click_action ~delete_action
+            comment)
+        Comments.live_comments
     in
     Elwd.div ~at:[ `P (At.id (j "last-comments")) ] [ `S (Lwd_seq.lift s) ]
 
