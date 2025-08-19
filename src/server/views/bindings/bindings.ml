@@ -23,7 +23,7 @@ module El = struct
 
   let user_data elt key =
     let open Option in
-    let key = Format.sprintf "data-%s" key in
+    let key = Printf.sprintf "data-%s" key in
     El.at (Jstr.v key) elt >|= Jstr.to_string
 
   let clone_node ?(deep = true) elt =
@@ -36,7 +36,7 @@ module El = struct
     El.set_prop (El.Prop.jstr (Jstr.v "innerHTML")) (Jstr.v html) t
 
   let select_one_exn ?root ~selector () =
-    let msg = Format.sprintf "No element with selector %S" selector in
+    let msg = Printf.sprintf "No element with selector %S" selector in
     El.find_first_by_selector ?root (Jstr.v selector) |> Option.get_exn_or msg
 end
 

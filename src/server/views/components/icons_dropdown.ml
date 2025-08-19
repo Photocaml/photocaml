@@ -2,7 +2,7 @@ type choice = { id : string; icon : string; alt : string }
 type t = { name : string; default : choice; choices : choice list }
 
 let icon choice =
-  let src = Format.sprintf "/static/icons/%s.svg" choice.icon in
+  let src = Printf.sprintf "/static/icons/%s.svg" choice.icon in
   Tyxml.Html.(img ~src ~alt:choice.icon ())
 
 let html ~id ~default ~dropdown_items =
@@ -50,7 +50,7 @@ let dropdown_item ~id:_ ~default:_ (choice : choice) =
     ~a:[ a_class ("dropdown-item" :: classes); a_user_data "id" choice.id ]
     [ icon choice ]
 
-let id_of_name = Format.sprintf "drop-%s"
+let id_of_name = Printf.sprintf "drop-%s"
 
 let view { name; default; choices } =
   let id = id_of_name name in

@@ -84,7 +84,7 @@ struct
     if Fetch.Response.ok response then reset_form () (* fetch_comments ()) *)
     else
       let message =
-        Format.sprintf "Error: %i %s"
+        Printf.sprintf "Error: %i %s"
           (Fetch.Response.status response)
           (Fetch.Response.status_text response |> Jstr.to_string)
       in

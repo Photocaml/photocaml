@@ -21,7 +21,7 @@ let section ?c ?a l =
 
 module Meta = struct
   let og ~name content =
-    let property = Format.sprintf "og:%s" name in
+    let property = Printf.sprintf "og:%s" name in
     meta ~a:[ a_property property; a_content content ] ()
 
   let og_image ~src ~height ~width =

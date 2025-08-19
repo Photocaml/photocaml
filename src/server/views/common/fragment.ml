@@ -1,6 +1,6 @@
 let icon ~name ?(alt = name) size =
   let open Tyxml.Html in
-  let src = Format.sprintf "/static/icons/%s.svg" name in
+  let src = Printf.sprintf "/static/icons/%s.svg" name in
   span ~a:[ a_class [ "icon" ] ] [ img ~src ~alt ~a:[ a_width size ] () ]
 
 let panel ~title ?(c = []) ?(a = []) l =
@@ -42,7 +42,7 @@ let comment ~media_left { Messages.Comment.uuid; text; username; editor; _ } =
 let comment_with_thumbnail ~key ~src =
   let media_left =
     let open Tyxml.Html in
-    let anchor = Format.sprintf "#%s" key in
+    let anchor = Printf.sprintf "#%s" key in
     div
       ~a:[ a_class [ "media-left" ] ]
       [
@@ -170,7 +170,7 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
     [
       a
         ~a:
-          (a_id (Format.sprintf "thumb-%s" key)
+          (a_id (Printf.sprintf "thumb-%s" key)
           :: a_href src :: a_target "_blank" :: data_attributes)
         [
           img

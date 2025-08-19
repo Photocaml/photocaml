@@ -1,6 +1,10 @@
 include Std_js
 module Utils = Utils
 
+(* Re-exposed the modules shadowed in Std_js. *)
+module Format = ContainersLabels.Format
+module Printexc = Stdlib.Printexc
+
 module Caqti_type = struct
   include Caqti_type
 

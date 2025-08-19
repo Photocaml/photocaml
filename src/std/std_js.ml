@@ -4,6 +4,11 @@ include ContainersLabels
 
 let () = Hashtbl.randomize ()
 
+(* These modules are known to be quite detrimental to javascript bundle size. We
+   shadow them to enforce their non-usage in client-side code. *)
+module Format = struct end
+module Printexc = struct end
+
 module String = struct
   include String
   module Map : Map.S with type key = string = Map.Make (String)
