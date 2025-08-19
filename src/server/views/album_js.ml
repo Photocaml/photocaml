@@ -12,8 +12,6 @@ module Comments_source (S : sig
 end) =
 struct
   let share_key = S.share_key
-  let comments = ref @@ Fut.ok []
-  let subscribers = ref []
 
   let live_comments, _live_reactions =
     let open Brr_io in
@@ -110,28 +108,6 @@ struct
         String.equal item_uuid comment.item_uuid)
       live_comments
 
-  let fetch_comments () =
-    let open Brr_io in
-    let open Fut.Result_syntax in
-    Console.log [ "Fetching comments" ];
-
-    let url =
-      match S.album_key with
-      | Some key -> Printf.sprintf "/api/album/%s/comments" key
-      | None -> Printf.sprintf "/api/share/%s/comments" S.share_key
-    in
-    let result =
-      let* response = Fetch.url @@ Jstr.v url in
-      let+ json = Fetch.Response.as_body response |> Fetch.Body.text in
-      let coms = json |> Jstr.to_string |> Comment.decode_multi_exn in
-      coms
-    in
-    comments := result;
-    ignore
-      (let+ coms = result in
-       List.iter !subscribers ~f:(fun f -> f coms));
-    !comments
-
   let post_comment form_data =
     let open Brr_io in
     let url = Jstr.v "/api/comment/post" in
@@ -154,8 +130,6 @@ struct
     let url = Printf.sprintf "/api/comment/delete/%s" uuid in
     let init = Fetch.Request.init ~method':(Jstr.v "DELETE") () in
     Fetch.url ~init @@ Jstr.v url
-
-  let () = ignore @@ fetch_comments ()
 end
 
 module On_load () = struct
