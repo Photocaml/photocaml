@@ -32,19 +32,33 @@ let render_thumb ~comment_count ~(reactions : int Std_js.String.Map.t Lwd.t)
     ({ Messages.Image.key; src; msrc; filename; _ } as item) =
   let overlay =
     let badges =
-      let _reactions =
-        (* Lwd.map reactions ~f:(fun map -> String.Map. ) *)
-        ignore reactions
+      let badge ?(at = []) content =
+        Elwd.div
+          ~at:
+            (pc "action-button" :: pc "tag" :: pc "is-white" :: pc "is-medium"
+           :: pc "is-rounded" :: pc "is-hoverable" :: at)
+          content
+      in
+      let reactions =
+        Lwd.map reactions ~f:(fun map ->
+            String.Map.fold
+              (fun emoji count acc ->
+                Lwd_seq.(
+                  concat
+                    (element
+                    @@ badge [`P (El.txt' (Printf.sprintf "%s %i" emoji count))]
+                    )
+                    acc))
+              map Lwd_seq.empty)
       in
       let comment_visibility =
         Lwd.map comment_count ~f:(fun i ->
             if i > 0 then c "visible" else At.void)
       in
-      [ `R
-          (Elwd.div
-             ~at:
-               [ pc "action-button"; pc "tag"; pc "is-white"; pc "is-medium";
-                 pc "is-rounded"; pc "is-hoverable"; `R comment_visibility ]
+      [ `S (Lwd_seq.lift reactions);
+        `R
+          (badge
+             ~at:[`R comment_visibility]
              [ `R
                  (Elwd.a
                     ~at:

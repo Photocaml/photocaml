@@ -109,19 +109,26 @@ struct
       live_comments
 
   let item_live_reactions_counts ~item_uuid =
+    let map_with_heart = String.Map.singleton "\u{2764}\u{FE0F}" 0 in
     Lwd_seq.fold_monoid
       (fun (comment : Messages.Comment.t) ->
-        if String.equal item_uuid comment.item_uuid then
-          String.Map.singleton comment.reaction 1
-        else String.Map.empty)
-      ( String.Map.empty,
+        if
+          Option.map_or ~default:false (String.equal item_uuid)
+            comment.item_uuid
+        then String.Map.singleton comment.reaction 1
+        else map_with_heart)
+      ( map_with_heart,
         fun h h' -> String.Map.union (fun _key c1 c2 -> Some (c1 + c2)) h h' )
       live_reactions
 
   let item_comment_count ~item_uuid =
     Lwd_seq.fold_monoid
       (fun (comment : Messages.Comment.t) ->
-        if String.equal item_uuid comment.item_uuid then 1 else 0)
+        if
+          Option.map_or ~default:false (String.equal item_uuid)
+            comment.item_uuid
+        then 1
+        else 0)
       (0, ( + )) live_comments
 
   let post_comment form_data =
@@ -334,7 +341,7 @@ module On_load () = struct
   let scroll_to_item key =
     let selector = Printf.sprintf "#thumb-%s" key in
     let thumb = El.select_one_exn ~selector () in
-    El.scroll_into_view ~behavior:`Smooth thumb
+    El.scroll_into_view ~align_v:`Center ~behavior:`Smooth thumb
 
   let scroll_to_and_open_item ~open_sidebar key =
     scroll_to_item key;
