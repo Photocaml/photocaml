@@ -231,17 +231,13 @@ module Query = struct
     @@ "SELECT COUNT(*) FROM comments WHERE item_id IS ? AND album_id is ?"
 
   let select_by_share =
-    (octets ->* t3 caqti_type (option Item.t) (option Account.t))
+    (int ->* t3 caqti_type (option Item.t) (option Account.t))
     @@ {|
       SELECT comments.*, author.*, items.*, item_owner.* FROM comments
       LEFT JOIN items ON items.id = comments.item_id
       LEFT JOIN accounts AS item_owner ON item_owner.id = items.owner_id
       LEFT JOIN accounts AS author ON author.id = comments.account_id
-      WHERE item_id IN (
-        SELECT items.id FROM shares
-        INNER JOIN items_of_album ON items_of_album.album_id = shares.album_id
-        INNER JOIN items ON items.id = items_of_album.item_id
-        WHERE shares.uuid IS ?)
+      WHERE comments.share_id IS ?
       ORDER BY post_time DESC |}
 
   let select_by_album =
@@ -251,7 +247,7 @@ module Query = struct
       LEFT JOIN items ON items.id = comments.item_id
       LEFT JOIN accounts AS item_owner ON item_owner.id = items.owner_id
       LEFT JOIN accounts AS author ON author.id = comments.account_id
-      WHERE album_id IS ?
+      WHERE comments.album_id IS ?
       ORDER BY post_time DESC |}
 
   let delete =
@@ -300,9 +296,8 @@ let for_item ~item_id (module Db : Caqti_lwt.CONNECTION) =
       to_comment comment (maybe_item item item_owner))
     results
 
-let for_share ~share_key (module Db : Caqti_lwt.CONNECTION) =
-  let share_key = Uuidm.to_binary_string share_key in
-  let+ results = Db.collect_list Query.select_by_share share_key in
+let for_share ~share_id (module Db : Caqti_lwt.CONNECTION) =
+  let+ results = Db.collect_list Query.select_by_share share_id in
   List.map
     ~f:(fun (comment, item, item_owner) ->
       to_comment comment (maybe_item item item_owner))

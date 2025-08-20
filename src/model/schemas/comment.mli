@@ -34,7 +34,7 @@ val for_item :
   (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
 val for_share :
-  share_key:Uuidm.t ->
+  share_id:int ->
   (module Caqti_lwt.CONNECTION) ->
   (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 

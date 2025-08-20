@@ -69,7 +69,10 @@ let insert (item : Image.t) ?parent_id uuid (album : Album.t)
 
 let delete = delete
 let for_album (album : Album.t) = for_album ~album_id:album.id
-let for_share (share : Share.t) = for_album share.album
+
+let for_share (share : Share.t) =
+  for_share
+    ~share_id:(Option.get_exn_or "share from db must have an id" share.id)
 
 let count_for_item (item : Image.t) (album : Album.t) =
   count_for_item ~item_id:item.id ~album_id:album.id
