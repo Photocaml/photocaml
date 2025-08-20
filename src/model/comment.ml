@@ -19,6 +19,9 @@ let to_message (user : Types.User.id) { uuid; item; author; content; _ } =
     | Reaction reaction -> (Messages.Comment.Reaction, reaction, "")
     | Text { reaction; text } -> (Text, Option.get_or ~default:"" reaction, text)
   in
+  let item_uuid =
+    Option.map (fun { Image.uuid; _ } -> Uuidm.to_string uuid) item
+  in
   match author with
   | Anonymous { id = author_id; username; _ } ->
       let editor =
@@ -26,7 +29,6 @@ let to_message (user : Types.User.id) { uuid; item; author; content; _ } =
         | Anonymous { id; _ } when String.equal author_id id -> true
         | _ -> false
       in
-      let item_uuid = Uuidm.to_string item.uuid in
       {
         Messages.Comment.uuid;
         item_uuid;
@@ -42,7 +44,6 @@ let to_message (user : Types.User.id) { uuid; item; author; content; _ } =
         | Registered { id; _ } when Int.equal author_id id -> true
         | _ -> false
       in
-      let item_uuid = Uuidm.to_string item.uuid in
       {
         Messages.Comment.uuid;
         item_uuid;
@@ -53,8 +54,8 @@ let to_message (user : Types.User.id) { uuid; item; author; content; _ } =
         editor;
       }
 
-let insert (item : Image.t) uuid (album : Album.t) share ~reaction ~body author
-    db =
+let insert (item : Image.t) ?parent_id uuid (album : Album.t)
+    ?(name = album.name) share ~reaction ~body author db =
   let post_time = Unix.gettimeofday () in
   let author =
     match author with
@@ -63,8 +64,8 @@ let insert (item : Image.t) uuid (album : Album.t) share ~reaction ~body author
   in
   let album_id = album.id in
   let share_id = Option.bind share (fun (s : Share.t) -> s.id) in
-  insert db ~item_id:item.id ~uuid ~album_id ~share_id ~post_time ~author
-    ~reaction ~body
+  insert db ~item_id:(Some item.id) ~parent_id ~uuid ~name ~album_id ~share_id
+    ~post_time ~author ~reaction ~body
 
 let delete = delete
 let for_album (album : Album.t) = for_album ~album_id:album.id

@@ -105,7 +105,7 @@ struct
   let item_live_comments ~item_uuid =
     Lwd_seq.filter
       (fun (comment : Messages.Comment.t) ->
-        String.equal item_uuid comment.item_uuid)
+        Option.map_or ~default:false (String.equal item_uuid) comment.item_uuid)
       live_comments
 
   let item_live_reactions_counts ~item_uuid =

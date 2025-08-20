@@ -107,28 +107,37 @@ module User = struct
 end
 
 module Comment = struct
+  (** Comments are attached to an album or a share:
+      - Comments attached to a link-share are the only ones visible to users
+        visiting this share. Different shares of the same album are sandboxed.
+        Additionnaly, album owners might be able to see agreggated comments from
+        the album view at some point, and maybe broadcast comments to all
+        shares.
+      - Comments attached to an album are only visible to the album owner. We
+        might introduce a more private sharing feature based on user accounts
+        that would make these comments useful.
+      - Reactions are anonymous and counted accross all shares ? Maybe only
+        red_heart ? Maybe make an option of each share or album ?
+
+      - Rules for sub-albums remain to be established. *)
+
   type content =
     | Reaction of string
     | Text of { reaction : string option; text : string }
 
   type t = {
     id : int;
+    parent_id : int option;
     uuid : Uuidm.t;
-    item : Item.t;
-    (* TODO this is quite wasteful. We should design a way to always retrieve
-       the minimum necessary amount of data from the database. *)
+    name : string;
+    item : Item.t option;
     album_id : int;
     share_id : int option;
-    parent_id : int option;
     deleted : bool;
     post_time : float;
     author : User.id;
     content : content;
   }
-  (** Comments are attached to an image and an album. The same image in
-      different albums will have different comments. Additionnaly a future
-      option might enable different shares of the same album to have distinct
-      comments. *)
 end
 
 module Tag = struct

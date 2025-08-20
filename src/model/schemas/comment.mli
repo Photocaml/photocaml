@@ -6,8 +6,10 @@ module Schema : Table_intf.Schema
 
 val insert :
   (module Caqti_lwt.CONNECTION) ->
-  item_id:int ->
+  item_id:int option ->
+  parent_id:int option ->
   uuid:Uuidm.t ->
+  name:string ->
   album_id:int ->
   share_id:int option ->
   post_time:float ->

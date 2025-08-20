@@ -81,9 +81,13 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
     let comments =
       log.debug (fun l -> l "Found %i comments" (List.length all_comments));
       List.rev_map all_comments ~f:(fun (c : Comment.t) ->
-          let key = Uuidm.to_string c.item.uuid in
-          let src = Route.item key "thumb" in
-          Comment.to_message user c |> Fragment.comment_with_thumbnail ~key ~src)
+          let message = Comment.to_message user c in
+          match c.item with
+          | None -> Fragment.comment message
+          | Some item ->
+              let key = Uuidm.to_string item.uuid in
+              let src = Route.item key "thumb" in
+              Fragment.comment_with_thumbnail ~key ~src message)
     in
     Tag.section
       [

@@ -107,10 +107,10 @@ let render_thumb ~comment_count ~(reactions : int Std_js.String.Map.t Lwd.t)
 
 let render_comment ?thumb_click_action ~delete_action
     { Messages.Comment.uuid; item_uuid; text; username; editor; _ } =
-  let src = Route.item item_uuid "thumb" |> j in
   let media_left =
-    Option.map
-      (fun action ->
+    Option.map2
+      (fun action item_uuid ->
+        let src = Route.item item_uuid "thumb" |> j in
         r
         @@ Elwd.div
              ~at:[`P (c "media-left")]
@@ -127,7 +127,7 @@ let render_comment ?thumb_click_action ~delete_action
                              [ At.src src; c "image"; c "is-64x64";
                                c "thumb-cropped" ]
                            ()) ]) ])
-      thumb_click_action
+      thumb_click_action item_uuid
   in
   let delete =
     if not editor then None

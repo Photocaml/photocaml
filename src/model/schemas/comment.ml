@@ -6,11 +6,12 @@ module Schema = struct
   let table_v1 =
     {| CREATE TABLE comments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      uuid BLOB UNIQUE NOT NULL,
-      item_id INTEGER NOT NULL,
-      album_id INTEGER NOT NULL,
-      share_id INTEGER,
       parent_id INTEGER DEFAULT NULL,
+      uuid BLOB UNIQUE NOT NULL,
+      name VARCHAR(255),
+      item_id INTEGER,
+      album_id INTEGER,
+      share_id INTEGER,
       deleted BOOLEAN NOT NULL DEFAULT false,
       post_time FLOAT,
       anonymous BOOLEAN,
@@ -50,11 +51,12 @@ end
 
 type t = {
   id : int option;
+  parent_id : int option;
   uuid : Uuidm.t;
-  item_id : int;
+  name : string;
+  item_id : int option;
   album_id : int;
   share_id : int option;
-  parent_id : int option;
   deleted : bool;
   post_time : float;
   author : User.id;
@@ -65,11 +67,12 @@ type t = {
 let to_comment
     {
       id;
+      parent_id;
       uuid;
+      name;
       item_id = _;
       album_id;
       share_id;
-      parent_id;
       deleted;
       post_time;
       author;
@@ -87,11 +90,12 @@ let to_comment
   in
   {
     Types.Comment.id;
+    parent_id;
     uuid;
+    name;
     item;
     album_id;
     share_id;
-    parent_id;
     deleted;
     post_time;
     author;
@@ -110,11 +114,12 @@ module Query = struct
     let encode
         {
           id;
+          parent_id;
           uuid;
+          name;
           item_id;
           album_id;
           share_id;
-          parent_id;
           deleted;
           post_time;
           author;
@@ -129,11 +134,12 @@ module Query = struct
       in
       Ok
         ( id,
+          parent_id,
           Uuidm.to_binary_string uuid,
+          name,
           item_id,
           album_id,
           share_id,
-          parent_id,
           deleted,
           post_time,
           author,
@@ -142,11 +148,12 @@ module Query = struct
     in
     let decode
         ( id,
+          parent_id,
           uuid,
+          name,
           item_id,
           album_id,
           share_id,
-          parent_id,
           deleted,
           post_time,
           author,
@@ -166,11 +173,12 @@ module Query = struct
       Ok
         {
           id;
+          parent_id;
           uuid;
+          name;
           item_id;
           album_id;
           share_id;
-          parent_id;
           deleted;
           post_time;
           author;
@@ -179,42 +187,42 @@ module Query = struct
         }
     in
     let rep =
-      t11 (option int) octets int int (option int) (option int) bool float
-        caqti_author
+      t12 (option int) (option int) octets string (option int) int (option int)
+        bool float caqti_author
         (t2 (option string) (option string))
         (option Account.t)
     in
     custom ~encode ~decode rep
 
   let insert =
-    t8 int octets int (option int) float caqti_author (option string)
-      (option string)
+    t10 (option int) (option int) octets string int (option int) float
+      caqti_author (option string) (option string)
     ->! int
-    @@ "INSERT INTO comments (item_id, uuid, album_id, share_id, post_time, \
-        anonymous, anon_id, anon_name, account_id, reaction, text) VALUES \
-        (?,?,?,?,?,?,?,?,?,?,?) RETURNING id"
+    @@ "INSERT INTO comments (parent_id, item_id, uuid, name, album_id, \
+        share_id, post_time, anonymous, anon_id, anon_name, account_id, \
+        reaction, text) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id"
 
   let select_by_id =
-    Caqti_type.(int ->! t3 caqti_type Item.t Account.t)
+    Caqti_type.(int ->! t3 caqti_type (option Item.t) (option Account.t))
     @@ {|SELECT comments.*, author.*, items.*, item_owner.* FROM comments
-      INNER JOIN items ON items.id = comments.item_id
-      INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
+      LEFT JOIN items ON items.id = comments.item_id
+      LEFT JOIN accounts AS item_owner ON item_owner.id = items.owner_id
       LEFT JOIN accounts AS author ON author.id = comments.account_id
       WHERE comments.id IS ? |}
 
   let select_by_uuid =
-    Caqti_type.(octets ->! t3 caqti_type Item.t Account.t)
+    Caqti_type.(octets ->! t3 caqti_type (option Item.t) (option Account.t))
     @@ {|SELECT comments.*, author.*, items.*, item_owner.* FROM comments
-      INNER JOIN items ON items.id = comments.item_id
-      INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
+      LEFT JOIN items ON items.id = comments.item_id
+      LEFT JOIN accounts AS item_owner ON item_owner.id = items.owner_id
       LEFT JOIN accounts AS author ON author.id = comments.account_id
       WHERE comments.uuid IS ? |}
 
   let select_by_item =
-    Caqti_type.(int ->* t3 caqti_type Item.t Account.t)
+    Caqti_type.(int ->* t3 caqti_type (option Item.t) (option Account.t))
     @@ {|SELECT comments.*, author.*, items.*, item_owner.* FROM comments
-      INNER JOIN items ON items.id = comments.item_id
-      INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
+      LEFT JOIN items ON items.id = comments.item_id
+      LEFT JOIN accounts AS item_owner ON item_owner.id = items.owner_id
       LEFT JOIN accounts AS author ON author.id = comments.account_id
       WHERE comments.item_id IS ? ORDER BY post_time DESC |}
 
@@ -223,11 +231,11 @@ module Query = struct
     @@ "SELECT COUNT(*) FROM comments WHERE item_id IS ? AND album_id is ?"
 
   let select_by_share =
-    (octets ->* t3 caqti_type Item.t Account.t)
+    (octets ->* t3 caqti_type (option Item.t) (option Account.t))
     @@ {|
       SELECT comments.*, author.*, items.*, item_owner.* FROM comments
-      INNER JOIN items ON items.id = comments.item_id
-      INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
+      LEFT JOIN items ON items.id = comments.item_id
+      LEFT JOIN accounts AS item_owner ON item_owner.id = items.owner_id
       LEFT JOIN accounts AS author ON author.id = comments.account_id
       WHERE item_id IN (
         SELECT items.id FROM shares
@@ -237,11 +245,11 @@ module Query = struct
       ORDER BY post_time DESC |}
 
   let select_by_album =
-    (int ->* t3 caqti_type Item.t Account.t)
+    (int ->* t3 caqti_type (option Item.t) (option Account.t))
     @@ {|
       SELECT comments.*, author.*, items.*, item_owner.* FROM comments
-      INNER JOIN items ON items.id = comments.item_id
-      INNER JOIN accounts AS item_owner ON item_owner.id = items.owner_id
+      LEFT JOIN items ON items.id = comments.item_id
+      LEFT JOIN accounts AS item_owner ON item_owner.id = items.owner_id
       LEFT JOIN accounts AS author ON author.id = comments.account_id
       WHERE album_id IS ?
       ORDER BY post_time DESC |}
@@ -252,30 +260,44 @@ end
 
 open Lwt_result.Syntax
 
-let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~uuid ~album_id ~share_id
-    ~post_time ~author ~reaction ~body =
+let maybe_item item owner =
+  match (item, owner) with
+  | Some item, Some owner -> Some (Item.to_item (item, owner, None))
+  | _, _ -> None
+
+let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~parent_id ~uuid ~name
+    ~album_id ~share_id ~post_time ~author ~reaction ~body =
   let uuid = Uuidm.to_binary_string uuid in
   let* id =
     Db.find Query.insert
-      (item_id, uuid, album_id, share_id, post_time, author, reaction, body)
+      ( parent_id,
+        item_id,
+        uuid,
+        name,
+        album_id,
+        share_id,
+        post_time,
+        author,
+        reaction,
+        body )
   in
   let+ comment, item, item_owner = Db.find Query.select_by_id id in
-  to_comment comment (Item.to_item (item, item_owner, None))
+  to_comment comment (maybe_item item item_owner)
 
 let by_id (module Db : Caqti_lwt.CONNECTION) ~id =
   let+ comment, item, item_owner = Db.find Query.select_by_id id in
-  to_comment comment (Item.to_item (item, item_owner, None))
+  to_comment comment (maybe_item item item_owner)
 
 let by_uuid uuid (module Db : Caqti_lwt.CONNECTION) =
   let uuid = Uuidm.to_binary_string uuid in
   let+ comment, item, item_owner = Db.find Query.select_by_uuid uuid in
-  to_comment comment (Item.to_item (item, item_owner, None))
+  to_comment comment (maybe_item item item_owner)
 
 let for_item ~item_id (module Db : Caqti_lwt.CONNECTION) =
   let+ results = Db.collect_list Query.select_by_item item_id in
   List.map
     ~f:(fun (comment, item, item_owner) ->
-      to_comment comment (Item.to_item (item, item_owner, None)))
+      to_comment comment (maybe_item item item_owner))
     results
 
 let for_share ~share_key (module Db : Caqti_lwt.CONNECTION) =
@@ -283,7 +305,7 @@ let for_share ~share_key (module Db : Caqti_lwt.CONNECTION) =
   let+ results = Db.collect_list Query.select_by_share share_key in
   List.map
     ~f:(fun (comment, item, item_owner) ->
-      to_comment comment (Item.to_item (item, item_owner, None)))
+      to_comment comment (maybe_item item item_owner))
     results
 
 let for_album ~album_id (module Db : Caqti_lwt.CONNECTION) =
@@ -293,7 +315,7 @@ let for_album ~album_id (module Db : Caqti_lwt.CONNECTION) =
   in
   List.map
     ~f:(fun (comment, item, item_owner) ->
-      to_comment comment (Item.to_item (item, item_owner, None)))
+      to_comment comment (maybe_item item item_owner))
     results
 
 let count_for_item ~item_id ~album_id (module Db : Caqti_lwt.CONNECTION) =
