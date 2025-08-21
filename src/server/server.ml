@@ -92,9 +92,13 @@ let main (config : Config.t) interface port base_url single () =
                    post "/:album_uuid/add" @@ Album.add_images ~config;
                    get "/:album_uuid/:item_key" @@ Album.show ~config;
                    get "/:album_uuid/upload" @@ Album.upload_image ~config;
+                   post "/:album_uuid/share" @@ Album.new_share ~config;
                  ];
                scope "/api" []
                  [
+                   (* TODO this is starting to be a mess. We should normalize
+                      the routes and group them in sub-scopes at some point.
+                      Maybe if we migrate to vif one day ? *)
                    get "/token" @@ Api.Common.get_token ~config;
                    post "/user/new" @@ Api.User.signup ~config;
                    post "/user/signin" @@ Api.User.sign_in ~config;

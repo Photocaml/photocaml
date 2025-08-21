@@ -7,12 +7,9 @@ open Client_js.Utils
 module Comment = Messages.Comment
 
 module Comments_source (S : sig
-  val share_key : string
-  val album_key : string option
+  val page_info : (string, string) Shared.Types.gallery_page_kind
 end) =
 struct
-  let share_key = S.share_key
-
   let live_comments, live_reactions =
     let open Brr_io in
     let open Fut.Result_syntax in
@@ -21,15 +18,7 @@ struct
       let comment_index : (string, Comment.t Lwd_table.row) Hashtbl.t =
         Hashtbl.create 128
       in
-      let+ token =
-        let open Fetch in
-        let* response = url (Jstr.v "/api/token") in
-        match
-          Response.headers response |> Headers.find (Jstr.v "X-CSRF-Token")
-        with
-        | None -> Fut.error (Jv.Error.v (Jstr.v "Failed to get token."))
-        | Some token -> Fut.ok token
-      in
+      let+ token = Client_js.Req.get_token () in
       let ws, ws' =
         let uri =
           let host, port, scheme =
@@ -49,9 +38,9 @@ struct
           let make_uri =
             Printf.sprintf "%s://%s/api/%s/%s/live-comments" scheme host
           in
-          match S.album_key with
-          | Some key -> make_uri "album" key
-          | None -> make_uri "share" S.share_key
+          match S.page_info with
+          | Album key -> make_uri "album" key
+          | Share key -> make_uri "share" key
         in
         let ws = Websocket.(create (Jstr.v uri)) in
         (ws, Websocket.as_target ws)
@@ -158,42 +147,61 @@ end
 module On_load () = struct
   let body = G.document |> Document.body
   let clipboard = G.navigator |> Brr_io.Clipboard.of_navigator
-  let share_btn = El.select_one_exn ~selector:"#share_btn" ()
+  let share_btn = El.find_by_class (j "share-link")
 
-  let share_key =
-    El.at (Jstr.v "data-share-key") body
-    |> Option.get_exn_or "" |> Jstr.to_string
+  let page_info =
+    let share_key =
+      El.at (Jstr.v "data-share-key") body |> Option.map Jstr.to_string
+    in
+    let album_key =
+      El.at (Jstr.v "data-album-key") body |> Option.map Jstr.to_string
+    in
+    match (share_key, album_key) with
+    | Some key, _ -> Shared.Types.Share key
+    | _, Some key -> Shared.Types.Album key
+    | None, None -> failwith "Page should have an album or share key."
 
-  let album_key =
-    El.at (Jstr.v "data-album-key") body |> Option.map Jstr.to_string
+  module Context = struct
+    let page_info = page_info
+  end
 
-  module Comments = Comments_source (struct
-    let share_key = share_key
-    let album_key = album_key
-  end)
+  module Comments = Comments_source (Context)
+  module Sidebar = Sidebar_js.On_load (Context) (Comments)
 
-  module Sidebar = Sidebar_js.On_load (Comments)
-
-  let on_url_copied () =
+  let on_url_copied share_btn =
     Bindings.El.set_inner_html share_btn "<strong>Lien copié !</strong>";
     El.set_at (Jstr.v "disabled") (Some (Jstr.v "true")) share_btn
 
-  let share_action () =
+  let share_action share_btn =
     let base =
       let w = Jv.get Jv.global "window" in
       let l = Jv.get w "location" in
       Jv.get l "origin" |> Jv.to_string
     in
     (* todo: centralize url handling *)
-    let url = Printf.sprintf "%s/share/%s" base share_key in
+    let url =
+      let key =
+        match page_info with
+        | Shared.Types.Share key -> key
+        | Album _ ->
+            El.at (Jstr.v "data-share-key") share_btn
+            |> Option.get_exn_or "Missing user data"
+            |> Jstr.to_string
+      in
+      Printf.sprintf "%s/share/%s" base key
+    in
     let open Fut.Result_syntax in
     let+ () = Brr_io.Clipboard.write_text clipboard @@ Jstr.v url in
-    on_url_copied ()
+    on_url_copied share_btn
 
   let _ =
-    Ev.(
-      listen click (fun _ -> ignore @@ share_action ())
-      @@ El.as_target share_btn)
+    List.iter share_btn ~f:(fun share_btn ->
+        Ev.(
+          listen click (fun ev ->
+              Ev.prevent_default ev;
+              ignore @@ share_action share_btn)
+          @@ El.as_target share_btn
+          |> ignore))
 
   (* ******************** *
    * SLIDES MANIPULATIONS *
@@ -216,7 +224,9 @@ module On_load () = struct
           let item_uuid = item.key in
           let comment_count = Comments.item_comment_count ~item_uuid in
           let reactions = Comments.item_live_reactions_counts ~item_uuid in
-          `R (Client_js.Parts.render_thumb ~comment_count ~reactions item)
+          `R
+            (Client_js.Parts.render_thumb page_info ~comment_count ~reactions
+               item)
           :: acc)
       |> List.rev
     in

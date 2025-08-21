@@ -28,7 +28,8 @@ let thumb_data
     user_data "pswp-tile-overlap" @@ string_of_int tileOverlap;
     user_data "pswp-max-zoom-width" @@ string_of_int maxZoomWidth ]
 
-let render_thumb ~comment_count ~(reactions : int Std_js.String.Map.t Lwd.t)
+let render_thumb page_info ~comment_count
+    ~(reactions : int Std_js.String.Map.t Lwd.t)
     ({ Messages.Image.key; src; msrc; filename; _ } as item) =
   let overlay =
     let badges =
@@ -43,12 +44,20 @@ let render_thumb ~comment_count ~(reactions : int Std_js.String.Map.t Lwd.t)
         Lwd.map reactions ~f:(fun map ->
             String.Map.fold
               (fun emoji count acc ->
-                Lwd_seq.(
-                  concat
-                    (element
-                    @@ badge [`P (El.txt' (Printf.sprintf "%s %i" emoji count))]
-                    )
-                    acc))
+                let link =
+                  Elwd.a
+                    ~ev:
+                      [ `P
+                          (Elwd.handler Ev.click (fun _ ->
+                               ignore
+                               @@ Req.put_reaction ~item_uuid:key page_info
+                                    emoji)) ]
+                    [ `R
+                        (badge
+                           [`P (El.txt' (Printf.sprintf "%s %i" emoji count))])
+                    ]
+                in
+                Lwd_seq.concat (Lwd_seq.element link) acc)
               map Lwd_seq.empty)
       in
       let comment_visibility =

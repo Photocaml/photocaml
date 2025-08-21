@@ -129,7 +129,6 @@ module Comment = struct
     id : int;
     parent_id : int option;
     uuid : Uuidm.t;
-    name : string;
     item : Item.t option;
     album_id : int;
     share_id : int option;

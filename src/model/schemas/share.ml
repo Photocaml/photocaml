@@ -2,6 +2,7 @@ type t = {
   id : int option;
   key : Uuidm.t;
   enabled : bool;
+  name : string option;
   anon_comments_enabled : bool;
   anon_comments_locked : bool;
   album : Types.Album.t;
@@ -18,6 +19,7 @@ module Schema = struct
       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
       uuid BLOB NOT NULL UNIQUE,
       enabled BOOLEAN NOT NULL DEFAULT true,
+      name VARCHAR(255) DEFAULT NULL,
       anon_comments_enabled BOOLEAN NOT NULL DEFAULT true,
       anon_comments_locked BOOLEAN NOT NULL DEFAULT false,
       album_id INT NOT NULL,
@@ -37,11 +39,19 @@ module Query = struct
         FOREIGN KEY(album_id) REFERENCES albums(id))*)
   let caqti_type =
     let encode
-        { id; key; enabled; anon_comments_enabled; anon_comments_locked; album }
-        =
+        {
+          id;
+          key;
+          enabled;
+          name;
+          anon_comments_enabled;
+          anon_comments_locked;
+          album;
+        } =
       Ok
         ( ( (id, Uuidm.to_binary_string key),
             enabled,
+            name,
             anon_comments_enabled,
             (anon_comments_locked, album.id) ),
           album )
@@ -49,6 +59,7 @@ module Query = struct
     let decode
         ( ( (id, key),
             enabled,
+            name,
             anon_comments_enabled,
             (anon_comments_locked, _album_id) ),
           album ) =
@@ -57,18 +68,28 @@ module Query = struct
         |> Option.get_exn_or "Invalid UUID in database"
       in
       Ok
-        { id; key; enabled; anon_comments_enabled; anon_comments_locked; album }
+        {
+          id;
+          key;
+          enabled;
+          name;
+          anon_comments_enabled;
+          anon_comments_locked;
+          album;
+        }
     in
     let rep =
-      t2 (t4 (t2 (option int) octets) bool bool (t2 bool int)) Album.t
+      t2
+        (t5 (t2 (option int) octets) bool (option string) bool (t2 bool int))
+        Album.t
     in
     custom ~encode ~decode rep
 
   let insert =
-    (t2 octets int ->. unit)
+    (t3 octets (option string) int ->. unit)
     @@ {|
-      INSERT INTO shares (uuid, album_id)
-      VALUES (?, ?)
+      INSERT INTO shares (uuid, name, album_id)
+      VALUES (?, ?, ?)
     |}
 
   let list =
@@ -94,9 +115,9 @@ end
 
 let list (module Db : Caqti_lwt.CONNECTION) () = Db.collect_list Query.list ()
 
-let insert (module Db : Caqti_lwt.CONNECTION) ~key ~album =
+let insert (module Db : Caqti_lwt.CONNECTION) ~key ~name ~album =
   let key = Uuidm.to_binary_string key in
-  Db.exec Query.insert (key, album.Types.Album.id)
+  Db.exec Query.insert (key, name, album.Types.Album.id)
 
 let of_key (module Db : Caqti_lwt.CONNECTION) ~share_key =
   let key = Uuidm.to_binary_string share_key in
@@ -106,5 +127,5 @@ let of_key' (module Db : Caqti_lwt.CONNECTION) ~share_key =
   let key = Uuidm.to_binary_string share_key in
   Db.find Query.find_share key
 
-let with_album (module Db : Caqti_lwt.CONNECTION) ~(album : Types.Album.t) =
+let with_album (album : Types.Album.t) (module Db : Caqti_lwt.CONNECTION) =
   Db.collect_list Query.find_album_shares album.id

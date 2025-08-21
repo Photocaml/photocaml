@@ -6,7 +6,7 @@ let log = Config.sub_log "model"
 module Publication = Hermes.Make_publication (struct
   module Key = Int
 
-  type t = Messages.Comment.update
+  type nonrec t = t Messages.Update.t
 
   let name = "comments"
   let load_initial_values () = []
@@ -54,8 +54,8 @@ let to_message (user : Types.User.id) { uuid; item; author; content; _ } =
         editor;
       }
 
-let insert (item : Image.t) ?parent_id uuid (album : Album.t)
-    ?(name = album.name) share ~reaction ~body author db =
+let insert (item : Image.t) ?parent_id uuid (album : Album.t) share ~reaction
+    ~body author db =
   let post_time = Unix.gettimeofday () in
   let author =
     match author with
@@ -64,7 +64,7 @@ let insert (item : Image.t) ?parent_id uuid (album : Album.t)
   in
   let album_id = album.id in
   let share_id = Option.bind share (fun (s : Share.t) -> s.id) in
-  insert db ~item_id:(Some item.id) ~parent_id ~uuid ~name ~album_id ~share_id
+  insert db ~item_id:(Some item.id) ~parent_id ~uuid ~album_id ~share_id
     ~post_time ~author ~reaction ~body
 
 let delete = delete
@@ -74,8 +74,13 @@ let for_share (share : Share.t) =
   for_share
     ~share_id:(Option.get_exn_or "share from db must have an id" share.id)
 
-let count_for_item (item : Image.t) (album : Album.t) =
-  count_for_item ~item_id:item.id ~album_id:album.id
+let count_for_item (item : Image.t) = function
+  | Shared.Types.Album album ->
+      total_count_for_item ~item_id:item.id ~album_id:album.Album.id
+  | Share share ->
+      count_for_item ~item_id:item.id
+        ~share_id:
+          (Option.get_exn_or "share from db must have an id" share.Share.id)
 
 let by_id = by_id
 let by_uuid = by_uuid

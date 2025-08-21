@@ -147,3 +147,9 @@ button.pswp__button--comment-button {
 #last-comments {
     width: 100%;
 }
+
+#share-dropdown .dropdown-menu {
+    min-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

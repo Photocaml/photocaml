@@ -1,5 +1,6 @@
 module S = Session
 open Model
+open Lwt_result.Syntax
 
 let log = Config.sub_log "photocaml.api.comment"
 
@@ -11,7 +12,6 @@ let can action (img : Image.t) = Model.Rights.Image (img, action)
 
 let post (config : Config.t) request ~body ~username ~share_key ~album_key uuid
     =
-  let open Lwt_result.Syntax in
   let* item = Dream.sql request (Image.find_by_key' ~uuid) in
   let* share =
     Option.map
@@ -33,7 +33,6 @@ let post (config : Config.t) request ~body ~username ~share_key ~album_key uuid
     ~else_:(fun _ -> Lwt_result.ok @@ Dream.empty `Unauthorized)
     (function
       | User { id = user } ->
-      let open Lwt_result.Syntax in
       let* comment =
         let deterministic = Option.is_some config.seed in
         let uuid = Uuidm.new_random_uuid_v7 ~deterministic () in
@@ -41,8 +40,7 @@ let post (config : Config.t) request ~body ~username ~share_key ~album_key uuid
         Dream.sql request
           (Comment.insert item uuid album share ~reaction:None ~body user)
       in
-      Comment.Publication.post album.id
-        { action = New; values = [ Comment.to_message user comment ] };
+      Comment.Publication.post album.id { action = New; values = [ comment ] };
       Lwt_result.ok @@ Dream.empty `OK)
 
 let post ~config request =
@@ -101,14 +99,11 @@ let delete request =
      | Ok comment -> (
          Session.handle_with_authorized_user_exn request
            (Comment (comment, `Edit))
-         @@ fun (User user) ->
+         @@ fun (User _user) ->
          match%lwt Dream.sql request (Comment.delete ~id:comment.id) with
          | Ok () ->
              Comment.Publication.post comment.album_id
-               {
-                 action = Deleted;
-                 values = [ Comment.to_message user.id comment ];
-               };
+               { action = Deleted; values = [ comment ] };
              Dream.empty `OK
          | _ -> Dream.empty `Internal_Server_Error)
 
@@ -121,7 +116,6 @@ let with_auth_and_share request f =
          Session.handle_with_authorized_user_exn request
            (Share (share_key, shares, `Read))
          @@ fun (User user) ->
-         let open Lwt_result.Syntax in
          Lwt_result.get_or_s ~default:(Dream.empty `Internal_Server_Error)
          @@
          let* share = Dream.sql request (Share.of_key' ~share_key) in
@@ -134,7 +128,6 @@ let with_auth_and_album request f =
   |> Option.map_or ~default:(Dream.empty `Bad_Request) (fun uuid ->
          Lwt_result.get_or_s ~default:(Dream.empty `Bad_Request)
          @@
-         let open Lwt_result.Syntax in
          let* album = Dream.sql request (Album.find_by_uuid ~uuid) in
          Lwt_result.ok
            ( (* TODO should handle_with_authorized_user_exn be a result too ?*)
@@ -147,12 +140,11 @@ let with_auth_and_album request f =
 
 let of_share request =
   with_auth_and_share request @@ fun user share ->
-  let open Lwt_result.Syntax in
   let* messages = Dream.sql request (Comment.for_share share) in
   let messages = List.map ~f:(Comment.to_message user.id) messages in
   Dream.json (Messages.Comment.encode_multi messages) |> Lwt_result.ok
 
-let live_stream request initial_messages (album : Album.t) =
+let live_stream request user initial_messages kind =
   Dream.websocket @@ fun websocket ->
   let open Lwt.Syntax in
   (* The first message from the client must contain a valid CSRF token *)
@@ -176,8 +168,25 @@ let live_stream request initial_messages (album : Album.t) =
   | `Ok ->
       let messages_stream, push_message = Lwt_stream.create () in
       let subscription =
-        Comment.Publication.subscribe album.id (fun message ->
-            push_message (Some message))
+        match kind with
+        | Shared.Types.Album { Album.id; _ } ->
+            Comment.Publication.subscribe id (fun comment ->
+                push_message (Some comment))
+        | Share { Share.id; album; _ } ->
+            let id =
+              Option.get_exn_or "should not happen" id
+              (*TODO*)
+            in
+            Comment.Publication.subscribe album.id (fun comment ->
+                (* TODO, this is not satisfing ! *)
+                let values =
+                  List.filter
+                    ~f:(fun { Comment.share_id; _ } ->
+                      Option.map_or ~default:false (Int.equal id) share_id)
+                    comment.values
+                in
+                if not (List.is_empty values) then
+                  push_message (Some { comment with values }))
       in
       let* () =
         Lwt.pick
@@ -197,7 +206,11 @@ let live_stream request initial_messages (album : Album.t) =
                  messages
              in
              Lwt_stream.iter_s
-               (fun message ->
+               (fun { Messages.Update.action; values } ->
+                 let message =
+                   let values = List.map ~f:(Comment.to_message user) values in
+                   { Messages.Comment.action; values }
+                 in
                  Jsont_bytesrw.encode_string Messages.Comment.update_jsont
                    message
                  |> Result.map_err (fun err ->
@@ -214,17 +227,17 @@ let live_stream request initial_messages (album : Album.t) =
 
 let of_share_live request =
   with_auth_and_share request @@ fun user share ->
-  let open Lwt_result.Syntax in
   let* comments = Dream.sql request (Comment.for_share share) in
   let messages = List.map ~f:(Comment.to_message user.id) comments in
-  Lwt_result.ok (live_stream request messages share.album)
+  Lwt_result.ok
+    (live_stream request user.id messages (Shared.Types.Share share))
 
 let of_album_live request =
   with_auth_and_album request @@ fun user album ->
-  let open Lwt_result.Syntax in
   let* comments = Dream.sql request (Comment.for_album album) in
   let messages = List.map ~f:(Comment.to_message (Registered user)) comments in
-  Lwt_result.ok (live_stream request messages album)
+  Lwt_result.ok
+    (live_stream request (Registered user) messages (Shared.Types.Album album))
 
 let of_album request =
   let open Lwt.Syntax in

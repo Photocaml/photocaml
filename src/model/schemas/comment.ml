@@ -8,7 +8,6 @@ module Schema = struct
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       parent_id INTEGER DEFAULT NULL,
       uuid BLOB UNIQUE NOT NULL,
-      name VARCHAR(255),
       item_id INTEGER,
       album_id INTEGER,
       share_id INTEGER,
@@ -53,7 +52,6 @@ type t = {
   id : int option;
   parent_id : int option;
   uuid : Uuidm.t;
-  name : string;
   item_id : int option;
   album_id : int;
   share_id : int option;
@@ -69,7 +67,6 @@ let to_comment
       id;
       parent_id;
       uuid;
-      name;
       item_id = _;
       album_id;
       share_id;
@@ -92,7 +89,6 @@ let to_comment
     Types.Comment.id;
     parent_id;
     uuid;
-    name;
     item;
     album_id;
     share_id;
@@ -116,7 +112,6 @@ module Query = struct
           id;
           parent_id;
           uuid;
-          name;
           item_id;
           album_id;
           share_id;
@@ -136,7 +131,6 @@ module Query = struct
         ( id,
           parent_id,
           Uuidm.to_binary_string uuid,
-          name,
           item_id,
           album_id,
           share_id,
@@ -150,7 +144,6 @@ module Query = struct
         ( id,
           parent_id,
           uuid,
-          name,
           item_id,
           album_id,
           share_id,
@@ -175,7 +168,6 @@ module Query = struct
           id;
           parent_id;
           uuid;
-          name;
           item_id;
           album_id;
           share_id;
@@ -187,20 +179,20 @@ module Query = struct
         }
     in
     let rep =
-      t12 (option int) (option int) octets string (option int) int (option int)
-        bool float caqti_author
+      t11 (option int) (option int) octets (option int) int (option int) bool
+        float caqti_author
         (t2 (option string) (option string))
         (option Account.t)
     in
     custom ~encode ~decode rep
 
   let insert =
-    t10 (option int) (option int) octets string int (option int) float
-      caqti_author (option string) (option string)
+    t9 (option int) (option int) octets int (option int) float caqti_author
+      (option string) (option string)
     ->! int
-    @@ "INSERT INTO comments (parent_id, item_id, uuid, name, album_id, \
-        share_id, post_time, anonymous, anon_id, anon_name, account_id, \
-        reaction, text) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id"
+    @@ "INSERT INTO comments (parent_id, item_id, uuid, album_id, share_id, \
+        post_time, anonymous, anon_id, anon_name, account_id, reaction, text) \
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id"
 
   let select_by_id =
     Caqti_type.(int ->! t3 caqti_type (option Item.t) (option Account.t))
@@ -229,6 +221,10 @@ module Query = struct
   let count_by_item_and_album =
     Caqti_type.(t2 int int ->! int)
     @@ "SELECT COUNT(*) FROM comments WHERE item_id IS ? AND album_id is ?"
+
+  let count_by_item_and_share =
+    Caqti_type.(t2 int int ->! int)
+    @@ "SELECT COUNT(*) FROM comments WHERE item_id IS ? AND share_id is ?"
 
   let select_by_share =
     (int ->* t3 caqti_type (option Item.t) (option Account.t))
@@ -261,7 +257,7 @@ let maybe_item item owner =
   | Some item, Some owner -> Some (Item.to_item (item, owner, None))
   | _, _ -> None
 
-let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~parent_id ~uuid ~name
+let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~parent_id ~uuid
     ~album_id ~share_id ~post_time ~author ~reaction ~body =
   let uuid = Uuidm.to_binary_string uuid in
   let* id =
@@ -269,7 +265,6 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~parent_id ~uuid ~name
       ( parent_id,
         item_id,
         uuid,
-        name,
         album_id,
         share_id,
         post_time,
@@ -313,7 +308,10 @@ let for_album ~album_id (module Db : Caqti_lwt.CONNECTION) =
       to_comment comment (maybe_item item item_owner))
     results
 
-let count_for_item ~item_id ~album_id (module Db : Caqti_lwt.CONNECTION) =
+let total_count_for_item ~item_id ~album_id (module Db : Caqti_lwt.CONNECTION) =
   Db.find Query.count_by_item_and_album (item_id, album_id)
+
+let count_for_item ~item_id ~share_id (module Db : Caqti_lwt.CONNECTION) =
+  Db.find Query.count_by_item_and_share (item_id, share_id)
 
 let delete ~id (module Db : Caqti_lwt.CONNECTION) = Db.exec Query.delete id

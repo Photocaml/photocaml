@@ -1,0 +1,4 @@
+(library
+ (name shared)
+ (flags :standard -open Std_js)
+ (libraries std_js ))

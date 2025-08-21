@@ -9,7 +9,6 @@ val insert :
   item_id:int option ->
   parent_id:int option ->
   uuid:Uuidm.t ->
-  name:string ->
   album_id:int ->
   share_id:int option ->
   post_time:float ->
@@ -43,9 +42,15 @@ val for_album :
   (module Caqti_lwt.CONNECTION) ->
   (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
-val count_for_item :
+val total_count_for_item :
   item_id:int ->
   album_id:int ->
+  (module Caqti_lwt.CONNECTION) ->
+  (int, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val count_for_item :
+  item_id:int ->
+  share_id:int ->
   (module Caqti_lwt.CONNECTION) ->
   (int, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 

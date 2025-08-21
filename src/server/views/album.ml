@@ -2,26 +2,24 @@ module S = Session
 open Model
 module Cache = Files.Cache
 open Common
+open Shared
 
 let log = Config.sub_log "photocaml.album_view"
 let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
-let html request ~share_key ~is_share ?item_key:active_item_key ~config
-    ~all_comments album images =
+let html config request ?item_key:active_item_key ~all_comments page_content
+    images =
   let open Lwt.Syntax in
   let csrf_token = Dream.csrf_token request in
   let session = Session.of_request request in
   let* user = Session.get_user session in
   let user = Result.get_exn user in
-  let* can_edit_album =
-    Model.Rights.can request user (Model.Rights.Album (album, `Edit))
-  in
   let current_item = ref None in
   let* images =
     Lwt_list.map_p
       (fun (img : Image.t) ->
         let%lwt comment_count =
-          Dream.sql request (Comment.count_for_item img album)
+          Dream.sql request (Comment.count_for_item img page_content)
         in
         Option.iter
           (fun uuid ->
@@ -45,37 +43,142 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
     let open Tyxml.Html in
     [ div ~a:[ a_class [ "navbar-item" ] ] [ sort_button ] ]
   in
-  let additional_menu_items =
+  let* can_edit_album =
+    match page_content with
+    | Types.Share _ -> Lwt.return None
+    | Album album ->
+        let+ b =
+          Model.Rights.can request user (Model.Rights.Album (album, `Edit))
+        in
+        if b then Some album else None
+  in
+  let* additional_menu_items =
     let open Tyxml.Html in
-    [
-      button
-        ~a:[ a_id "share_btn"; a_class [ "button" ] ]
-        [ strong [ txt "Partager" ] ];
-    ]
-    ::
-    (if not can_edit_album then []
-     else
-       let album_uuid = Uuidm.to_string album.uuid in
-       [
-         [
-           a
-             ~a:[ a_href (Albums.Add_image.route album) ]
-             [
+    let share_ui =
+      let open Lwt_result.Syntax in
+      match page_content with
+      | Share share ->
+          Lwt_result.return
+          @@ [
                button
-                 ~a:[ a_id "add_image_btn"; a_class [ "button" ] ]
-                 [ txt "Add image" ];
-             ];
-         ];
-         [
-           a
-             ~a:[ a_href (Albums.Upload_image.route ~album_uuid) ]
-             [
-               button
-                 ~a:[ a_id "upload_image_btn"; a_class [ "button" ] ]
-                 [ txt "Upload image" ];
-             ];
-         ];
-       ])
+                 ~a:
+                   [
+                     a_id "share_btn";
+                     a_class [ "button"; "share-link" ];
+                     a_user_data "share-key" (Uuidm.to_string share.key);
+                   ]
+                 [ strong [ txt "Partager" ] ];
+             ]
+      | Album album ->
+          let+ shares = Dream.sql request (Share.with_album album) in
+          let form_action =
+            Format.asprintf "/album/%a/share" Uuidm.pp album.uuid
+          in
+          let csrf_token = Dream.csrf_token request in
+          let new_share_form =
+            div
+              ~a:[ a_class [ "dropdown-item" ] ]
+              [
+                form
+                  ~a:[ a_action form_action; a_method `Post ]
+                  [
+                    input
+                      ~a:
+                        [ a_hidden (); a_name "dream.csrf"; a_value csrf_token ]
+                      ();
+                    div
+                      ~a:[ a_class [ "field"; "has-addons" ] ]
+                      [
+                        div
+                          ~a:[ a_class [ "control" ] ]
+                          [
+                            input
+                              ~a:
+                                [
+                                  a_class [ "input" ];
+                                  a_name "f_name";
+                                  a_input_type `Text;
+                                  a_placeholder "Nom du partage";
+                                ]
+                              ();
+                          ];
+                        div
+                          ~a:[ a_class [ "control" ] ]
+                          [
+                            button
+                              ~a:[ a_class [ "button" ]; a_button_type `Submit ]
+                              [ txt "Créer" ];
+                          ];
+                      ];
+                  ];
+              ]
+          in
+          let share_links =
+            List.map shares ~f:(fun { Share.key; name; _ } ->
+                let key = Uuidm.to_string key in
+                let url = Format.asprintf "/share/%s" key in
+                let desc =
+                  let key = span ~a:[ a_class [ "tag" ] ] [ txt key ] in
+                  match name with None -> [ key ] | Some n -> [ txt n; key ]
+                in
+                a
+                  ~a:
+                    [
+                      a_class [ "dropdown-item"; "share-link" ];
+                      a_href url;
+                      a_user_data "share-key" key;
+                    ]
+                  desc)
+          in
+          [
+            div
+              ~a:
+                [
+                  a_id "share-dropdown"; a_class [ "dropdown"; "is-hoverable" ];
+                ]
+              [
+                div
+                  ~a:[ a_class [ "dropdown-trigger" ] ]
+                  [
+                    button
+                      ~a:[ a_class [ "button" ] ]
+                      [ span [ txt "Partager" ] ];
+                  ];
+                div
+                  ~a:[ a_class [ "dropdown-menu" ] ]
+                  [
+                    div
+                      ~a:[ a_class [ "dropdown-content" ] ]
+                      (new_share_form :: share_links);
+                  ];
+              ];
+          ]
+    in
+    let+ share_ui = Lwt_result.get_or_s ~default:(Lwt.return []) share_ui in
+    share_ui
+    :: (can_edit_album
+       |> Option.map_or ~default:[] @@ fun (album : Album.t) ->
+          let album_uuid = Uuidm.to_string album.uuid in
+          [
+            [
+              a
+                ~a:[ a_href (Albums.Add_image.route album) ]
+                [
+                  button
+                    ~a:[ a_id "add_image_btn"; a_class [ "button" ] ]
+                    [ txt "Add image" ];
+                ];
+            ];
+            [
+              a
+                ~a:[ a_href (Albums.Upload_image.route ~album_uuid) ]
+                [
+                  button
+                    ~a:[ a_id "upload_image_btn"; a_class [ "button" ] ]
+                    [ txt "Upload image" ];
+                ];
+            ];
+          ])
   in
   let columns =
     let comments =
@@ -106,8 +209,9 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
       ]
   in
   let body_data =
-    if is_share then [ ("share-key", share_key) ]
-    else [ ("album-key", Uuidm.to_string album.uuid); ("share-key", share_key) ]
+    match page_content with
+    | Share share -> [ ("share-key", Uuidm.to_string share.Share.key) ]
+    | Album album -> [ ("album-key", Uuidm.to_string album.Album.uuid) ]
   in
   let additional_meta_items =
     match !current_item with
@@ -119,11 +223,16 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
         Tag.Meta.og_image ~src ~width ~height
     | None -> []
   in
+  let title =
+    match page_content with
+    | Share { Share.album; _ } -> album.name
+    | Album { Album.name; _ } -> name
+  in
   let* html =
     let photoswipe_container = Tyxml.Html.(div ~a:[ a_id "photoswipe" ] []) in
     Layouts.Main.make request user ~css:"_album.css"
       ~js:[ "_album.js"; "album_js.bc.js" ]
-      ~title:album.name ~additional_meta_items ~always_visible_navbar_items
+      ~title ~additional_meta_items ~always_visible_navbar_items
       ~additional_menu_items ~body_data
       [
         Sidebar.html ~csrf_token ~user;
@@ -134,11 +243,9 @@ let html request ~share_key ~is_share ?item_key:active_item_key ~config
   in
   Lwt.return @@ Format.asprintf "%a" (Tyxml.Html.pp ()) html
 
-let show_images ~(context : Config.Context.t) ?item_key ~is_share ~all_comments
-    request album images =
-  let share_key = Option.value ~default:"" context.share_key in
+let show_images (config : Config.t) ?item_key ~all_comments request page_content
+    images =
   let%lwt html =
-    html request ~config:context.config ~share_key ?item_key ~is_share
-      ~all_comments album images
+    html config request ?item_key ~all_comments page_content images
   in
   Dream.html html

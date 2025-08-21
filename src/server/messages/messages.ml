@@ -41,6 +41,7 @@ end
 
 module Update = struct
   type action = New | Deleted [@@deriving jsont]
+  type 'a t = { action : action; values : 'a list }
 end
 
 module Comment = struct

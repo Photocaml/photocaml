@@ -1,41 +1,30 @@
 open Import
 open Lwt.Syntax
+open Model
 
 let log = Config.sub_log "photocaml.album"
 
-let show ~config request ({ Model.Album.id = album_id; _ } as album) =
-  Session.handle_with_authorized_user_exn request
-    (Model.Rights.Album (album, `Read))
+let show ~config request ({ Album.id = album_id; _ } as album) =
+  Session.handle_with_authorized_user_exn request (Rights.Album (album, `Read))
   @@ fun (Registered_user _) ->
   match%lwt
-    Dream.sql request @@ Model.Image.images_of_album ~album_id
+    Dream.sql request @@ Image.images_of_album ~album_id
     |> Utils.Error_handling.lwt_log_caqti_error log
   with
   | Ok images ->
       let* all_comments =
-        let+ result = Dream.sql request (Model.Comment.for_album album) in
+        let+ result = Dream.sql request (Comment.for_album album) in
         Result.get_exn result
       in
-      let* shares = Dream.sql request (Model.Share.with_album ~album) in
-      let share_key =
-        match shares with Ok (s :: _) -> s.key |> Uuidm.to_string | _ -> ""
-      in
-      let context =
-        (* todo: why are we doing that ? *)
-        Config.Context.make ~share_key config
-      in
-      Views.Album.show_images ~context ~all_comments ~is_share:false request
-        album images
+      Views.Album.show_images config ~all_comments request (Album album) images
   | _ -> Dream.empty `Internal_Server_Error
 
 let upload_image ~config:_ request album =
-  Session.handle_with_authorized_user_exn request
-    (Model.Rights.Album (album, `Edit))
+  Session.handle_with_authorized_user_exn request (Rights.Album (album, `Edit))
   @@ fun (Registered_user user) -> Albums.Upload_image.html request user album
 
 let upload_image_api ~config request album =
-  Session.handle_with_authorized_user_exn request
-    (Model.Rights.Album (album, `Edit))
+  Session.handle_with_authorized_user_exn request (Rights.Album (album, `Edit))
   @@ fun (Registered_user user) ->
   Api.Album.upload_image ~config request user album
 
@@ -62,8 +51,7 @@ let add_images ~config request =
       | _ -> Dream.empty `Bad_Request)
 
 let add_images_form ~config request album ~offset ~already_selected_images =
-  Session.handle_with_authorized_user_exn request
-    (Model.Rights.Album (album, `Edit))
+  Session.handle_with_authorized_user_exn request (Rights.Album (album, `Edit))
   @@ fun (Registered_user user) ->
   Albums.Add_image.html config request ~offset user album
     ~already_selected_images
@@ -84,3 +72,24 @@ let add_images_form_next ~config request =
 
 let upload_image = Api.Album.with_album ~f:upload_image
 let upload_image_api = Api.Album.with_album ~f:upload_image_api
+
+let new_share ~config:_ request =
+  let* album = Api.Decode_params.album request () in
+  album
+  |> Result.map_or ~default:(Dream.empty `Bad_Request) @@ fun album ->
+     Session.handle_with_authorized_user_exn request
+       (Rights.Album (album, `Edit))
+     @@ fun (Registered_user _user) ->
+     match%lwt Dream.form request with
+     | `Ok [ ("f_name", name) ] ->
+         let name = if String.is_empty name then None else Some name in
+
+         let key = Uuidm.new_random_uuid_v4 () in
+         begin
+           match%lwt Dream.sql request (Share.insert ~key ~name ~album) with
+           | Ok _ ->
+               Dream.redirect ~status:`See_Other request
+               @@ Format.asprintf "/share/%a" Uuidm.pp key
+           | Error _ -> Dream.empty `Internal_Server_Error
+         end
+     | _ -> Dream.empty `Bad_Request

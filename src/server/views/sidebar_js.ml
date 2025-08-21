@@ -4,8 +4,9 @@ open Bindings
 open! Client_js.Utils
 module Comment = Messages.Comment
 
-module On_load (Comment_source : sig
-  val share_key : string
+module On_load (Context : sig
+  val page_info : (string, string) Shared.Types.gallery_page_kind
+end) (Comment_source : sig
   val post_comment : Uri.Params.t -> Brr_io.Fetch.Response.t Fut.or_error
   val delete_comment : string -> Brr_io.Fetch.Response.t Fut.or_error
   val item_live_comments : item_uuid:string -> Comment.t Lwd_seq.t Lwd.t
@@ -67,9 +68,14 @@ struct
   let get_form () =
     let item_key = Option.get_exn_or "Item not defined" !current_item_key in
     let form = Form_data.make form in
-    Form_data.append form ~name:"f_album_key" "";
+    let album_key, share_key =
+      match Context.page_info with
+      | Share key -> ("", key)
+      | Album key -> (key, "")
+    in
+    Form_data.append form ~name:"f_album_key" album_key;
     Form_data.append form ~name:"f_image_key" item_key;
-    Form_data.append form ~name:"f_share_key" Comment_source.share_key;
+    Form_data.append form ~name:"f_share_key" share_key;
     (* TODO validate form *)
     Uri.Params.of_obj form
 

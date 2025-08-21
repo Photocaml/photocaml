@@ -69,7 +69,7 @@ let for_local_path ~(config : Config.t) (owner : Account.t) path db =
           ~device_id:None ~name ~description:None ~path_in_library
       in
       let key = Uuidm.new_random_uuid_v4 () in
-      let+ () = Share.insert ~key ~album db in
+      let+ () = Share.insert ~key ~name:None ~album db in
       album
   | Error err ->
       log.error (fun log ->

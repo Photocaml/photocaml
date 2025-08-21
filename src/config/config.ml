@@ -74,9 +74,3 @@ let from_req req = Option.get_exn_or "No field state." @@ Dream.field req field
 
 let valid_invite t code =
   match t.invite_code with None -> true | Some c -> String.equal c code
-
-module Context = struct
-  type nonrec t = { config : t; share_key : string option }
-
-  let make ?share_key config = { config; share_key }
-end

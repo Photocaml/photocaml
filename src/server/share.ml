@@ -37,11 +37,8 @@ let handler ~config (request : Dream.request) =
             Dream.sql request (Model.Comment.for_share share)
             |> Lwt_result.get_or_s ~default:(Lwt.return [])
           in
-
-          (* todo: seems like a bad use of a "context", better store the session itself  *)
-          let context = Config.Context.make ~share_key:key config in
-          Views.Album.show_images ~context ?item_key ~is_share:true
-            ~all_comments request share.album images
+          Views.Album.show_images config ?item_key ~all_comments request
+            (Share share) images
       | Error err ->
           log.error (fun log -> log "Oups: %a" Caqti_error.pp err);
           Dream.not_found request)
