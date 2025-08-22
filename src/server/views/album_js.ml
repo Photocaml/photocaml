@@ -12,70 +12,90 @@ end) =
 struct
   let live_comments, live_reactions =
     let open Brr_io in
-    let open Fut.Result_syntax in
     let comments = Lwd_table.make () in
-    let _ =
+    let uri =
+      let host, port, scheme =
+        let uri = Window.location G.window in
+        Uri.
+          ( host uri |> Jstr.to_string,
+            port uri,
+            scheme uri |> Jstr.to_string |> function
+            | "http" -> "ws"
+            | _ -> "wss" )
+      in
+      let host =
+        match port with
+        | Some port -> Printf.sprintf "%s:%i" host port
+        | None -> host
+      in
+      let make_uri =
+        Printf.sprintf "%s://%s/api/%s/%s/live-comments" scheme host
+      in
+      match S.page_info with
+      | Album key -> make_uri "album" key
+      | Share key -> make_uri "share" key
+    in
+    let retry_delay =
+      ref 1
+      (* todo move that state to the retry function *)
+    in
+    let rec connect () = ignore (connect_ ())
+    and retry ~s () =
+      Console.warn [ Printf.sprintf "Websocket closed, reconnecting in %is" s ];
+      ignore (G.set_timeout ~ms:(1000 * s) connect)
+    and connect_ () =
+      let open Fut.Syntax in
       let comment_index : (string, Comment.t Lwd_table.row) Hashtbl.t =
         Hashtbl.create 128
       in
+      let incr_delay () = retry_delay := min (!retry_delay * 2) 32 in
       let+ token = Client_js.Req.get_token () in
-      let ws, ws' =
-        let uri =
-          let host, port, scheme =
-            let uri = Window.location G.window in
-            Uri.
-              ( host uri |> Jstr.to_string,
-                port uri,
-                scheme uri |> Jstr.to_string |> function
-                | "http" -> "ws"
-                | _ -> "wss" )
+      match token with
+      | Error _err ->
+          incr_delay ();
+          retry ~s:!retry_delay ()
+      | Ok token ->
+          let ws, ws' =
+            let ws = Websocket.(create (Jstr.v uri)) in
+            (ws, Websocket.as_target ws)
           in
-          let host =
-            match port with
-            | Some port -> Printf.sprintf "%s:%i" host port
-            | None -> host
+          let _ =
+            Ev.listen Ev.open'
+              (fun _ ->
+                retry_delay := 1;
+                (* All comments will be send again by the server when re-connecting *)
+                Lwd_table.clear comments;
+                Console.debug [ "Websocket opened, sending token." ];
+                Websocket.send_string ws token)
+              ws'
           in
-          let make_uri =
-            Printf.sprintf "%s://%s/api/%s/%s/live-comments" scheme host
+          let _ =
+            Ev.listen Message.Ev.message
+              (fun e ->
+                match
+                  Message.Ev.data (Ev.as_type e)
+                  |> Jsont_brr.decode Messages.Comment.update_jsont
+                with
+                | Ok { action = New; values } ->
+                    List.iter values ~f:(fun (comment : Messages.Comment.t) ->
+                        let row = Lwd_table.prepend ~set:comment comments in
+                        Hashtbl.add comment_index comment.uuid row)
+                | Ok { action = Deleted; values } ->
+                    List.iter values ~f:(fun { Messages.Comment.uuid; _ } ->
+                        let row = Hashtbl.pop_exn comment_index uuid in
+                        Lwd_table.remove row)
+                | Error err -> Console.error [ "Decoding error: %S"; err ])
+              ws'
           in
-          match S.page_info with
-          | Album key -> make_uri "album" key
-          | Share key -> make_uri "share" key
-        in
-        let ws = Websocket.(create (Jstr.v uri)) in
-        (ws, Websocket.as_target ws)
-      in
-      let _ =
-        Ev.listen Ev.open'
-          (fun _ ->
-            Console.debug [ "Websocket opened, sending token." ];
-            Websocket.send_string ws token)
-          ws'
-      in
-      let _ =
-        Ev.listen Message.Ev.message
-          (fun e ->
-            match
-              Message.Ev.data (Ev.as_type e)
-              |> Jsont_brr.decode Messages.Comment.update_jsont
-            with
-            | Ok { action = New; values } ->
-                List.iter values ~f:(fun (comment : Messages.Comment.t) ->
-                    let row = Lwd_table.prepend ~set:comment comments in
-                    Hashtbl.add comment_index comment.uuid row)
-            | Ok { action = Deleted; values } ->
-                List.iter values ~f:(fun { Messages.Comment.uuid; _ } ->
-                    let row = Hashtbl.pop_exn comment_index uuid in
-                    Lwd_table.remove row)
-            | Error err -> Console.error [ "Decoding error: %S"; err ])
-          ws'
-      in
-      Ev.listen Websocket.Ev.close
-        (fun _ ->
-          (* TODO Try reconnecting *)
-          Console.warn [ "Websocket closed" ])
-        ws'
+          let _ =
+            Ev.listen Ev.error
+              (fun ev -> Console.warn [ "Websocket error"; ev ])
+              ws'
+          in
+          Ev.listen Websocket.Ev.close (fun _ -> retry ~s:!retry_delay ()) ws'
+          |> ignore
     in
+    let () = connect () in
     let comments_reactions =
       Lwd_table.map_reduce
         (fun _row value ->
