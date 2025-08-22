@@ -89,7 +89,7 @@ struct
           in
           let _ =
             Ev.listen Ev.error
-              (fun ev -> Console.warn [ "Websocket error"; ev ])
+              (fun ev -> Console.error [ "Websocket error"; ev ])
               ws'
           in
           Ev.listen Websocket.Ev.close (fun _ -> retry ~s:!retry_delay ()) ws'
