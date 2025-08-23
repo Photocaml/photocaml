@@ -5,10 +5,10 @@ open Common
 let log = Config.sub_log "photocaml.view.album.add"
 
 let route (album : Album.t) =
-  Format.sprintf "/album/%s/add" (Utils.Uuid.to_string album.uuid)
+  Format.sprintf "/album/%s/add" (Uuidm.to_string album.uuid)
 
 let route_with_offset (album : Album.t) offset =
-  Format.sprintf "/album/%s/add/%i" (Utils.Uuid.to_string album.uuid) offset
+  Format.sprintf "/album/%s/add/%i" (Uuidm.to_string album.uuid) offset
 
 let gallery_item ~checked ({ Messages.Image.key; src; msrc; _ } as item) =
   let open Tyxml.Html in
@@ -54,8 +54,7 @@ let html config request ~offset user album ~already_selected_images =
     List.map images ~f:(Gallery.prepare_image ~comment_count:0 ~config)
   in
   let selected =
-    List.map ~f:Utils.Uuid.to_string already_selected_images
-    |> String.Set.of_list
+    List.map ~f:Uuidm.to_string already_selected_images |> String.Set.of_list
   in
   let selected, images =
     List.fold_left images ~init:(selected, [])

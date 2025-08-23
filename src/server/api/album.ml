@@ -3,15 +3,12 @@ open Model
 let log = Config.sub_log "photocaml.api.album"
 
 let with_album ~config ~f (request : Dream.request) =
-  match Uuidm.of_string (Dream.param request "album_uuid") with
-  | None -> Dream.empty `Not_Found
-  | Some uuid -> (
-      match%lwt Dream.sql request (Model.Album.find_by_uuid ~uuid) with
-      | Ok album -> f ~config request album
-      | _ -> Dream.empty `Not_Found)
+  match%lwt Decode_params.album request () with
+  | Error _ -> Dream.empty `Bad_Request
+  | Ok album -> f ~config request album
 
 let album_route (album : Album.t) =
-  let uuid = Utils.Uuid.to_string album.uuid in
+  let uuid = Uuidm.to_string album.uuid in
   Format.sprintf "/album/%s" uuid
 
 let create ~(config : Config.t) request =
@@ -21,7 +18,7 @@ let create ~(config : Config.t) request =
   | `Ok [ ("f_album_name", name) ] -> (
       let description = None in
       let deterministic = Option.is_some config.seed in
-      let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
+      let uuid = Uuidm.new_random_uuid_v7 ~deterministic () in
       match%lwt
         Dream.sql request
           (Album.insert ~uuid ~name ~owner:account.id ~is_local:false
@@ -29,8 +26,8 @@ let create ~(config : Config.t) request =
       with
       | Ok album ->
           let open Lwt.Syntax in
-          let key = Utils.Uuid.new_random_uuid_v4 () in
-          let* _ = Dream.sql request (Share.insert ~key ~album) in
+          let key = Uuidm.new_random_uuid_v4 () in
+          let* _ = Dream.sql request (Share.insert ~key ~name:None ~album) in
           let album_route = album_route album in
           Dream.redirect ~status:`See_Other request album_route
       | Error _ -> Dream.empty `Bad_Request)

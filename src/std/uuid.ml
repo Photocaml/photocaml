@@ -31,3 +31,5 @@ let new_random_uuid_v7 =
 
 let to_string = Uuidm.to_string ~upper:true
 let pp = Uuidm.pp' ~upper:true
+let hash t = to_string t |> String.hash
+let seeded_hash seed t = to_string t |> String.seeded_hash seed

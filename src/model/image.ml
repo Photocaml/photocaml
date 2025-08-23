@@ -91,7 +91,7 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
         Option.get_or ~default:source.st_ctime datetime
       in
       let deterministic = Option.is_some config.seed in
-      let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
+      let uuid = Uuidm.new_random_uuid_v7 ~deterministic () in
       let img =
         {
           id = None;

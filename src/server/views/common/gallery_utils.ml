@@ -1,6 +1,6 @@
 let gallery_container images =
   let open Tyxml.Html in
-  div
+  noscript
     ~a:
       [
         a_id "gallery";

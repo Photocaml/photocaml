@@ -5,11 +5,11 @@ let card ~name ~url =
     [ txt name ]
 
 let share_card { Model.Share.album; key; _ } =
-  let url = Format.sprintf "/share/%a" Utils.Uuid.pp key in
+  let url = Format.sprintf "/share/%a" Uuidm.pp key in
   card ~name:album.name ~url
 
 let album_card { Model.Album.name; uuid; _ } =
-  let url = Format.sprintf "/album/%a" Utils.Uuid.pp uuid in
+  let url = Format.sprintf "/album/%a" Uuidm.pp uuid in
   card ~name ~url
 
 let albums_section albums =

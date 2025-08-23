@@ -1,15 +1,17 @@
 let icon ~name ?(alt = name) size =
   let open Tyxml.Html in
-  let src = Format.sprintf "/static/icons/%s.svg" name in
+  let src = Printf.sprintf "/static/icons/%s.svg" name in
   span ~a:[ a_class [ "icon" ] ] [ img ~src ~alt ~a:[ a_width size ] () ]
 
-let panel ~title ?c:_ ?a:_ l =
+let panel ~title ?(c = []) ?(a = []) l =
+  let a' = a in
   let title_ = title in
   let open Tyxml.Html in
   let heading = p ~a:[ a_class [ "panel-heading" ] ] [ txt title_ ] in
-  Tag.panel (heading :: l)
+  Tag.panel ~c ~a:a'
+    [ heading; div ~a:[ a_class [ "panel-block"; "panel-content" ] ] l ]
 
-let comment ~media_left { Messages.Comment.id; text; username; editor; _ } =
+let comment ~media_left { Messages.Comment.uuid; text; username; editor; _ } =
   let open Tyxml.Html in
   let delete =
     if not editor then []
@@ -18,18 +20,12 @@ let comment ~media_left { Messages.Comment.id; text; username; editor; _ } =
         div
           ~a:[ a_class [ "media-right" ] ]
           [
-            button
-              ~a:
-                [
-                  a_class [ "delete" ];
-                  a_user_data "delete-id" (string_of_int id);
-                ]
-              [];
+            button ~a:[ a_class [ "delete" ]; a_user_data "delete-id" uuid ] [];
           ];
       ]
   in
   div
-    ~a:[ a_class [ "box" ] ]
+    ~a:[ a_class [ "block" ] ]
     [
       article
         ~a:[ a_class [ "media" ] ]
@@ -46,7 +42,7 @@ let comment ~media_left { Messages.Comment.id; text; username; editor; _ } =
 let comment_with_thumbnail ~key ~src =
   let media_left =
     let open Tyxml.Html in
-    let anchor = Format.sprintf "#%s" key in
+    let anchor = Printf.sprintf "#%s" key in
     div
       ~a:[ a_class [ "media-left" ] ]
       [
@@ -174,7 +170,7 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
     [
       a
         ~a:
-          (a_id (Format.sprintf "thumb-%s" key)
+          (a_id (Printf.sprintf "thumb-%s" key)
           :: a_href src :: a_target "_blank" :: data_attributes)
         [
           img

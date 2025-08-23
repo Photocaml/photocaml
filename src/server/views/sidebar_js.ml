@@ -1,20 +1,25 @@
 open Brr
+open Brr_lwd
 open Bindings
-open Common
+open! Client_js.Utils
+module Comment = Messages.Comment
 
-module On_load (Comment_source : sig
-  val share_key : string
-  val of_item : string -> (Messages.Comment.t list, Jv.Error.t) Fut.result
+module On_load (Context : sig
+  val page_info : (string, string) Shared.Types.gallery_page_kind
+end) (Comment_source : sig
   val post_comment : Uri.Params.t -> Brr_io.Fetch.Response.t Fut.or_error
-  val delete_comment : int -> Brr_io.Fetch.Response.t Fut.or_error
-  val subscribe : f:(Messages.Comment.t list -> unit) -> unit
+  val delete_comment : string -> Brr_io.Fetch.Response.t Fut.or_error
+  val item_live_comments : item_uuid:string -> Comment.t Lwd_seq.t Lwd.t
 end) =
 struct
   let sidebar = El.select_one_exn ~selector:"#sidebar" ()
   let form = El.select_one_exn ~selector:"#f_comment_post" ()
   let form_textarea = El.select_one_exn ~selector:"#f_body" ()
   let form_submit_btn = El.select_one_exn ~selector:"#f_submit" ()
-  let comments = El.select_one_exn ~selector:"#item_comments_container" ()
+
+  let comments_container () =
+    El.select_one_exn ~selector:"#item_comments_container" ()
+
   let current_item_key = ref None
 
   module Alerts = struct
@@ -32,52 +37,45 @@ struct
       El.append_children alerts_container [ root ]
   end
 
-  let bind_delete_button elt () =
-    let delete _ev =
-      let comment_id =
-        Option.bind (El.user_data elt "delete-id") Int.of_string
-        |> Option.get_exn_or "Unable to get comment id for deletion."
-      in
-      ignore @@ Comment_source.delete_comment comment_id
+  let live_comments ~item_uuid =
+    Comment_source.item_live_comments ~item_uuid
+    |> Lwd_seq.map (fun comment ->
+           let delete_action ~comment_uuid =
+             Comment_source.delete_comment comment_uuid
+           in
+           Client_js.Parts.render_comment ~delete_action comment)
+
+  let show_comments_for_item item_uuid =
+    let live_comments =
+      Elwd.div
+        ~at:[ `P (At.id (j "item_comments_container")) ]
+        [ `S (Lwd_seq.lift (live_comments ~item_uuid)) ]
     in
-    ignore @@ Ev.(listen click delete @@ El.as_target elt)
-
-  let bind_delete_buttons ~root =
-    let selector = Jstr.v "[data-delete-id]" in
-    El.fold_find_by_selector bind_delete_button ~root selector ()
-
-  let show_comments coms =
-    Console.log [ "Show comment"; coms ];
-    let for_item item =
-      let item_comments =
-        List.filter coms ~f:(fun { Messages.Comment.item_key; _ } ->
-            String.equal item_key item)
-      in
-      let html = List.map ~f:Fragment.comment item_comments in
-      let html =
-        Format.sprintf "%a" (Tyxml.Html.pp_elt ()) (Tyxml.Html.div html)
-      in
-      El.set_inner_html comments html;
-      bind_delete_buttons ~root:comments
+    let comments = Lwd.observe @@ live_comments in
+    let on_invalidate _ =
+      ignore @@ G.request_animation_frame
+      @@ fun _ -> ignore @@ Lwd.quick_sample comments
     in
-    Option.iter for_item !current_item_key
-
-  let set_comments_for_item item_key =
-    let open Fut.Result_syntax in
-    let+ coms = Comment_source.of_item item_key in
-    show_comments coms
+    El.insert_siblings `Replace (comments_container ())
+      [ Lwd.quick_sample comments ];
+    Lwd.set_on_invalidate comments on_invalidate
 
   (** Changes active item and fetch comments *)
   let change_current_item key =
     current_item_key := Some key;
-    set_comments_for_item key
+    show_comments_for_item key
 
   let get_form () =
     let item_key = Option.get_exn_or "Item not defined" !current_item_key in
     let form = Form_data.make form in
-    Form_data.append form ~name:"f_album_key" "";
+    let album_key, share_key =
+      match Context.page_info with
+      | Share key -> ("", key)
+      | Album key -> (key, "")
+    in
+    Form_data.append form ~name:"f_album_key" album_key;
     Form_data.append form ~name:"f_image_key" item_key;
-    Form_data.append form ~name:"f_share_key" Comment_source.share_key;
+    Form_data.append form ~name:"f_share_key" share_key;
     (* TODO validate form *)
     Uri.Params.of_obj form
 
@@ -92,7 +90,7 @@ struct
     if Fetch.Response.ok response then reset_form () (* fetch_comments ()) *)
     else
       let message =
-        Format.sprintf "Error: %i %s"
+        Printf.sprintf "Error: %i %s"
           (Fetch.Response.status response)
           (Fetch.Response.status_text response |> Jstr.to_string)
       in
@@ -117,7 +115,4 @@ struct
   let _ =
     let open Ev in
     listen focusin (fun e -> Ev.stop_propagation e) @@ El.as_target sidebar
-
-  (* Subscribe to comments *)
-  let () = Comment_source.subscribe ~f:show_comments
 end

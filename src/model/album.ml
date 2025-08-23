@@ -39,7 +39,7 @@ let create_device_album config ~device_name ~device_id (owner : Account.t) db =
   let name = device_album_name ~device_name in
   let uuid =
     let deterministic = Config.is_deterministic config in
-    Utils.Uuid.new_random_uuid_v7 ~deterministic ()
+    Uuidm.new_random_uuid_v7 ~deterministic ()
   in
   let description = Some (Printf.sprintf "Photos from %s" name) in
   let device_id = Some device_id in
@@ -62,14 +62,14 @@ let for_local_path ~(config : Config.t) (owner : Account.t) path db =
       log.info (fun log -> log "Creating album %a" Fpath.pp path_in_library);
       let name = Fpath.basename path in
       let deterministic = Option.is_some config.seed in
-      let uuid = Utils.Uuid.new_random_uuid_v7 ~deterministic () in
+      let uuid = Uuidm.new_random_uuid_v7 ~deterministic () in
       let open Lwt_result.Syntax in
       let* album =
         insert db ~uuid ~owner:owner.id ~is_local:true ~parent_id:None
           ~device_id:None ~name ~description:None ~path_in_library
       in
-      let key = Utils.Uuid.new_random_uuid_v4 () in
-      let+ () = Share.insert ~key ~album db in
+      let key = Uuidm.new_random_uuid_v4 () in
+      let+ () = Share.insert ~key ~name:None ~album db in
       album
   | Error err ->
       log.error (fun log ->

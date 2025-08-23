@@ -1,0 +1,12 @@
+; DO NOT EDIT (unless you know what you are doing)
+;
+; This subdirectory is a git "subrepo", and this file is maintained by the
+; git-subrepo command. See https://github.com/ingydotnet/git-subrepo#readme
+;
+[subrepo]
+	remote = git@github.com:voodoos/ocaml-emoji.git
+	branch = master
+	commit = 247399f68115bd8709acf4cfc9f0731fc46b137d
+	parent = 684d58c24be4319c3481023ace2703cd482721ce
+	method = merge
+	cmdver = 0.4.5

@@ -1,55 +1,144 @@
 module B64 = Base64
 open Brr
+open Brr_lwd
 open Bindings
 open Common
+open Client_js.Utils
+module Comment = Messages.Comment
 
 module Comments_source (S : sig
-  val share_key : string
-  val album_key : string option
+  val page_info : (string, string) Shared.Types.gallery_page_kind
 end) =
 struct
-  module Comment = Messages.Comment
-
-  let share_key = S.share_key
-  let comments = ref @@ Fut.ok []
-  let subscribers = ref []
-
-  let subscribe ~(f : Comment.t list -> unit) =
-    (* todo: careful, this can only grow... *)
-    subscribers := f :: !subscribers;
-    ignore
-      (let open Fut.Result_syntax in
-       let+ comments = !comments in
-       f comments)
-
-  let fetch_comments () =
+  let live_comments, live_reactions =
     let open Brr_io in
-    let open Fut.Result_syntax in
-    Console.log [ "Fetching comments" ];
-
-    let url =
-      match S.album_key with
-      | Some key -> Format.sprintf "/api/album/%s/comments" key
-      | None -> Format.sprintf "/api/share/%s/comments" S.share_key
+    let comments = Lwd_table.make () in
+    let uri =
+      let host, port, scheme =
+        let uri = Window.location G.window in
+        Uri.
+          ( host uri |> Jstr.to_string,
+            port uri,
+            scheme uri |> Jstr.to_string |> function
+            | "http" -> "ws"
+            | _ -> "wss" )
+      in
+      let host =
+        match port with
+        | Some port -> Printf.sprintf "%s:%i" host port
+        | None -> host
+      in
+      let make_uri =
+        Printf.sprintf "%s://%s/api/%s/%s/live-comments" scheme host
+      in
+      match S.page_info with
+      | Album key -> make_uri "album" key
+      | Share key -> make_uri "share" key
     in
-    let result =
-      let* response = Fetch.url @@ Jstr.v url in
-      let+ json = Fetch.Response.as_body response |> Fetch.Body.text in
-      let coms = json |> Jstr.to_string |> Comment.decode_multi_exn in
-      coms
+    let retry_delay =
+      ref 1
+      (* todo move that state to the retry function *)
     in
-    comments := result;
-    ignore
-      (let+ coms = result in
-       List.iter !subscribers ~f:(fun f -> f coms));
-    !comments
+    let rec connect () = ignore (connect_ ())
+    and retry ~s () =
+      Console.warn [ Printf.sprintf "Websocket closed, reconnecting in %is" s ];
+      ignore (G.set_timeout ~ms:(1000 * s) connect)
+    and connect_ () =
+      let open Fut.Syntax in
+      let comment_index : (string, Comment.t Lwd_table.row) Hashtbl.t =
+        Hashtbl.create 128
+      in
+      let incr_delay () = retry_delay := min (!retry_delay * 2) 32 in
+      let+ token = Client_js.Req.get_token () in
+      match token with
+      | Error _err ->
+          incr_delay ();
+          retry ~s:!retry_delay ()
+      | Ok token ->
+          let ws, ws' =
+            let ws = Websocket.(create (Jstr.v uri)) in
+            (ws, Websocket.as_target ws)
+          in
+          let _ =
+            Ev.listen Ev.open'
+              (fun _ ->
+                retry_delay := 1;
+                (* All comments will be send again by the server when re-connecting *)
+                Lwd_table.clear comments;
+                Console.debug [ "Websocket opened, sending token." ];
+                Websocket.send_string ws token)
+              ws'
+          in
+          let _ =
+            Ev.listen Message.Ev.message
+              (fun e ->
+                match
+                  Message.Ev.data (Ev.as_type e)
+                  |> Jsont_brr.decode Messages.Comment.update_jsont
+                with
+                | Ok { action = New; values } ->
+                    List.iter values ~f:(fun (comment : Messages.Comment.t) ->
+                        let row = Lwd_table.prepend ~set:comment comments in
+                        Hashtbl.add comment_index comment.uuid row)
+                | Ok { action = Deleted; values } ->
+                    List.iter values ~f:(fun { Messages.Comment.uuid; _ } ->
+                        let row = Hashtbl.pop_exn comment_index uuid in
+                        Lwd_table.remove row)
+                | Error err -> Console.error [ "Decoding error: %S"; err ])
+              ws'
+          in
+          let _ =
+            Ev.listen Ev.error
+              (fun ev -> Console.error [ "Websocket error"; ev ])
+              ws'
+          in
+          Ev.listen Websocket.Ev.close (fun _ -> retry ~s:!retry_delay ()) ws'
+          |> ignore
+    in
+    let () = connect () in
+    let comments_reactions =
+      Lwd_table.map_reduce
+        (fun _row value ->
+          let open Lwd_seq in
+          match value with
+          | { Messages.Comment.kind = Text; _ } -> (element value, empty)
+          | { Messages.Comment.kind = Reaction; _ } -> (empty, element value))
+        ( Lwd_seq.(empty, empty),
+          fun (l, r) (l', r') -> (Lwd_seq.concat l l', Lwd_seq.concat r r') )
+        comments
+    in
+    let comments = Lwd.map comments_reactions ~f:fst in
+    let reactions = Lwd.map comments_reactions ~f:snd in
+    (comments, reactions)
 
-  let with_comment_refresh f =
-    let open Fut.Result_syntax in
-    let open Brr_io.Fetch in
-    let+ res = f in
-    if Response.ok res then ignore @@ fetch_comments ();
-    res
+  let item_live_comments ~item_uuid =
+    Lwd_seq.filter
+      (fun (comment : Messages.Comment.t) ->
+        Option.map_or ~default:false (String.equal item_uuid) comment.item_uuid)
+      live_comments
+
+  let item_live_reactions_counts ~item_uuid =
+    let map_with_heart = String.Map.singleton "\u{2764}\u{FE0F}" 0 in
+    Lwd_seq.fold_monoid
+      (fun (comment : Messages.Comment.t) ->
+        if
+          Option.map_or ~default:false (String.equal item_uuid)
+            comment.item_uuid
+        then String.Map.singleton comment.reaction 1
+        else map_with_heart)
+      ( map_with_heart,
+        fun h h' -> String.Map.union (fun _key c1 c2 -> Some (c1 + c2)) h h' )
+      live_reactions
+
+  let item_comment_count ~item_uuid =
+    Lwd_seq.fold_monoid
+      (fun (comment : Messages.Comment.t) ->
+        if
+          Option.map_or ~default:false (String.equal item_uuid)
+            comment.item_uuid
+        then 1
+        else 0)
+      (0, ( + )) live_comments
 
   let post_comment form_data =
     let open Brr_io in
@@ -66,56 +155,73 @@ struct
              ])
         ()
     in
-    with_comment_refresh @@ Fetch.url ~init url
+    Fetch.url ~init url
 
-  let delete_comment id =
+  let delete_comment uuid =
     let open Brr_io in
-    let url = Format.sprintf "/api/comment/delete/%i" @@ id in
+    let url = Printf.sprintf "/api/comment/delete/%s" uuid in
     let init = Fetch.Request.init ~method':(Jstr.v "DELETE") () in
-    with_comment_refresh @@ Fetch.url ~init @@ Jstr.v url
-
-  let filter_for_item ?(comments = !comments) key =
-    let open Fut.Result_syntax in
-    let+ comments = comments in
-    List.filter comments ~f:(fun { Comment.item_key; _ } ->
-        String.equal item_key key)
-
-  let of_item key = filter_for_item key
-  let () = ignore @@ fetch_comments ()
+    Fetch.url ~init @@ Jstr.v url
 end
 
 module On_load () = struct
   let body = G.document |> Document.body
   let clipboard = G.navigator |> Brr_io.Clipboard.of_navigator
-  let share_btn = El.select_one_exn ~selector:"#share_btn" ()
+  let share_btn = El.find_by_class (j "share-link")
 
-  let share_key =
-    El.at (Jstr.v "data-share-key") body
-    |> Option.get_exn_or "" |> Jstr.to_string
+  let page_info =
+    let share_key =
+      El.at (Jstr.v "data-share-key") body |> Option.map Jstr.to_string
+    in
+    let album_key =
+      El.at (Jstr.v "data-album-key") body |> Option.map Jstr.to_string
+    in
+    match (share_key, album_key) with
+    | Some key, _ -> Shared.Types.Share key
+    | _, Some key -> Shared.Types.Album key
+    | None, None -> failwith "Page should have an album or share key."
 
-  let album_key =
-    El.at (Jstr.v "data-album-key") body |> Option.map Jstr.to_string
+  module Context = struct
+    let page_info = page_info
+  end
 
-  let on_url_copied () =
+  module Comments = Comments_source (Context)
+  module Sidebar = Sidebar_js.On_load (Context) (Comments)
+
+  let on_url_copied share_btn =
     Bindings.El.set_inner_html share_btn "<strong>Lien copié !</strong>";
     El.set_at (Jstr.v "disabled") (Some (Jstr.v "true")) share_btn
 
-  let share_action () =
+  let share_action share_btn =
     let base =
       let w = Jv.get Jv.global "window" in
       let l = Jv.get w "location" in
       Jv.get l "origin" |> Jv.to_string
     in
     (* todo: centralize url handling *)
-    let url = Format.sprintf "%s/share/%s" base share_key in
+    let url =
+      let key =
+        match page_info with
+        | Shared.Types.Share key -> key
+        | Album _ ->
+            El.at (Jstr.v "data-share-key") share_btn
+            |> Option.get_exn_or "Missing user data"
+            |> Jstr.to_string
+      in
+      Printf.sprintf "%s/share/%s" base key
+    in
     let open Fut.Result_syntax in
     let+ () = Brr_io.Clipboard.write_text clipboard @@ Jstr.v url in
-    on_url_copied ()
+    on_url_copied share_btn
 
   let _ =
-    Ev.(
-      listen click (fun _ -> ignore @@ share_action ())
-      @@ El.as_target share_btn)
+    List.iter share_btn ~f:(fun share_btn ->
+        Ev.(
+          listen click (fun ev ->
+              Ev.prevent_default ev;
+              ignore @@ share_action share_btn)
+          @@ El.as_target share_btn
+          |> ignore))
 
   (* ******************** *
    * SLIDES MANIPULATIONS *
@@ -124,7 +230,7 @@ module On_load () = struct
   (* todo: move all the photoswipe logic from album.js here with proper bindings !
 *)
   let ps_lightbox = El.global_jv "lightbox"
-  let gallery_container = El.select_one_exn ~selector:"#gallery" ()
+  let gallery_container () = El.select_one_exn ~selector:"#gallery" ()
 
   let initial_slides_data =
     El.global_jv "slides_data" |> Jv.to_string
@@ -132,21 +238,34 @@ module On_load () = struct
 
   let current_slides_data = ref initial_slides_data
 
-  let populate_gallery slides =
-    let html =
-      let buf = Buffer.create 16 in
-      let fmt = Format.formatter_of_buffer buf in
-      Array.iter slides ~f:(fun (s : Messages.Image.t) ->
-          Format.fprintf fmt "%a" (Tyxml_html.pp_elt ())
-          @@ Fragment.gallery_item s);
-      Buffer.contents buf
+  let render_gallery items =
+    let items =
+      Array.fold_left items ~init:[] ~f:(fun acc (item : Messages.Image.t) ->
+          let item_uuid = item.key in
+          let comment_count = Comments.item_comment_count ~item_uuid in
+          let reactions = Comments.item_live_reactions_counts ~item_uuid in
+          `R
+            (Client_js.Parts.render_thumb page_info ~comment_count ~reactions
+               item)
+          :: acc)
+      |> List.rev
     in
-    (* that's very hackish *)
-    El.set_inner_html gallery_container html
+    Elwd.div ~at:[ pid "gallery"; pc "pswp-gallery" ] items
 
-  let set_item_key_uri ?(new_key = "") () =
+  let populate_gallery items =
+    let gallery = Lwd.observe @@ render_gallery items in
+
+    let on_invalidate _ =
+      ignore @@ G.request_animation_frame
+      @@ fun _ -> ignore @@ Lwd.quick_sample gallery
+    in
+    El.insert_siblings `Replace (gallery_container ())
+      [ Lwd.quick_sample gallery ];
+    Lwd.set_on_invalidate gallery on_invalidate
+
+  let set_item_uuid_uri uuid () =
     let uri =
-      Window.get_location G.window |> Utils.Routing.replace_item_key ~new_key
+      Window.get_location G.window |> Utils.Routing.replace_item_uuid ~uuid
     in
     let history = Window.history G.window in
     Result.iter (fun uri -> Window.History.replace_state ~uri history) uri
@@ -171,17 +290,6 @@ module On_load () = struct
         @@
         (populate_gallery slides;
          Photoswipe.Lightbox.init ps_lightbox))
-end
-
-module Main () = struct
-  include On_load ()
-
-  module Comments = Comments_source (struct
-    let share_key = share_key
-    let album_key = album_key
-  end)
-
-  module Sidebar = Sidebar_js.On_load (Comments)
 
   (* On mouse stops/move *)
   let watch_mouse ?target ~on_stop ~on_move () =
@@ -240,12 +348,12 @@ module Main () = struct
           >|= Jstr.to_string
         in
         Option.iter
-          (fun new_key ->
-            ignore @@ Sidebar.change_current_item new_key;
-            set_item_key_uri ~new_key ())
+          (fun uuid ->
+            ignore @@ Sidebar.change_current_item uuid;
+            set_item_uuid_uri uuid ())
           key)
       ps_lightbox;
-    Lightbox.on Destroy ~f:set_item_key_uri ps_lightbox
+    Lightbox.on Destroy ~f:(set_item_uuid_uri "") ps_lightbox
 
   let show_sidebar () =
     let body = El.select_one_exn ~selector:"body" () in
@@ -255,14 +363,15 @@ module Main () = struct
     Array.find_idx !current_slides_data ~f:(fun img ->
         String.equal img.Messages.Image.key key)
     |> Option.iter (fun (id, _) ->
-           Photoswipe.Lightbox.load_and_open ps_lightbox id gallery_container
+           Photoswipe.Lightbox.load_and_open ps_lightbox id
+             (gallery_container ())
            |> Lwt.map (fun () -> if open_sidebar then show_sidebar ())
            |> ignore)
 
   let scroll_to_item key =
-    let selector = Format.sprintf "#thumb-%s" key in
+    let selector = Printf.sprintf "#thumb-%s" key in
     let thumb = El.select_one_exn ~selector () in
-    El.scroll_into_view thumb
+    El.scroll_into_view ~align_v:`Center ~behavior:`Smooth thumb
 
   let scroll_to_and_open_item ~open_sidebar key =
     scroll_to_item key;
@@ -283,11 +392,11 @@ module Main () = struct
       let open Ev in
       listen click (fun event ->
           El.at (Jstr.v "data-item-key") el
-          |> Option.iter (fun key ->
+          |> Option.iter (fun uuid ->
                  Ev.prevent_default event;
-                 let new_key = Jstr.to_string key in
-                 Console.log [ new_key ];
-                 set_item_key_uri ~new_key ();
+                 let uuid = Jstr.to_string uuid in
+                 Console.log [ uuid ];
+                 set_item_uuid_uri uuid ();
                  open_item_in_url ~open_sidebar:true ()))
       @@ El.as_target el
       |> ignore
@@ -298,8 +407,41 @@ module Main () = struct
          "a[data-link-type=\"item\"],button[data-link-type=\"item\"]")
       ()
 
+  (* Show live comments *)
+  let last_comments_container =
+    El.find_first_by_selector (Jstr.v "#last-comments .panel-content")
+    |> Option.get_exn_or "Not such element"
+
+  let last_comments =
+    let s =
+      Lwd_seq.map
+        (fun comment ->
+          let thumb_click_action ~item_uuid =
+            set_item_uuid_uri item_uuid ();
+            open_item_in_url ~open_sidebar:true ()
+          in
+          let delete_action ~comment_uuid =
+            Comments.delete_comment comment_uuid
+          in
+          Client_js.Parts.render_comment ~thumb_click_action ~delete_action
+            comment)
+        Comments.live_comments
+    in
+    Elwd.div ~at:[ `P (At.id (j "last-comments")) ] [ `S (Lwd_seq.lift s) ]
+
+  let () =
+    let last_comments = Lwd.observe @@ last_comments in
+    let on_invalidate _ =
+      ignore @@ G.request_animation_frame
+      @@ fun _ -> ignore @@ Lwd.quick_sample last_comments
+    in
+    El.replace_children last_comments_container
+      [| El.to_jv (Lwd.quick_sample last_comments) |];
+    Lwd.set_on_invalidate last_comments on_invalidate
+
   (* Start listening to events and initialize photoswipe *)
   let () =
+    populate_gallery !current_slides_data;
     on_content_activate ();
     on_item_link_click ();
     on_bind_events ();
@@ -313,6 +455,6 @@ let _ =
   let open Ev in
   listen dom_content_loaded
     (fun _ ->
-      let module _ = Main () in
+      let module _ = On_load () in
       ())
     (Window.as_target G.window)

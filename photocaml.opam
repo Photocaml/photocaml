@@ -11,13 +11,16 @@ depends: [
   "dune" {>= "3.0"}
   "re"
   "brr"
+  "lwd"
+  "brr-lwd"
   "caqti-driver-sqlite3" {>= "2.1.1"}
   "cmdliner"
   "containers"
   "containers-data"
   "conf-libev"
-  "dream" {>= "1.0.0~alpha7"}
+  "dream" {>= "1.0.0~alpha8"}
   "dream-encoding"
+  "emoji" {>= "2.0.0"}
   "fpath"
   "conan"
   "conan-database"
@@ -31,6 +34,7 @@ depends: [
   "jsont"
   "bytesrw"
   "uuidm"
+  "cohttp-lwt-unix"
   "odoc" {with-doc}
 ]
 build: [

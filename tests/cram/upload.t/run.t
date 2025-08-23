@@ -37,7 +37,7 @@ Add a comment
 
 Get the comment s
   $ curl http://localhost:7531/api/album/00000000-0001-70DC-A49F-961B6427C69B/comments \
-  [{"id":1,"item_key":"00000000-0002-77BA-8FDD-884F3EEA369A","text":"pouet","username":"local_user","editor":true}]
+  [{"uuid":"00000000-0003-76E1-BF57-43139657E25F","item_uuid":"00000000-0002-77BA-8FDD-884F3EEA369A","kind":["Text"],"reaction":"","text":"pouet","username":"local_user","editor":true}]
 Stop the server and wait for all processing to finish
   $ kill $PID && wait $PID
 

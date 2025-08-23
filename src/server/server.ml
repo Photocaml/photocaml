@@ -58,6 +58,8 @@ let main (config : Config.t) interface port base_url single () =
   @@ Dream.sql_pool (Config.database_uri config)
   @@ initialize_db_middleware config
   @@ single_middleware
+  @@ Dream.origin_referrer_check
+     (* TODO SECURITY is this enough to protect the websockets from common CSRF attacks ? *)
   @@ Dream.(
        router
          [
@@ -90,9 +92,13 @@ let main (config : Config.t) interface port base_url single () =
                    post "/:album_uuid/add" @@ Album.add_images ~config;
                    get "/:album_uuid/:item_key" @@ Album.show ~config;
                    get "/:album_uuid/upload" @@ Album.upload_image ~config;
+                   post "/:album_uuid/share" @@ Album.new_share ~config;
                  ];
                scope "/api" []
                  [
+                   (* TODO this is starting to be a mess. We should normalize
+                      the routes and group them in sub-scopes at some point.
+                      Maybe if we migrate to vif one day ? *)
                    get "/token" @@ Api.Common.get_token ~config;
                    post "/user/new" @@ Api.User.signup ~config;
                    post "/user/signin" @@ Api.User.sign_in ~config;
@@ -101,10 +107,18 @@ let main (config : Config.t) interface port base_url single () =
                    post "/album/:album_uuid/upload"
                    @@ Album.upload_image_api ~config;
                    post "/device-upload" @@ Device.upload ~config;
-                   post "/comment/post" @@ Api.Comment.post;
-                   delete "/comment/delete/:comment_id" Api.Comment.delete;
+                   post "/comment/post" @@ Api.Comment.post ~config;
+                   delete "/comment/delete/:comment_uuid" Api.Comment.delete;
                    get "/album/:album_key/comments" Api.Comment.of_album;
+                   get "/album/:album_key/live-comments"
+                     Api.Comment.of_album_live;
+                   put "/album/:album_key/item/:item_uuid/reaction"
+                   @@ Api.Comment.react_from_album config;
                    get "/share/:share_key/comments" Api.Comment.of_share;
+                   get "/share/:share_key/live-comments"
+                     Api.Comment.of_share_live;
+                   put "/share/:share_key/item/:item_uuid/reaction"
+                   @@ Api.Comment.react_from_share config;
                  ];
                get "/comments/form/:item_key" Views.Comments.show;
                (* TODO: we should use the api for that *)

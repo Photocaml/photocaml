@@ -34,7 +34,7 @@ let get_or_create_device_album config request owner ~device_name ~device_id =
   with
   | Ok (Some album) ->
       log.info (fun log ->
-          log "Found existing device album %S (%a)" device_name Utils.Uuid.pp
+          log "Found existing device album %S (%a)" device_name Uuidm.pp
             album.uuid);
       Lwt_result.return album
   | _ ->

@@ -20,6 +20,8 @@
  (depends
   re
   brr
+  lwd
+  brr-lwd
   (caqti-driver-sqlite3
    (>= "2.1.1"))
   cmdliner
@@ -27,8 +29,10 @@
   containers-data
   conf-libev ; Required for Lwt
   (dream
-   (>= "1.0.0~alpha7"))
+   (>= "1.0.0~alpha8"))
   dream-encoding
+  (emoji
+   (>= "2.0.0"))
   fpath
   conan
   conan-database
@@ -46,4 +50,6 @@
   ; tyxml
   uuidm
   ; argon2
+  ; vendored emoji deps
+  cohttp-lwt-unix
   ))

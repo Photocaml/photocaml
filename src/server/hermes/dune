@@ -1,0 +1,6 @@
+(library
+ (name hermes)
+ (flags :standard -open Std)
+ (preprocess
+  (pps lwt_ppx ppx_deriving_jsont))
+ (libraries std dream config jsont))

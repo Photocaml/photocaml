@@ -2,5 +2,5 @@
  (name messages)
  (flags :standard -open Std_js)
  (preprocess
-  (pps lwt_ppx ppx_yojson_conv))
+  (pps lwt_ppx ppx_yojson_conv ppx_deriving_jsont))
  (libraries std_js base64))

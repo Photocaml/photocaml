@@ -3,7 +3,25 @@ open Schemas.Comment
 
 let log = Config.sub_log "model"
 
-let to_message (user : Types.User.id) { text; id; item; author; _ } =
+module Publication = Hermes.Make_publication (struct
+  module Key = Int
+
+  type nonrec t = t Messages.Update.t
+
+  let name = "comments"
+  let load_initial_values () = []
+end)
+
+let to_message (user : Types.User.id) { uuid; item; author; content; _ } =
+  let uuid = Uuidm.to_string uuid in
+  let kind, reaction, text =
+    match content with
+    | Reaction reaction -> (Messages.Comment.Reaction, reaction, "")
+    | Text { reaction; text } -> (Text, Option.get_or ~default:"" reaction, text)
+  in
+  let item_uuid =
+    Option.map (fun { Image.uuid; _ } -> Uuidm.to_string uuid) item
+  in
   match author with
   | Anonymous { id = author_id; username; _ } ->
       let editor =
@@ -11,18 +29,40 @@ let to_message (user : Types.User.id) { text; id; item; author; _ } =
         | Anonymous { id; _ } when String.equal author_id id -> true
         | _ -> false
       in
-      let item_key = Utils.Uuid.to_string item.uuid in
-      { Messages.Comment.id; item_key; text; username; editor }
+      {
+        Messages.Comment.uuid;
+        item_uuid;
+        kind;
+        reaction;
+        text;
+        username;
+        editor;
+      }
   | Registered { id = author_id; username; _ } ->
       let editor =
         match user with
         | Registered { id; _ } when Int.equal author_id id -> true
         | _ -> false
       in
-      let item_key = Utils.Uuid.to_string item.uuid in
-      { Messages.Comment.id; item_key; text; username; editor }
+      {
+        Messages.Comment.uuid;
+        item_uuid;
+        kind;
+        reaction;
+        text;
+        username;
+        editor;
+      }
 
-let insert (item : Image.t) (album : Album.t) share ~body author db =
+let insert (config : Config.t) (item : Image.t) ?parent_id ?uuid
+    (album : Album.t) share ~reaction ~body author db =
+  let uuid =
+    Option.get_lazy
+      (fun () ->
+        let deterministic = Option.is_some config.seed in
+        Uuidm.new_random_uuid_v7 ~deterministic ())
+      uuid
+  in
   let post_time = Unix.gettimeofday () in
   let author =
     match author with
@@ -31,13 +71,65 @@ let insert (item : Image.t) (album : Album.t) share ~body author db =
   in
   let album_id = album.id in
   let share_id = Option.bind share (fun (s : Share.t) -> s.id) in
-  insert db ~item_id:item.id ~album_id ~share_id ~post_time ~author ~body
+  let open Lwt_result.Syntax in
+  let- result =
+    insert db ~item_id:(Some item.id) ~parent_id ~uuid ~album_id ~share_id
+      ~post_time ~author ~reaction ~body
+  in
+  Publication.post album.id { action = New; values = [ result ] }
 
-let delete = delete
-let for_album = for_album
-let for_share (share : Share.t) = for_album ~album_id:share.album.id
+let delete comment db =
+  let open Lwt_result.Syntax in
+  let- _ = delete ~id:comment.id db in
+  Publication.post comment.album_id { action = Deleted; values = [ comment ] }
 
-let count_for_item (item : Image.t) (album : Album.t) =
-  count_for_item ~item_id:item.id ~album_id:album.id
+let for_album (album : Album.t) = for_album ~album_id:album.id
+
+let for_share (share : Share.t) =
+  for_share
+    ~share_id:(Option.get_exn_or "share from db must have an id" share.id)
+
+let count_for_item (item : Image.t) = function
+  | Shared.Types.Album album ->
+      total_count_for_item ~item_id:item.id ~album_id:album.Album.id
+  | Share share ->
+      count_for_item ~item_id:item.id
+        ~share_id:
+          (Option.get_exn_or "share from db must have an id" share.Share.id)
 
 let by_id = by_id
+let by_uuid = by_uuid
+
+let get_reaction album share item user db =
+  let anon_id, user_id =
+    match user.User.id with
+    | User.Anonymous { id; _ } -> (Some id, None)
+    | Registered { id; _ } -> (None, Some id)
+  in
+  let share_id = Option.bind share (fun { Share.id; _ } -> id) in
+  user_reactions ~item_id:item.Image.id ~album_id:album.Album.id ~share_id
+    ~anon_id ~user_id db
+
+let update_reaction config request album share item user reaction =
+  let open Lwt_result.Syntax in
+  let* existing_reaction =
+    Dream.sql request (get_reaction album share item user)
+  in
+  match existing_reaction with
+  | None ->
+      log.debug (fun l -> l "Inserting new reaction: %S" reaction);
+      let reaction = Some reaction in
+      let+ _ =
+        Dream.sql request
+          (insert config item album share ~reaction ~body:None user.id)
+      in
+      `Added
+  | Some ({ content = Reaction prev_reaction; _ } as c)
+    when String.equal reaction prev_reaction ->
+      log.debug (fun l -> l "Removing existing reaction");
+      let+ _ = Dream.sql request (delete c) in
+      `Removed
+  | Some { content = Reaction _; _ } ->
+      log.debug (fun l -> l "Updating existing reaction");
+      failwith "TODO not implemented"
+  | _ -> assert false
