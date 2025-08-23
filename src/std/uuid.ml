@@ -2,7 +2,13 @@ let g = ref None
 
 let init ?seed () =
   match seed with
-  | None -> ()
+  | None ->
+      (* The generator might already have been initialized by Dream. *)
+      begin
+        try ignore (Mirage_crypto_rng.default_generator ())
+        with Mirage_crypto_rng.No_default_generator ->
+          Mirage_crypto_rng_unix.use_default ()
+      end
   | Some seed ->
       let gen =
         Mirage_crypto_rng.create ~seed (module Mirage_crypto_rng.Fortuna)
