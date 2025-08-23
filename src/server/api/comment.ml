@@ -43,10 +43,18 @@ let post (config : Config.t) request ~body ~username ~share_key ~album_key uuid
 let post ~config request =
   let%lwt result =
     match%lwt Dream.form request with
-    | `Ok (("f_body", body) :: _) when String.(trim body |> is_empty) ->
-        Lwt_result.ok @@ Dream.empty `Bad_Request
-    | `Ok [ ("f_body", _); ("f_image_key", _); ("f_username", username) ]
-      when String.(trim username |> is_empty) ->
+    (* TODO That's too britle ! *)
+    | `Ok
+        [
+          ("f_album_key", _);
+          ("f_body", body);
+          ("f_image_key", _);
+          ("f_share_key", _);
+          ("f_username", username);
+        ]
+      when String.(trim body |> is_empty)
+           || String.(trim username |> is_empty)
+           || Result.is_error (Account.validate_username username) ->
         Lwt_result.ok @@ Dream.empty `Bad_Request
     | `Ok
         [

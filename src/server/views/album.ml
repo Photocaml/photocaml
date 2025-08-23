@@ -23,7 +23,7 @@ let html config request ?item_key:active_item_key ~all_comments page_content
         in
         Option.iter
           (fun uuid ->
-            let item_key = Uuidm.to_binary_string img.uuid in
+            let item_key = Uuidm.to_string img.uuid in
             if String.equal item_key uuid then current_item := Some img)
           active_item_key;
         let comment_count = Result.get_or ~default:0 comment_count in

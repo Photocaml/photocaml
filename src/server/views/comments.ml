@@ -30,6 +30,7 @@ let write_form ~csrf_token ~user =
                   a_id "f_body";
                   a_name "f_body";
                   a_placeholder @@ rand_placeholder ();
+                  a_required ();
                 ]
               ();
           ];
@@ -48,6 +49,8 @@ let write_form ~csrf_token ~user =
                a_input_type `Text;
                a_placeholder "Pseudonyme";
                a_value username;
+               a_required ();
+               a_pattern Model.Account.valid_username_regex;
              ]
            in
            if Model.User.is_anonymous user then common
@@ -71,7 +74,7 @@ let write_form ~csrf_token ~user =
           ~a:
             [
               a_id "f_submit";
-              a_input_type `Button;
+              a_input_type `Submit;
               a_class [ "button"; "is-link" ];
               a_value "Envoyer";
             ]

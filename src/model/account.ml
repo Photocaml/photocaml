@@ -3,9 +3,10 @@ open Schemas.Account
 
 let log = Config.sub_log "photocaml.model.account"
 let default_quota = Mb 4096 (* TODO make configurable*)
+let valid_username_regex = "^[a-zA-Z0-9_\-]{3,15}$"
 
 let validate_username =
-  let f = Re.execp @@ Re.Pcre.regexp "^[a-zA-Z0-9_-]{3,15}$" in
+  let f = Re.execp @@ Re.Pcre.regexp valid_username_regex in
   fun name -> if f name then Ok name else Error `Invalid_username
 
 let validate_password =

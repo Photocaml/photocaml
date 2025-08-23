@@ -105,10 +105,11 @@ struct
   (* Bind the submit button *)
   let _ =
     Ev.(
-      listen click (fun _ ->
+      listen Brr_io.Form.Ev.submit (fun ev ->
+          Ev.prevent_default ev;
           Alerts.reset ();
           form_submit () |> ignore)
-      @@ El.as_target form_submit_btn)
+      @@ El.as_target form)
 
   (* We need to stop some event from propagating since Photoswipe is quite
      aggressive in keeping focus *)
