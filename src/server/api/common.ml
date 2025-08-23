@@ -15,6 +15,15 @@ let check_csrf_header request =
   |> Option.map_or ~default:(Lwt.return `Invalid)
        (Dream.verify_csrf_token request)
 
+let with_valid_csrf_header request f =
+  match%lwt
+    Dream.header request "X-CSRF-Token"
+    |> Option.map_or ~default:(Lwt.return `Invalid)
+         (Dream.verify_csrf_token request)
+  with
+  | `Ok -> f ()
+  | _ -> Lwt_result.ok (Dream.empty `Unauthorized)
+
 module Multipart = struct
   open Lwt.Syntax
 

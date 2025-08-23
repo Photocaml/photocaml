@@ -58,3 +58,12 @@ val delete :
   id:int ->
   (module Caqti_lwt.CONNECTION) ->
   (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
+val user_reactions :
+  item_id:int ->
+  album_id:int ->
+  share_id:int option ->
+  anon_id:string option ->
+  user_id:int option ->
+  (module Caqti_lwt.CONNECTION) ->
+  (Types.Comment.t option, [> Caqti_error.call_or_retrieve ]) Lwt_result.t

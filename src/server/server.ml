@@ -112,9 +112,13 @@ let main (config : Config.t) interface port base_url single () =
                    get "/album/:album_key/comments" Api.Comment.of_album;
                    get "/album/:album_key/live-comments"
                      Api.Comment.of_album_live;
+                   put "/album/:album_key/item/:item_uuid/reaction"
+                   @@ Api.Comment.react_from_album config;
                    get "/share/:share_key/comments" Api.Comment.of_share;
                    get "/share/:share_key/live-comments"
                      Api.Comment.of_share_live;
+                   put "/share/:share_key/item/:item_uuid/reaction"
+                   @@ Api.Comment.react_from_share config;
                  ];
                get "/comments/form/:item_key" Views.Comments.show;
                (* TODO: we should use the api for that *)

@@ -33,14 +33,11 @@ let post (config : Config.t) request ~body ~username ~share_key ~album_key uuid
     ~else_:(fun _ -> Lwt_result.ok @@ Dream.empty `Unauthorized)
     (function
       | User { id = user } ->
-      let* comment =
-        let deterministic = Option.is_some config.seed in
-        let uuid = Uuidm.new_random_uuid_v7 ~deterministic () in
+      let* _ =
         let body = Some body in
         Dream.sql request
-          (Comment.insert item uuid album share ~reaction:None ~body user)
+          (Comment.insert config item album share ~reaction:None ~body user)
       in
-      Comment.Publication.post album.id { action = New; values = [ comment ] };
       Lwt_result.ok @@ Dream.empty `OK)
 
 let post ~config request =
@@ -100,11 +97,8 @@ let delete request =
          Session.handle_with_authorized_user_exn request
            (Comment (comment, `Edit))
          @@ fun (User _user) ->
-         match%lwt Dream.sql request (Comment.delete ~id:comment.id) with
-         | Ok () ->
-             Comment.Publication.post comment.album_id
-               { action = Deleted; values = [ comment ] };
-             Dream.empty `OK
+         match%lwt Dream.sql request (Comment.delete comment) with
+         | Ok () -> Dream.empty `OK
          | _ -> Dream.empty `Internal_Server_Error)
 
 let with_auth_and_share request f =
@@ -257,3 +251,33 @@ let of_album request =
                 in
                 Dream.json @@ Messages.Comment.encode_multi messages
             | Error _ -> Dream.empty `Internal_Server_Error)
+
+let react config request album_or_share user () =
+  Common.with_valid_csrf_header request @@ fun () ->
+  let album, share =
+    match album_or_share with
+    | Shared.Types.Album album -> (album, None)
+    | Share ({ Share.album; _ } as s) -> (album, Some s)
+  in
+  let* album, item =
+    let+ item = Decode_params.item request () in
+    (album, item)
+  in
+  let* emoji = Dream.body request |> Lwt_result.ok in
+  if not (String.equal "\u{2764}\u{FE0F}" emoji) then
+    (*TODO: handle more emojis*)
+    Lwt_result.ok (Dream.empty `Bad_Request)
+  else (
+    log.info (fun l -> l "emoji: %s" emoji);
+    let* _ =
+      Model.Comment.update_reaction config request album share item user emoji
+    in
+    Lwt_result.ok (Dream.empty `OK))
+
+let react_from_album config request =
+  with_auth_and_album request @@ fun user album ->
+  react config request (Album album) { id = Registered user } ()
+
+let react_from_share config request =
+  with_auth_and_share request @@ fun user share ->
+  react config request (Share share) user ()

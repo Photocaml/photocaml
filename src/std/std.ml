@@ -34,6 +34,19 @@ module Lwt_result = struct
 
   let get_or_s ~default t =
     Lwt.bind t @@ function Ok v -> Lwt.return v | Error _ -> default
+
+  let tee f t =
+    Lwt_result.map
+      (fun t ->
+        f t;
+        t)
+      t
+
+  module Syntax = struct
+    include Syntax
+
+    let ( let- ) t f = tee f t
+  end
 end
 
 module Uuidm = struct

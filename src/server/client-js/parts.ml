@@ -48,10 +48,12 @@ let render_thumb page_info ~comment_count
                   Elwd.a
                     ~ev:
                       [ `P
-                          (Elwd.handler Ev.click (fun _ ->
-                               ignore
-                               @@ Req.put_reaction ~item_uuid:key page_info
-                                    emoji)) ]
+                          (Elwd.handler Ev.click (fun ev ->
+                               Console.log ["CLICK"];
+                               Ev.prevent_default ev;
+                               Ev.stop_propagation ev;
+                               Req.put_reaction ~item_uuid:key page_info emoji
+                               |> ignore)) ]
                     [ `R
                         (badge
                            [`P (El.txt' (Printf.sprintf "%s %i" emoji count))])

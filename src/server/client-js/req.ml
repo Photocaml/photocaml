@@ -1,3 +1,4 @@
+open! Brr
 open Brr_io
 open Fut.Result_syntax
 open Utils
@@ -18,11 +19,11 @@ let put_reaction ~item_uuid album_or_share emoji =
     | Shared.Types.Share share_uuid -> Printf.sprintf "share/%s" share_uuid
     | Album album_uuid -> Printf.sprintf "album/%s" album_uuid
   in
-  let url = Printf.sprintf "api/%s/item/%s/reaction" base item_uuid in
+  let url = Printf.sprintf "/api/%s/item/%s/reaction" base item_uuid in
   let* token = get_token () in
   let init =
     let headers = Fetch.Headers.of_assoc [(csrf_token_header, token)] in
     let body = Fetch.Body.of_jstr (j emoji) in
-    Fetch.Request.init ~headers ~body ()
+    Fetch.Request.init ~headers ~method':(j "PUT") ~body ()
   in
   Fetch.url ~init (j url)

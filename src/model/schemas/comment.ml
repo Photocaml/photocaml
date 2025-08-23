@@ -246,6 +246,24 @@ module Query = struct
       WHERE comments.album_id IS ?
       ORDER BY post_time DESC |}
 
+  let select_item_reactions =
+    t5 int int (option int) (option string) (option int)
+    ->? t3 caqti_type (option Item.t) (option Account.t)
+    @@ {|
+    SELECT comments.*, author.*, items.*, item_owner.* FROM comments
+      LEFT JOIN items ON items.id = comments.item_id
+      LEFT JOIN accounts AS item_owner ON item_owner.id = items.owner_id
+      LEFT JOIN accounts AS author ON author.id = comments.account_id
+      WHERE
+          comments.reaction IS NOT NULL
+      AND comments.text IS NULL
+      AND comments.item_id IS ?
+      AND comments.album_id IS ?
+      AND comments.share_id IS ?
+      AND comments.anon_id IS ?
+      AND comments.account_id IS ?
+      ORDER BY post_time DESC|}
+
   let delete =
     Caqti_type.(int ->. unit) @@ "DELETE FROM comments WHERE id IS ? "
 end
@@ -315,3 +333,14 @@ let count_for_item ~item_id ~share_id (module Db : Caqti_lwt.CONNECTION) =
   Db.find Query.count_by_item_and_share (item_id, share_id)
 
 let delete ~id (module Db : Caqti_lwt.CONNECTION) = Db.exec Query.delete id
+
+let user_reactions ~item_id ~album_id ~share_id ~anon_id ~user_id
+    (module Db : Caqti_lwt.CONNECTION) =
+  let+ results =
+    Db.find_opt Query.select_item_reactions
+      (item_id, album_id, share_id, anon_id, user_id)
+  in
+  Option.map
+    (fun (comment, item, item_owner) ->
+      to_comment comment (maybe_item item item_owner))
+    results
