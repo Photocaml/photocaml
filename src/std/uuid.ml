@@ -1,9 +1,8 @@
 let g = ref None
 
 let init ?seed () =
-  (* TODO SECURITY APPEND A SECRET PHRASE TO THE SEED *)
   match seed with
-  | None -> Mirage_crypto_rng_unix.use_default ()
+  | None -> ()
   | Some seed ->
       let gen =
         Mirage_crypto_rng.create ~seed (module Mirage_crypto_rng.Fortuna)
