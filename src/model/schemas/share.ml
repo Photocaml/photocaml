@@ -1,6 +1,7 @@
 type t = {
   id : int option;
   key : Uuidm.t;
+  created_on : float;
   enabled : bool;
   name : string option;
   anon_comments_enabled : bool;
@@ -18,6 +19,7 @@ module Schema = struct
     CREATE TABLE shares (
       id INTEGER PRIMARY KEY, -- Maps to sqlite's [rowid]
       uuid BLOB NOT NULL UNIQUE,
+      created_on FLOAT NOT NULL DEFAULT (unixepoch('subsec')),
       enabled BOOLEAN NOT NULL DEFAULT true,
       name VARCHAR(255) DEFAULT NULL,
       anon_comments_enabled BOOLEAN NOT NULL DEFAULT true,
@@ -42,6 +44,7 @@ module Query = struct
         {
           id;
           key;
+          created_on;
           enabled;
           name;
           anon_comments_enabled;
@@ -50,6 +53,7 @@ module Query = struct
         } =
       Ok
         ( ( (id, Uuidm.to_binary_string key),
+            created_on,
             enabled,
             name,
             anon_comments_enabled,
@@ -58,6 +62,7 @@ module Query = struct
     in
     let decode
         ( ( (id, key),
+            created_on,
             enabled,
             name,
             anon_comments_enabled,
@@ -71,6 +76,7 @@ module Query = struct
         {
           id;
           key;
+          created_on;
           enabled;
           name;
           anon_comments_enabled;
@@ -80,7 +86,9 @@ module Query = struct
     in
     let rep =
       t2
-        (t5 (t2 (option int) octets) bool (option string) bool (t2 bool int))
+        (t6
+           (t2 (option int) octets)
+           float bool (option string) bool (t2 bool int))
         Album.t
     in
     custom ~encode ~decode rep

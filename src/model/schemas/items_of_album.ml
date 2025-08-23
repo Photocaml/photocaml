@@ -7,6 +7,7 @@ module Schema = struct
     {| CREATE TABLE items_of_album (
       album_id INTEGER NOT NULL,
       item_id INTEGER NOT NULL,
+      created_on FLOAT NOT NULL DEFAULT (unixepoch('subsec')),
 
       UNIQUE(album_id, item_id) ON CONFLICT IGNORE,
 

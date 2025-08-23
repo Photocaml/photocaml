@@ -11,6 +11,7 @@ module Schema = struct
       id INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT,
       uuid BLOB UNIQUE NOT NULL,
       owner_id INTEGER NOT NULL,
+      created_on FLOAT NOT NULL DEFAULT (unixepoch('subsec')),
       is_local BOOLEAN DEFAULT NULL,
       kind VARCHAR(255) NOT NULL,
       parent_id INT DEFAULT NULL,
@@ -30,8 +31,8 @@ module Schema = struct
 
   let v1_type_no_id =
     Caqti_type.Std.(
-      t10 octets int (option bool) string (option int) (option octets) string
-        (option string) (option int) (option fpath))
+      t11 octets int float (option bool) string (option int) (option octets)
+        string (option string) (option int) (option fpath))
 
   let v1_type = Caqti_type.Std.(t2 int v1_type_no_id)
 
@@ -61,6 +62,7 @@ module Query = struct
           id;
           uuid;
           owner;
+          created_on;
           is_local;
           kind;
           parent_id;
@@ -76,6 +78,7 @@ module Query = struct
         ( id,
           ( Uuidm.to_binary_string uuid,
             owner,
+            created_on,
             is_local,
             kind,
             parent_id,
@@ -89,6 +92,7 @@ module Query = struct
         ( id,
           ( uuid,
             owner,
+            created_on,
             is_local,
             kind,
             parent_id,
@@ -114,6 +118,7 @@ module Query = struct
         {
           id;
           uuid;
+          created_on;
           is_local;
           kind;
           parent_id;
@@ -130,7 +135,7 @@ module Query = struct
 
   let insert =
     (Schema.v1_type_no_id ->! int)
-    @@ "INSERT INTO albums VALUES (NULL,?,?,?,?,?,?,?,?,?,?) RETURNING id"
+    @@ "INSERT INTO albums VALUES (NULL,?,?,?,?,?,?,?,?,?,?,?) RETURNING id"
 
   let select_by_device_id_and_owner =
     (t2 octets int ->? caqti_type)
@@ -160,6 +165,7 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~uuid ~owner ~is_local ~kind
     ~parent_id ~device_id ~name ~description ~featured_item_id ~path_in_library
     =
   let open Lwt_result.Syntax in
+  let created_on = Unix.gettimeofday () in
   let+ id =
     let uuid = Uuidm.to_binary_string uuid in
     let device_id = Option.map Uuidm.to_binary_string device_id in
@@ -168,6 +174,7 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~uuid ~owner ~is_local ~kind
     Db.find Query.insert
       ( uuid,
         owner,
+        created_on,
         is_local,
         kind,
         parent_id,
@@ -180,6 +187,7 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~uuid ~owner ~is_local ~kind
   {
     id;
     uuid;
+    created_on;
     is_local;
     kind;
     parent_id;

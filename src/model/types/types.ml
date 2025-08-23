@@ -41,6 +41,7 @@ module Album = struct
     id : int;
     uuid : Uuidm.t;
     owner : int;
+    created_on : float;
     is_local : bool;
         (** Local albums are synchronized with the server filesystem. They must
             have a unique name *)
