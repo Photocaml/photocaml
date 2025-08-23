@@ -90,6 +90,9 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
         in
         Option.get_or ~default:source.st_ctime datetime
       in
+      let date_taken_offset =
+        Option.get_or ~default:0 (Metadata.tz_offset metadata)
+      in
       let deterministic = Option.is_some config.seed in
       let uuid = Uuidm.new_random_uuid_v7 ~deterministic () in
       let img =
@@ -99,6 +102,7 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
           primary_album_id = Some album.id;
           kind = Image;
           date_taken;
+          date_taken_offset;
           title = source.filename;
           description = None;
           uuid;
@@ -141,6 +145,9 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
     in
     Option.get_or ~default:source.st_ctime datetime
   in
+  let date_taken_offset =
+    Option.get_or ~default:0 (Metadata.tz_offset metadata)
+  in
   let img =
     {
       id = None;
@@ -148,6 +155,7 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
       primary_album_id;
       kind = Image;
       date_taken;
+      date_taken_offset;
       title = source.filename;
       description = None;
       uuid;

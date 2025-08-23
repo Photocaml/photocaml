@@ -9,6 +9,7 @@ module Schema = struct
       primary_album INTEGER DEFAULT NULL,
       kind VARCHAR(255) NOT NULL,
       date_taken FLOAT NOT NULL,
+      date_taken_offset INT NOT NULL DEFAULT 0,
       title VARCHAR(255) NOT NULL,
       description TEXT DEFAULT NULL,
       filename VARCHAR(255) NOT NULL,
@@ -29,7 +30,7 @@ module Schema = struct
 
   let type_v1 =
     Caqti_type.Std.(
-      t10 (option int) octets int (option int) string float string
+      t11 (option int) octets int (option int) string float int string
         (option string)
         (t9 string (option fpath) int float float string int (option float)
            (option float))
@@ -56,6 +57,7 @@ type t = {
   primary_album_id : int option;
   kind : Types.Item.kind;
   date_taken : float;
+  date_taken_offset : int;
   title : string;
   description : string option;
   source : Types.Item.source;
@@ -75,6 +77,7 @@ module Query = struct
           primary_album_id;
           kind;
           date_taken;
+          date_taken_offset;
           title;
           description;
           source =
@@ -100,6 +103,7 @@ module Query = struct
           primary_album_id,
           kind,
           date_taken,
+          date_taken_offset,
           title,
           description,
           ( filename,
@@ -120,6 +124,7 @@ module Query = struct
           primary_album_id,
           kind,
           date_taken,
+          date_taken_offset,
           title,
           description,
           ( filename,
@@ -146,6 +151,7 @@ module Query = struct
           primary_album_id;
           kind;
           date_taken;
+          date_taken_offset;
           title;
           description;
           source =
@@ -169,15 +175,15 @@ module Query = struct
 
   let insert =
     (caqti_type ->! int)
-    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) \
+    @@ "INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) \
         RETURNING items.id"
 
   let update =
     (caqti_type ->. unit)
     @@ "UPDATE items SET \
-        (uuid,owner_id,primary_album,kind,date_taken,title,description,filename,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,deleted_on,marked_for_device_deletion_on,metadata) \
-        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) WHERE \
-        items.id = $1"
+        (uuid,owner_id,primary_album,kind,date_taken,date_taken_offset,title,description,filename,path_in_library,st_size,st_mtime,st_ctime,initial_file_hash,initial_file_size,deleted_on,marked_for_device_deletion_on,metadata) \
+        = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) \
+        WHERE items.id = $1"
 
   let select_by_id =
     (int ->! full)
@@ -276,7 +282,18 @@ open Lwt_result.Syntax
 let t = Query.caqti_type
 
 let to_item
-    ( { id; uuid; title; description; kind; date_taken; source; metadata; _ },
+    ( {
+        id;
+        uuid;
+        title;
+        description;
+        kind;
+        date_taken;
+        date_taken_offset;
+        source;
+        metadata;
+        _;
+      },
       owner,
       primary_album ) =
   let id = Option.get_exn_or "Item must have an id" id in
@@ -289,6 +306,7 @@ let to_item
     description;
     kind;
     date_taken;
+    date_taken_offset;
     source;
     metadata;
   }
@@ -303,6 +321,7 @@ let to_db_repr
       description;
       kind;
       date_taken;
+      date_taken_offset;
       source;
       metadata;
     } =
@@ -318,6 +337,7 @@ let to_db_repr
     description;
     kind;
     date_taken;
+    date_taken_offset;
     source;
     metadata;
   }

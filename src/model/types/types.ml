@@ -84,6 +84,7 @@ module Item = struct
     primary_album : Album.t option;
     kind : kind;
     date_taken : float;
+    date_taken_offset : int;  (** Offset from UTC in minutes *)
     title : string;
     description : string option;
     source : source;
