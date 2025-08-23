@@ -44,12 +44,13 @@ let render_thumb page_info ~comment_count
         Lwd.map reactions ~f:(fun map ->
             String.Map.fold
               (fun emoji count acc ->
+                let visibility = if count > 0 then c "visible" else At.void in
                 let link =
                   Elwd.a
+                    ~at:[`P visibility]
                     ~ev:
                       [ `P
                           (Elwd.handler Ev.click (fun ev ->
-                               Console.log ["CLICK"];
                                Ev.prevent_default ev;
                                Ev.stop_propagation ev;
                                Req.put_reaction ~item_uuid:key page_info emoji
@@ -66,8 +67,7 @@ let render_thumb page_info ~comment_count
         Lwd.map comment_count ~f:(fun i ->
             if i > 0 then c "visible" else At.void)
       in
-      [ `S (Lwd_seq.lift reactions);
-        `R
+      [ `R
           (badge
              ~at:[`R comment_visibility]
              [ `R
@@ -77,7 +77,8 @@ let render_thumb page_info ~comment_count
                         `P (user_data "item-key" key) ]
                     [ `R
                         (Lwd.map comment_count ~f:(fun c ->
-                             El.txt' ("💬 " ^ string_of_int c))) ]) ]) ]
+                             El.txt' ("💬 " ^ string_of_int c))) ]) ]);
+        `S (Lwd_seq.lift reactions) ]
     in
     let dl_button ~src ~filename ~helptext content =
       El.div

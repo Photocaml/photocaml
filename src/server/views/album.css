@@ -65,6 +65,7 @@
             gap: 0.5rem;
             &>* {
                 opacity: 0;
+                visibility: collapse;
                 transition: opacity 0.35s 0.125s ease-out;
             }
         }
@@ -81,6 +82,7 @@
         &:hover .item-overlay-row>*,
         & .visible {
             opacity: 1;
+            visibility: visible;
         }
     }
     /* Animated background showing before the image is loaded */
