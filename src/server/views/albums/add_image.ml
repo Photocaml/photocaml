@@ -50,6 +50,7 @@ let html config request ~offset user album ~already_selected_images =
   let* images =
     Dream.sql request (Image.owned_by_user user ~offset ~limit ~not_in:album)
   in
+  log.error (fun l -> l "%i IMAGES" (List.length images));
   let images =
     List.map images ~f:(Gallery.prepare_image ~comment_count:0 ~config)
   in
@@ -63,7 +64,7 @@ let html config request ~offset user album ~already_selected_images =
         let checked = not (Equal.physical selected selected') in
         (selected', gallery_item ~checked image :: acc))
   in
-  let images_html = Gallery_utils.gallery_container images in
+  let images_html = Gallery_utils.gallery_container ~noscript:false images in
   let images_form_html, form_submit =
     let next = route_with_offset album (offset + limit) in
     let previous = route_with_offset album (offset - limit) in

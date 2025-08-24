@@ -1,6 +1,7 @@
-let gallery_container images =
+let gallery_container ?(noscript = true) images =
+  let tag = if noscript then Tyxml.Html.noscript else Tyxml.Html.div in
   let open Tyxml.Html in
-  noscript
+  tag
     ~a:
       [
         a_id "gallery";

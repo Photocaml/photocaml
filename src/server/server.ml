@@ -87,9 +87,9 @@ let main (config : Config.t) interface port base_url single () =
                    get "/:album_uuid/add"
                    @@ Album.add_images_form ~config ~offset:0
                         ~already_selected_images:[];
+                   post "/:album_uuid/add" @@ Album.add_images ~config;
                    post "/:album_uuid/add/:offset"
                    @@ Album.add_images_form_next ~config;
-                   post "/:album_uuid/add" @@ Album.add_images ~config;
                    get "/:album_uuid/upload" @@ Album.upload_image ~config;
                    post "/:album_uuid/share" @@ Album.new_share ~config;
                    get "/:album_uuid/:item_key" @@ Album.show ~config;
