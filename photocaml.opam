@@ -33,6 +33,7 @@ depends: [
   "ppx_yojson_conv" {>= "v0.16.0"}
   "jsont"
   "bytesrw"
+  "toml"
   "uuidm"
   "cohttp-lwt-unix"
   "odoc" {with-doc}

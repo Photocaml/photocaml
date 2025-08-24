@@ -13,10 +13,11 @@ type t = {
   invite_code : string option;
 }
 
-let default =
+let initial =
   let data_folder = Fpath.v "data" in
+  let base_url = Option.get_or ~default:"https://exemple.fr" File.base_url in
   {
-    base_url = "http://localhost:8080";
+    base_url;
     data_folder;
     library_folder = Fpath.v "library";
     cache_folder = Fpath.v "cache";
@@ -47,7 +48,7 @@ let make log_level seed library_folder =
   List.iter !sub_logs ~f:(fun (level, log) ->
       let level = Option.get_or ~default:log_level level in
       Dream.set_log_level log level);
-  { default with log_level; seed; library_folder }
+  { initial with log_level; seed; library_folder }
 
 let database_uri t = Format.sprintf "sqlite3:%a" Fpath.pp t.database
 let is_deterministic t = Option.is_some t.seed

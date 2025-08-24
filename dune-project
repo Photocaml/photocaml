@@ -47,6 +47,7 @@
    (>= "v0.16.0"))
   jsont
   bytesrw
+  toml
   ; tyxml
   uuidm
   ; argon2
