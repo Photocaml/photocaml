@@ -16,7 +16,7 @@ type t = {
 let default =
   let data_folder = Fpath.v "data" in
   {
-    base_url = "https://www.example.com";
+    base_url = "http://localhost:8080";
     data_folder;
     library_folder = Fpath.v "library";
     cache_folder = Fpath.v "cache";

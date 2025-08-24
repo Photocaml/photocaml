@@ -184,6 +184,7 @@ let owned_by_user ?not_in ?limit (user : Account.t) db =
 let is_image_of_share = is_image_of_share
 let images_of_share = images_of_share
 let images_of_album = images_of_album
+let find_by_id = find_by_id
 let find_by_key = find_by_key
 let find_by_key' = find_by_key'
 let find_by_path = find_by_path

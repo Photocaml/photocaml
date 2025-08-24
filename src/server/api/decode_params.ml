@@ -11,7 +11,7 @@ let album request () =
       Dream.sql request (Album.find_by_uuid ~uuid))
 
 let share request () =
-  uuid request "share_uuid" ~map:(fun share_key ->
+  uuid request "share_key" ~map:(fun share_key ->
       Dream.sql request (Share.of_key' ~share_key))
 
 let item request () =

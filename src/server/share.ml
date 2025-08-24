@@ -2,6 +2,26 @@ open Import
 
 let log = Config.sub_log "photocaml.share"
 
+let handler_og config request =
+  let open Lwt_result.Syntax in
+  Lwt_result.get_or_s ~default:(Dream.empty `Not_Found)
+  @@
+  let () = log.error (fun log -> log "1") in
+  let* share = Api.Decode_params.share request () in
+  let () = log.error (fun log -> log "2") in
+  let* item = Api.Decode_params.item request () in
+  let () = log.error (fun log -> log "3") in
+  let* is_item_of_share =
+    Dream.sql request (Model.Image.is_image_of_share ~image_id:item.id share)
+  in
+  Lwt_result.ok
+    begin
+      if not is_item_of_share then Dream.empty `Unauthorized
+      else
+        let%lwt path = Files.Cache.get ~config item Full in
+        Files.Store.from_filesystem (Fpath.to_string path)
+    end
+
 let handler ~config (request : Dream.request) =
   let share_key =
     Dream.param request "sharing_key"
@@ -43,8 +63,3 @@ let handler ~config (request : Dream.request) =
           log.error (fun log -> log "Oups: %a" Caqti_error.pp err);
           Dream.not_found request)
   | _ -> Dream.not_found request
-
-(* let session inner_handler (request : Dream.request) =
-   match Dream.session_field request "user" |> Option.map User.decode with
-   | Some (Anonymous username) ->
-   | None -> inner_handler request *)

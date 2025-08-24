@@ -79,6 +79,7 @@ let main (config : Config.t) interface port base_url single () =
                    get "" Views.Home.html;
                    get "/" Views.Home.html;
                    get "/:sharing_key" @@ Share.handler ~config;
+                   get "/:share_key/:item_uuid/full" @@ Share.handler_og config;
                    get "/:sharing_key/:item_key" @@ Share.handler ~config;
                  ];
                scope "/album" []

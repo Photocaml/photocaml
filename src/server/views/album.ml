@@ -213,15 +213,33 @@ let html config request ?item_key:active_item_key ~all_comments page_content
     | Share share -> [ ("share-key", Uuidm.to_string share.Share.key) ]
     | Album album -> [ ("album-key", Uuidm.to_string album.Album.uuid) ]
   in
+  let* featured_item =
+    let album =
+      match page_content with Share { Share.album; _ } | Album album -> album
+    in
+    Option.map_or ~default:Lwt.return_none
+      (fun id ->
+        let%lwt result = Dream.sql request (Image.find_by_id ~id) in
+        Lwt.return (Result.to_opt result))
+      album.featured_item_id
+  in
   let additional_meta_items =
-    match !current_item with
-    | Some item ->
-        let key = Uuidm.to_string item.uuid in
-        let src = Route.item key "full" in
+    match (!current_item, page_content, featured_item) with
+    | Some item, Share { Share.key; _ }, _ ->
+        let item_key = Uuidm.to_string item.uuid in
+        let share_key = Uuidm.to_string key in
+        let src = Route.share_item ~share_key item_key "full" in
         let src = Format.sprintf "%s%s" config.base_url src in
         let width, height = Cache.full_size ~config item in
         Tag.Meta.og_image ~src ~width ~height
-    | None -> []
+    | None, Share { Share.key; _ }, Some featured_item ->
+        let item_key = Uuidm.to_string featured_item.uuid in
+        let share_key = Uuidm.to_string key in
+        let src = Route.share_item ~share_key item_key "full" in
+        let src = Format.sprintf "%s%s" config.base_url src in
+        let width, height = Cache.full_size ~config featured_item in
+        Tag.Meta.og_image ~src ~width ~height
+    | _, _, _ -> []
   in
   let title =
     match page_content with

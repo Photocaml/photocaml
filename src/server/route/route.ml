@@ -29,3 +29,6 @@ let to_path ?(relative = false) ?(international = true) components =
 
 let item_l uuid variant = [ "store"; uuid; variant ]
 let item uuid variant = to_path (item_l uuid variant)
+
+let share_item ~share_key uuid variant =
+  to_path [ "share"; share_key; uuid; variant ]
