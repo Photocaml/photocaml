@@ -31,6 +31,9 @@ let find_device_album ~device_id owner db =
 let update_device_id ~device_id album db =
   update_device_id ~device_id ~album_id:album.id db
 
+let update_featured_item ~item_uuid album db =
+  update_featured_item ~item_uuid ~album_id:album.id db
+
 let find_device_albums_by_name ~device_name (owner : Account.t) db =
   let name = device_album_name ~device_name in
   find_for_device_by_name_and_owner db ~name ~owner_id:owner.id

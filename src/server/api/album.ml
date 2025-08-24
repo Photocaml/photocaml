@@ -2,10 +2,10 @@ open Model
 
 let log = Config.sub_log "photocaml.api.album"
 
-let with_album ~config ~f (request : Dream.request) =
+let with_album (request : Dream.request) f =
   match%lwt Decode_params.album request () with
   | Error _ -> Dream.empty `Bad_Request
-  | Ok album -> f ~config request album
+  | Ok album -> f album
 
 let album_route (album : Album.t) =
   let uuid = Uuidm.to_string album.uuid in
@@ -88,6 +88,18 @@ let add_images_to_album ~config:_ request album images_uuids =
   match result with
   | Ok () -> Dream.redirect ~status:`See_Other request @@ album_route album
   | _ -> Dream.empty `Internal_Server_Error
-(*
-let add_images ~config request =
-  with_album ~config request ~f:add_images_to_album *)
+
+let update _config request (params : Shared.Endpoints.Album.Update.params) =
+  with_album request @@ fun album ->
+  Session.handle_with_authorized_user_exn request
+    (Model.Rights.Album (album, `Edit))
+  @@ fun (Registered_user _account) ->
+  Option.map_or ~default:(Dream.empty `OK)
+    (fun item_uuid ->
+      match Option.bind item_uuid Uuidm.of_string with
+      | None -> Dream.empty `Bad_Request
+      | Some item_uuid ->
+          Dream.sql request (Model.Album.update_featured_item album ~item_uuid)
+          |> Lwt_result.map (fun () -> Dream.empty `OK)
+          |> Lwt_result.get_or ~default:(Dream.empty `Internal_Server_Error))
+    params.featured_item

@@ -80,6 +80,29 @@ let render_thumb page_info ~comment_count
                              El.txt' ("💬 " ^ string_of_int c))) ]) ]);
         `S (Lwd_seq.lift reactions) ]
     in
+    let feature =
+      (* TODO check that the user has edit rights on the album *)
+      match page_info with
+      | Share _ -> []
+      | Album album_uuid ->
+          [ `R
+              (Elwd.div
+                 ~at:
+                   [ pc "action-button"; pc "tag"; pc "is-white";
+                     pc "is-medium"; pc "is-rounded"; pc "is-hoverable" ]
+                 [ `R
+                     (Elwd.a
+                        ~at:[`P (At.title (j "Set featured image"))]
+                        ~ev:
+                          [ `P
+                              (Elwd.handler Ev.click (fun ev ->
+                                   Ev.prevent_default ev;
+                                   Ev.stop_propagation ev;
+                                   Req.put_album ~album_uuid
+                                     ~featured_item:(Some key) ()
+                                   |> ignore)) ]
+                        [`P (El.txt' "⭐️")]) ]) ]
+    in
     let dl_button ~src ~filename ~helptext content =
       El.div
         ~at:
@@ -105,14 +128,16 @@ let render_thumb page_info ~comment_count
       ~at:[pc "item-overlay"]
       [ `R
           (row
-             [ `P
-                 (dl_button ~src ~filename:full_filename
-                    ~helptext:"Télécharger l'image"
-                    [El.txt' "💾"]);
-               `P
-                 (dl_button ~src:item.original_src ~filename
-                    ~helptext:"Télécharger l'image d'origine"
-                    [El.txt' "💾 ⭐️"]) ]); `R (row badges) ]
+             (List.concat
+                [ feature;
+                  [ `P
+                      (dl_button ~src ~filename:full_filename
+                         ~helptext:"Télécharger l'image"
+                         [El.txt' "💾"]);
+                    `P
+                      (dl_button ~src:item.original_src ~filename
+                         ~helptext:"Télécharger l'image d'origine"
+                         [El.txt' "💾 ⭐️"]) ] ])); `R (row badges) ]
   in
   let thumb_data = thumb_data item in
   Elwd.div

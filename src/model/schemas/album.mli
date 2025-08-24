@@ -47,6 +47,12 @@ val update_device_id :
   (module Caqti_lwt.CONNECTION) ->
   (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t
 
+val update_featured_item :
+  album_id:int ->
+  item_uuid:Uuidm.t ->
+  (module Caqti_lwt.CONNECTION) ->
+  (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+
 val of_user :
   owner_id:int ->
   (module Caqti_lwt.CONNECTION) ->

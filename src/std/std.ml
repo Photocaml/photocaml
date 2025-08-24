@@ -35,6 +35,9 @@ module Lwt_result = struct
   let get_or_s ~default t =
     Lwt.bind t @@ function Ok v -> Lwt.return v | Error _ -> default
 
+  let get_or ~default t =
+    Lwt.bind t @@ function Ok v -> v | Error _ -> default
+
   let tee f t =
     Lwt_result.map
       (fun t ->

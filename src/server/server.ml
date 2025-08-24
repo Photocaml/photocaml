@@ -53,6 +53,7 @@ let main (config : Config.t) interface port base_url single () =
     log.info (fun l -> l "All tasks finished.");
     flush_all ()
   in
+  let handle = Api.Endpoints.handle config in
   Dream.run ?interface ?port ~stop
   @@ Dream.logger @@ Dream_encoding.compress
   @@ Dream.sql_pool (Config.database_uri config)
@@ -83,7 +84,7 @@ let main (config : Config.t) interface port base_url single () =
                scope "/album" []
                  [
                    get "/create" Albums.Create.html;
-                   get "/:album_uuid" @@ Album.show ~config;
+                   get "/:album_uuid" @@ Album.show config;
                    get "/:album_uuid/add"
                    @@ Album.add_images_form ~config ~offset:0
                         ~already_selected_images:[];
@@ -92,7 +93,7 @@ let main (config : Config.t) interface port base_url single () =
                    @@ Album.add_images_form_next ~config;
                    get "/:album_uuid/upload" @@ Album.upload_image ~config;
                    post "/:album_uuid/share" @@ Album.new_share ~config;
-                   get "/:album_uuid/:item_key" @@ Album.show ~config;
+                   get "/:album_uuid/:item_key" @@ Album.show config;
                  ];
                scope "/api" []
                  [
@@ -120,6 +121,7 @@ let main (config : Config.t) interface port base_url single () =
                    put "/share/:share_key/item/:item_uuid/reaction"
                    @@ Api.Comment.react_from_share config;
                  ];
+               handle Api.Endpoints.Album.update;
                get "/comments/form/:item_key" Views.Comments.show;
                (* TODO: we should use the api for that *)
                get "/comments/form" not_found;

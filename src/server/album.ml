@@ -4,7 +4,7 @@ open Model
 
 let log = Config.sub_log "photocaml.album"
 
-let show ~config request ({ Album.id = album_id; _ } as album) =
+let show config request ({ Album.id = album_id; _ } as album) =
   Session.handle_with_authorized_user_exn request (Rights.Album (album, `Read))
   @@ fun (Registered_user _) ->
   match%lwt
@@ -28,7 +28,7 @@ let upload_image_api ~config request album =
   @@ fun (Registered_user user) ->
   Api.Album.upload_image ~config request user album
 
-let show = Api.Album.with_album ~f:show
+let show config request = Api.Album.with_album request (show config request)
 
 let get_selected_images request =
   let+ fields = Dream.form request in
@@ -45,7 +45,7 @@ let get_selected_images request =
   | _ -> Error ()
 
 let add_images ~config request =
-  Api.Album.with_album ~config request ~f:(fun ~config request album ->
+  Api.Album.with_album request (fun album ->
       match%lwt get_selected_images request with
       | Ok images -> Api.Album.add_images_to_album ~config request album images
       | _ -> Dream.empty `Bad_Request)
@@ -57,8 +57,9 @@ let add_images_form ~config request album ~offset ~already_selected_images =
     ~already_selected_images
   |> Lwt_result.get_or_s ~default:(Dream.empty `Internal_Server_Error)
 
-let add_images_form ~offset ~already_selected_images =
-  Api.Album.with_album ~f:(add_images_form ~offset ~already_selected_images)
+let add_images_form ~config ~offset ~already_selected_images request =
+  Api.Album.with_album request
+    (add_images_form ~config ~offset ~already_selected_images request)
 
 let add_images_form_next ~config request =
   Dream.param request "offset"
@@ -70,8 +71,11 @@ let add_images_form_next ~config request =
          add_images_form ~config request ~offset ~already_selected_images)
        result
 
-let upload_image = Api.Album.with_album ~f:upload_image
-let upload_image_api = Api.Album.with_album ~f:upload_image_api
+let upload_image ~config request =
+  Api.Album.with_album request (upload_image ~config request)
+
+let upload_image_api ~config request =
+  Api.Album.with_album request (upload_image_api ~config request)
 
 let new_share ~config:_ request =
   let* album = Api.Decode_params.album request () in

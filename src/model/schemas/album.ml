@@ -149,6 +149,11 @@ module Query = struct
   let update_device_id =
     (t2 int octets ->. unit) @@ "UPDATE albums SET device_id = $2 WHERE id = $1"
 
+  let update_featured_item =
+    (t2 int octets ->. unit)
+    @@ {| UPDATE albums SET featured_item_id = (
+            SELECT id FROM items WHERE uuid = $2) WHERE id = $1 |}
+
   let select_by_path =
     (fpath ->? caqti_type) @@ "SELECT * FROM albums WHERE path_in_library IS ?"
 
@@ -217,6 +222,11 @@ let find_for_device_by_name_and_owner (module Db : Caqti_lwt.CONNECTION) ~name
 let update_device_id ~album_id ~device_id (module Db : Caqti_lwt.CONNECTION) =
   let device_id = Uuidm.to_binary_string device_id in
   Db.exec Query.update_device_id (album_id, device_id)
+
+let update_featured_item ~album_id ~item_uuid (module Db : Caqti_lwt.CONNECTION)
+    =
+  let item_uuid = Uuidm.to_binary_string item_uuid in
+  Db.exec Query.update_featured_item (album_id, item_uuid)
 
 let of_user ~owner_id (module Db : Caqti_lwt.CONNECTION) =
   Utils.Error_handling.log_call_or_retrieve_error log

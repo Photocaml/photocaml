@@ -27,3 +27,16 @@ let put_reaction ~item_uuid album_or_share emoji =
     Fetch.Request.init ~headers ~method':(j "PUT") ~body ()
   in
   Fetch.url ~init (j url)
+
+let put_album ~album_uuid ?featured_item () =
+  let open Shared.Endpoints.Album.Update in
+  let url = route album_uuid in
+  let params = { featured_item } in
+  let body = Jsont_brr.encode params_jsont params |> Result.get_exn in
+  let* token = get_token () in
+  let init =
+    let headers = Fetch.Headers.of_assoc [(csrf_token_header, token)] in
+    let body = Fetch.Body.of_jstr body in
+    Fetch.Request.init ~headers ~method':(j "PUT") ~body ()
+  in
+  Fetch.url ~init (j url)
