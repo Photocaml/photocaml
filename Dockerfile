@@ -31,7 +31,7 @@ RUN opam exec -- dune build @photocaml --profile=release
 ###################
 FROM alpine:3.22 as vips
 RUN apk add xz gcc g++ cmake pkgconfig meson ninja\
-    expat-dev gobject-introspection-dev libgsf-dev libexif-dev\
+    expat-dev gobject-introspection-dev libgsf-dev libexif-dev libarchive-dev\
     libjpeg-turbo-dev tiff-dev libspng-dev openjpeg-dev lcms2-dev
 WORKDIR /vips
 RUN wget https://github.com/libvips/libvips/releases/download/v8.17.1/vips-8.17.1.tar.xz
