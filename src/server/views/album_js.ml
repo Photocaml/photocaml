@@ -41,6 +41,8 @@ struct
     in
     let rec connect () = ignore (connect_ ())
     and retry ~s () =
+      let incr_delay () = retry_delay := min (!retry_delay * 2) 32 in
+      incr_delay ();
       Console.warn [ Printf.sprintf "Websocket closed, reconnecting in %is" s ];
       ignore (G.set_timeout ~ms:(1000 * s) connect)
     and connect_ () =
@@ -48,12 +50,9 @@ struct
       let comment_index : (string, Comment.t Lwd_table.row) Hashtbl.t =
         Hashtbl.create 128
       in
-      let incr_delay () = retry_delay := min (!retry_delay * 2) 32 in
       let+ token = Client_js.Req.get_token () in
       match token with
-      | Error _err ->
-          incr_delay ();
-          retry ~s:!retry_delay ()
+      | Error _err -> retry ~s:!retry_delay ()
       | Ok token ->
           let ws, ws' =
             let ws = Websocket.(create (Jstr.v uri)) in
@@ -62,7 +61,6 @@ struct
           let _ =
             Ev.listen Ev.open'
               (fun _ ->
-                retry_delay := 1;
                 (* All comments will be send again by the server when re-connecting *)
                 Lwd_table.clear comments;
                 Console.debug [ "Websocket opened, sending token." ];
@@ -72,6 +70,7 @@ struct
           let _ =
             Ev.listen Message.Ev.message
               (fun e ->
+                retry_delay := 1;
                 match
                   Message.Ev.data (Ev.as_type e)
                   |> Jsont_brr.decode Messages.Comment.update_jsont
