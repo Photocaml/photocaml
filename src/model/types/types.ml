@@ -19,6 +19,7 @@ module Account = struct
     active : bool;
     username : string;
     is_local : bool;
+    is_admin : bool;
     email : string option;
     email_verified : float option;
     date_created : float;

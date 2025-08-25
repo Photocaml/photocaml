@@ -12,6 +12,7 @@ module Schema = struct
       active BOOLEAN NOT NULL DEFAULT true,
       username VARCHAR(255) NOT NULL UNIQUE,
       is_local BOOLEAN NOT NULL DEFAULT false,
+      is_admin  BOOLEAN NOT NULL DEFAULT false,
       password BLOB DEFAULT NULL,
       email VARCHAR(255) DEFAULT NULL UNIQUE,
       email_verified FLOAT DEFAULT NULL,
@@ -33,7 +34,7 @@ module Query = struct
 
   let typ_v1 =
     let open Caqti_type.Std in
-    t10 int octets bool string bool (option octets) (option string)
+    t11 int octets bool string bool bool (option octets) (option string)
       (option float) float quota
 
   let caqti_type =
@@ -46,6 +47,7 @@ module Query = struct
               active;
               username;
               is_local;
+              is_admin;
               email;
               email_verified;
               date_created;
@@ -59,6 +61,7 @@ module Query = struct
           active,
           username,
           is_local,
+          is_admin,
           Option.map (fun password -> Marshal.to_string password []) password,
           email,
           email_verified,
@@ -71,6 +74,7 @@ module Query = struct
           active,
           username,
           is_local,
+          is_admin,
           password,
           email,
           email_verified,
@@ -92,6 +96,7 @@ module Query = struct
               active;
               username;
               is_local;
+              is_admin;
               email;
               email_verified;
               date_created;
@@ -110,6 +115,7 @@ module Query = struct
           active,
           username,
           is_local,
+          is_admin,
           _password,
           email,
           email_verified,
@@ -126,26 +132,24 @@ module Query = struct
           active;
           username;
           is_local;
+          is_admin;
           email;
           email_verified;
           date_created;
           quota;
         }
     in
-    let rep =
-      t10 int octets bool string bool (option octets) (option string)
-        (option float) float quota
-    in
+    let rep = typ_v1 in
     custom ~encode ~decode rep
 
   let insert =
     (* TODO should we enforce validation via types ? *)
-    t9 octets bool string bool (option octets) (option string) (option float)
-      float quota
+    t10 octets bool string bool bool (option octets) (option string)
+      (option float) float quota
     ->! int
-    @@ "INSERT INTO accounts (uuid,active, username, is_local, password, \
-        email, email_verified, date_created, quota_mb) VALUES \
-        (?,?,?,?,?,?,?,?,?) RETURNING id"
+    @@ "INSERT INTO accounts (uuid,active, username, is_local, is_admin, \
+        password, email, email_verified, date_created, quota_mb) VALUES \
+        (?,?,?,?,?,?,?,?,?,?) RETURNING id"
 
   let select_by_name =
     "SELECT * FROM accounts WHERE username IS ?" |> string ->? caqti_type
@@ -182,7 +186,7 @@ let update_password (module Db : Caqti_lwt.CONNECTION) ~id ~password =
   Db.exec Query.update_password (id, password)
 
 let create (module Db : Caqti_lwt.CONNECTION) ~uuid ~active ~username ~is_local
-    ~password ~email ~email_verified ~date_created ~quota =
+    ~is_admin ~password ~email ~email_verified ~date_created ~quota =
   let open Lwt_result.Syntax in
   let+ id =
     let uuid = Uuidm.to_binary_string uuid in
@@ -191,6 +195,7 @@ let create (module Db : Caqti_lwt.CONNECTION) ~uuid ~active ~username ~is_local
         active,
         username,
         is_local,
+        is_admin,
         password,
         email,
         email_verified,
@@ -203,6 +208,7 @@ let create (module Db : Caqti_lwt.CONNECTION) ~uuid ~active ~username ~is_local
     active;
     username;
     is_local;
+    is_admin;
     email;
     email_verified;
     date_created;

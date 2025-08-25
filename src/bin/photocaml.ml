@@ -133,7 +133,18 @@ module Db = struct
   end
 
   module Create_account = struct
-    let term = Term.(const Cli_db.create_account $ config)
+    let local =
+      let doc =
+        "Creates a new local user, whose files are kept organized in a \
+         human-friendly way."
+      in
+      Arg.(value & flag & info [ "local" ] ~doc)
+
+    let admin =
+      let doc = "Gives (super)admin rights to the newly created user." in
+      Arg.(value & flag & info [ "admin" ] ~doc)
+
+    let term = Term.(const Cli_db.create_account $ config $ local $ admin)
 
     let cmd =
       let info =

@@ -37,8 +37,8 @@ let validate_and_hash_password password =
   in
   Lwt.return @@ Result.map_err (fun err -> `Argon2_error err) result
 
-let create ~config db ?(active = true) ~username ~local ~email ?email_verified
-    ~password () =
+let create ~config db ?(active = true) ~username ~local ~is_admin ~email
+    ?email_verified ~password () =
   let open Lwt_result.Syntax in
   Utils.Error_handling.lwt_log_caqti_error log
   @@
@@ -70,7 +70,7 @@ let create ~config db ?(active = true) ~username ~local ~email ?email_verified
     Uuidm.new_random_uuid_v7 ~deterministic:(Config.is_deterministic config) ()
   in
   let+ user =
-    create db ~uuid ~active ~username ~is_local:local ~password ~email
+    create db ~uuid ~active ~username ~is_local:local ~is_admin ~password ~email
       ~email_verified ~date_created ~quota:default_quota
   in
   log.info (fun log -> log "Successfully created new user: %S" user.username);

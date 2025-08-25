@@ -51,8 +51,8 @@ let get_or_create_local_user ~config ~username db =
   match result with
   | Some account when account.is_local -> Lwt_result.return account
   | None ->
-      Model.Account.create ~config db ~active:true ~local:true ~username
-        ~email:None ~password:None ()
+      Model.Account.create ~config db ~active:true ~local:true ~is_admin:false
+        ~username ~email:None ~password:None ()
   | _ ->
       log.error (fun log -> log "Non-local account %s" username);
       Lwt.return (Error `Non_local_account)

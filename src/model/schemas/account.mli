@@ -40,6 +40,7 @@ val create :
   active:bool ->
   username:string ->
   is_local:bool ->
+  is_admin:bool ->
   password:string option ->
   email:string option ->
   email_verified:float option ->

@@ -14,7 +14,7 @@ let list_shares (config : Config.t) =
       Lwt.return ()
   | Error _ -> failwith "todo: error handling"
 
-let create_account (config : Config.t) =
+let create_account (config : Config.t) local is_admin =
   let open Lwt.Syntax in
   Lwt_main.run
   @@
@@ -24,7 +24,7 @@ let create_account (config : Config.t) =
   let* () = Lwt_io.print "Enter password (min 16 characters)\n" in
   let* password = Lwt_io.(read_line stdin) in
   let* result =
-    Model.Account.create ~config db ~username ~local:false
+    Model.Account.create ~config db ~username ~local ~is_admin
       ~password:(Some password) ~email:None ()
   in
   match result with
