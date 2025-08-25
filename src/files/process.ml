@@ -40,7 +40,9 @@ let vips_autorot ~quality ~source ~dest =
 let vips_resize ~size ~source ~dest =
   let dest =
     let open Fpath in
-    Format.sprintf "%a[Q=65,optimize_coding,strip]" Fpath.pp (cwd () // dest)
+    Format.sprintf "%a[Q=65,interlace,optimize-scans,optimize_coding,strip]"
+      Fpath.pp
+      (cwd () // dest)
   in
   ( "",
     [|
