@@ -1,1 +1,5 @@
 base-url = "https://example-change-me.org"
+
+# Use a randomly generated 256-bit key. If missing, a new key is generated on
+# each server run. This means that tokens will not be reusable.
+# secret = "wouldntbemuchofasecretifitoldyou"

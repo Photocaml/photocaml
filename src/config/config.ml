@@ -2,6 +2,7 @@ exception Not_in_library
 
 type t = {
   base_url : string;
+  secret : string option;
   data_folder : Fpath.t;
   library_folder : Fpath.t;
   cache_folder : Fpath.t;
@@ -19,6 +20,7 @@ let initial =
   {
     base_url;
     data_folder;
+    secret = File.secret;
     library_folder = Fpath.v "library";
     cache_folder = Fpath.v "cache";
     full_image_max_size = 1600;

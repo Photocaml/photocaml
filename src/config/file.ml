@@ -7,3 +7,4 @@ let v =
   with Sys_error _ | Parser.Error _ -> Toml.Types.Table.empty
 
 let base_url = Lenses.(get v (key "base-url" |-- string))
+let secret = Lenses.(get v (key "secret" |-- string))

@@ -54,8 +54,13 @@ let main (config : Config.t) interface port base_url single () =
     flush_all ()
   in
   let handle = Api.Endpoints.handle config in
+  let maybe_set_secret =
+    Option.map_or ~default:Dream.no_middleware
+      (fun s -> Dream.set_secret s)
+      config.secret
+  in
   Dream.run ?interface ?port ~stop
-  @@ Dream.logger @@ Dream_encoding.compress
+  @@ Dream.logger @@ Dream_encoding.compress @@ maybe_set_secret
   @@ Dream.sql_pool (Config.database_uri config)
   @@ initialize_db_middleware config
   @@ single_middleware
