@@ -70,20 +70,20 @@ struct
           let _ =
             Ev.listen Message.Ev.message
               (fun e ->
+                let data = Message.Ev.data (Ev.as_type e) in
                 retry_delay := 1;
-                match
-                  Message.Ev.data (Ev.as_type e)
-                  |> Jsont_brr.decode Messages.Comment.update_jsont
-                with
-                | Ok { action = New; values } ->
-                    List.iter values ~f:(fun (comment : Messages.Comment.t) ->
-                        let row = Lwd_table.prepend ~set:comment comments in
-                        Hashtbl.add comment_index comment.uuid row)
-                | Ok { action = Deleted; values } ->
-                    List.iter values ~f:(fun { Messages.Comment.uuid; _ } ->
-                        let row = Hashtbl.pop_exn comment_index uuid in
-                        Lwd_table.remove row)
-                | Error err -> Console.error [ "Decoding error: %S"; err ])
+                if Jstr.equal (j "ping") data then ()
+                else
+                  match Jsont_brr.decode Messages.Comment.update_jsont data with
+                  | Ok { action = New; values } ->
+                      List.iter values ~f:(fun (comment : Messages.Comment.t) ->
+                          let row = Lwd_table.prepend ~set:comment comments in
+                          Hashtbl.add comment_index comment.uuid row)
+                  | Ok { action = Deleted; values } ->
+                      List.iter values ~f:(fun { Messages.Comment.uuid; _ } ->
+                          let row = Hashtbl.pop_exn comment_index uuid in
+                          Lwd_table.remove row)
+                  | Error err -> Console.error [ "Decoding error: %S"; err ])
               ws'
           in
           let _ =

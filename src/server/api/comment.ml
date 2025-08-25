@@ -190,6 +190,15 @@ let live_stream request user initial_messages kind =
                 if not (List.is_empty values) then
                   push_message (Some { comment with values }))
       in
+      let rec pinger () =
+        let* () = Lwt_unix.sleep 30. in
+        (* disclaimer: not a standard ping and we don't expect a pong. This is
+           just a mean to prevent the nginx reverse proxy from closing the
+           connexion. *)
+        let* () = Dream.send websocket "ping" in
+        pinger ()
+      in
+
       let* () =
         Lwt.pick
           [
@@ -199,6 +208,7 @@ let live_stream request user initial_messages kind =
                    here, but didn't figure out how one can listen to the
                    connection closing with those... TODO *)
             Dream.receive websocket |> Lwt.map ignore;
+            pinger ();
             (let* () =
                let messages =
                  Jsont_bytesrw.encode_string Messages.Comment.update_jsont
