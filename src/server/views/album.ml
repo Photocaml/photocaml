@@ -195,12 +195,25 @@ let html config request ?item_key:active_item_key ~all_comments page_content
               let src = Route.item key "thumb" in
               Fragment.comment_with_thumbnail ~key ~src message)
     in
+    let mobile_help =
+      let open Tyxml.Html in
+      article
+        ~a:[ a_class [ "message"; "is-hidden-desktop" ] ]
+        [
+          div
+            ~a:[ a_class [ "message-body" ] ]
+            [
+              txt
+                "❔ Un appui long sur une photo affiche les actions disponibles.";
+            ];
+        ]
+    in
     Tag.section
       [
         Tag.columns
           [
             Tag.column ~c:[ "is-four-fifths" ]
-              [ Gallery_utils.gallery_container images_html ];
+              [ mobile_help; Gallery_utils.gallery_container images_html ];
             Tag.column
               [
                 Fragment.panel
