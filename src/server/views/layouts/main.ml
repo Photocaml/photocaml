@@ -66,6 +66,20 @@ let navbar user ~can_create_albums ?(always_visible_navbar_items = [])
       ~a:[ a_class [ "navbar-item"; "navbar-title" ] ]
       [ h1 ~a:[ a_class [ "title" ] ] [ txt title_ ] ]
   in
+  let menu_id = "navMenu" in
+  let burger =
+    let span = span ~a:[ a_aria "expanded" [ "false" ] ] [] in
+    a
+      ~a:
+        [
+          a_class [ "navbar-burger" ];
+          a_role [ "button" ];
+          a_user_data "target" ("#" ^ menu_id);
+          a_aria "label" [ "menu" ];
+          a_aria "expanded" [ "false" ];
+        ]
+      [ span; span; span ]
+  in
   nav
     ~a:
       [
@@ -76,8 +90,9 @@ let navbar user ~can_create_albums ?(always_visible_navbar_items = [])
     [
       div
         ~a:[ a_class [ "navbar-brand" ] ]
-        (branding :: sep :: title :: sep :: always_visible_navbar_items);
-      div ~a:[ a_class [ "navbar-menu" ] ] menu_items;
+        ((branding :: sep :: title :: sep :: always_visible_navbar_items)
+        @ [ burger ]);
+      div ~a:[ a_class [ "navbar-menu" ]; a_id menu_id ] menu_items;
     ]
 
 let make request user ~css ?(js = []) ?(site_title = "Photocaml") ~title
@@ -93,7 +108,7 @@ let make request user ~css ?(js = []) ?(site_title = "Photocaml") ~title
   in
   let open Tyxml.Html in
   let js =
-    List.map js ~f:(fun s ->
+    List.map ("all_pages.bc.js" :: js) ~f:(fun s ->
         let src = Format.sprintf "/static/%s" s in
         script ~a:[ a_src src; a_script_type `Module ] (txt ""))
   in

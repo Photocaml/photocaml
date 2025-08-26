@@ -1,0 +1,5 @@
+(executable
+ (name all_pages)
+ (flags :standard -open Std_js)
+ (modes js)
+ (libraries std_js brr bindings client_js))
