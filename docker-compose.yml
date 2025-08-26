@@ -10,6 +10,7 @@ services:
 
   photocaml:
     image: voodoos/photocaml:latest
+    pull_policy: build
     build:
       context: .
       target: dist
