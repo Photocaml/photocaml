@@ -59,7 +59,7 @@ let main (config : Config.t) interface port base_url single () =
       (fun s -> Dream.set_secret s)
       config.secret
   in
-  Dream.run ?interface ?port ~stop
+  Dream.run ?interface ?port ~stop ~tls:true
   @@ Dream.logger @@ Dream_encoding.compress @@ maybe_set_secret
   @@ Dream.sql_pool (Config.database_uri config)
   @@ initialize_db_middleware config
