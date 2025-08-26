@@ -1,6 +1,7 @@
 @import './layouts/main.css';
 @import 'photoswipe/style.css';
 @import './album_sidebar.css';
+
 .pswp-gallery {
     display: grid;
     justify-content: center;
@@ -33,6 +34,7 @@
         --l: -5%;
         --r: 0%;
     }
+
     30%,
     100% {
         --l: 100%;
@@ -47,6 +49,7 @@
     line-height: 0;
     width: 10rem;
     height: 10rem;
+
     & .item-overlay {
         position: absolute;
         top: 0;
@@ -56,6 +59,7 @@
         justify-content: space-between;
         width: 100%;
         height: 100%;
+
         & .item-overlay-row {
             display: flex;
             flex-direction: row;
@@ -63,37 +67,53 @@
             width: 100%;
             padding: 0.5rem;
             gap: 0.5rem;
+
             &>* {
                 opacity: 0;
                 visibility: collapse;
                 transition: opacity 0.35s 0.125s ease-out;
             }
+
+            & .badge-reaction {
+
+                @media (max-width: 1023px) {
+                    opacity: 1;
+                    visibility: visible;
+                }
+            }
         }
+
         & .action-button {
             align-self: flex-end;
             border: solid 1px darkgray;
+
             &:hover {
                 border: solid 1px white;
             }
+
             & button {
                 all: unset;
             }
         }
+
         &:hover .item-overlay-row>*,
         & .visible {
             opacity: 1;
             visibility: visible;
         }
     }
+
     /* Animated background showing before the image is loaded */
     background: linear-gradient(110deg, rgba(232, 232, 232, 1) var(--l), rgba(255, 255, 255, 1) var(--l), rgba(255, 255, 255, 1) var(--r), rgba(232, 232, 232, 1) var(--r));
     background-clip: content-box;
     /* @keyframes duration | easing-function | delay |
      iteration-count | direction | fill-mode | play-state | name */
     animation: 2s ease-out infinite reflect;
+
     &:nth-of-type(2n) {
         animation-delay: 1s;
     }
+
     &:nth-of-type(3n) {
         animation-delay: 0.5s;
     }
@@ -140,6 +160,7 @@ button.pswp__button--comment-button {
     position: absolute;
     top: 7px;
     left: 7px;
+
     & input {
         width: 1.5rem;
         height: 1.5rem;
@@ -162,6 +183,7 @@ button.pswp__button--comment-button {
     height: 0.75rem;
     border-radius: 1rem;
     cursor: help;
+
     &.connected {
         background-color: green;
     }

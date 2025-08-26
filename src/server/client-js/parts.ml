@@ -47,7 +47,7 @@ let render_thumb page_info ~comment_count
                 let visibility = if count > 0 then c "visible" else At.void in
                 let link =
                   Elwd.a
-                    ~at:[`P visibility]
+                    ~at:[`P visibility; pc "badge-reaction"]
                     ~ev:
                       [ `P
                           (Elwd.handler Ev.click (fun ev ->
