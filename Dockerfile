@@ -80,5 +80,6 @@ COPY --link --from=build /tmp/build/www/ ./www/
 
 # Entry-point
 COPY conf/entry-point.sh ./
+COPY conf/photocaml.toml ./
 RUN chmod a+x entry-point.sh
 ENTRYPOINT ["./entry-point.sh"]
