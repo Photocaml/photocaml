@@ -41,7 +41,10 @@ let html config request ?item_key:active_item_key ~all_comments page_content
   let images_html = List.map images ~f:Fragment.gallery_item in
   let always_visible_navbar_items =
     let open Tyxml.Html in
-    [ div ~a:[ a_class [ "navbar-item" ] ] [ sort_button ] ]
+    [
+      div ~a:[ a_class [ "navbar-item" ]; a_id "ws-status-indicator" ] [];
+      div ~a:[ a_class [ "navbar-item" ] ] [ sort_button ];
+    ]
   in
   let* can_edit_album =
     match page_content with

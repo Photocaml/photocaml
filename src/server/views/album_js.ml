@@ -10,6 +10,8 @@ module Comments_source (S : sig
   val page_info : (string, string) Shared.Types.gallery_page_kind
 end) =
 struct
+  let ws_status : [ `Connected | `Disconnected ] Lwd.var = Lwd.var `Disconnected
+
   let live_comments, live_reactions =
     let open Brr_io in
     let comments = Lwd_table.make () in
@@ -72,6 +74,8 @@ struct
               (fun e ->
                 let data = Message.Ev.data (Ev.as_type e) in
                 retry_delay := 1;
+                if Equal.poly (Lwd.peek ws_status) `Disconnected then
+                  Lwd.set ws_status `Connected;
                 if Jstr.equal (j "ping") data then ()
                 else
                   match Jsont_brr.decode Messages.Comment.update_jsont data with
@@ -91,7 +95,11 @@ struct
               (fun ev -> Console.error [ "Websocket error"; ev ])
               ws'
           in
-          Ev.listen Websocket.Ev.close (fun _ -> retry ~s:!retry_delay ()) ws'
+          Ev.listen Websocket.Ev.close
+            (fun _ ->
+              Lwd.set ws_status `Disconnected;
+              retry ~s:!retry_delay ())
+            ws'
           |> ignore
     in
     let () = connect () in
@@ -167,6 +175,10 @@ module On_load () = struct
   let body = G.document |> Document.body
   let clipboard = G.navigator |> Brr_io.Clipboard.of_navigator
   let share_btn = El.find_by_class (j "share-link")
+
+  let ws_status_indicator =
+    El.find_first_by_selector (j "#ws-status-indicator")
+    |> Option.get_exn_or "Missing #ws-status-indicator element."
 
   let page_info =
     let share_key =
@@ -428,6 +440,7 @@ module On_load () = struct
     in
     Elwd.div ~at:[ `P (At.id (j "last-comments")) ] [ `S (Lwd_seq.lift s) ]
 
+  (* Live comment list on main album view *)
   let () =
     let last_comments = Lwd.observe @@ last_comments in
     let on_invalidate _ =
@@ -437,6 +450,36 @@ module On_load () = struct
     El.replace_children last_comments_container
       [| El.to_jv (Lwd.quick_sample last_comments) |];
     Lwd.set_on_invalidate last_comments on_invalidate
+
+  (* Live ws status indicator *)
+  let () =
+    let rendered =
+      let ats =
+        Lwd.map (Lwd.get Comments.ws_status) ~f:(function
+          | `Connected ->
+              Lwd_seq.of_list
+                [
+                  At.class' (j "connected");
+                  At.title (j "Live comments enabled");
+                ]
+          | `Disconnected ->
+              Lwd_seq.of_list
+                [
+                  At.class' (j "disconnected");
+                  At.title (j "Connection lost, try refreshing the page");
+                ])
+      in
+
+      Elwd.div ~at:[ `S ats ] [ `P (El.nbsp ()) ]
+    in
+    let ws_status = Lwd.observe @@ rendered in
+    let on_invalidate _ =
+      ignore @@ G.request_animation_frame
+      @@ fun _ -> ignore @@ Lwd.quick_sample ws_status
+    in
+    El.replace_children ws_status_indicator
+      [| El.to_jv (Lwd.quick_sample ws_status) |];
+    Lwd.set_on_invalidate ws_status on_invalidate
 
   (* Start listening to events and initialize photoswipe *)
   let () =

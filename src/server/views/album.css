@@ -155,3 +155,14 @@ button.pswp__button--comment-button {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+#ws-status-indicator>div {
+    background-color: red;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 1rem;
+    cursor: help;
+    &.connected {
+        background-color: green;
+    }
+}
