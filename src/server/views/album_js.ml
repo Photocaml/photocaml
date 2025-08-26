@@ -347,6 +347,11 @@ module On_load () = struct
     let open Photoswipe in
     Lightbox.on Bind_events ~f:show_hide_ui ps_lightbox
 
+  let scroll_to_item ?(behavior = `Smooth) key =
+    let selector = Printf.sprintf "#thumb-%s" key in
+    let thumb = El.select_one_exn ~selector () in
+    El.scroll_into_view ~align_v:`Center ~behavior thumb
+
   (* When slide change *)
   let on_content_activate () =
     let open Photoswipe in
@@ -361,6 +366,7 @@ module On_load () = struct
         Option.iter
           (fun uuid ->
             ignore @@ Sidebar.change_current_item uuid;
+            scroll_to_item ~behavior:`Instant uuid;
             set_item_uuid_uri uuid ())
           key)
       ps_lightbox;
@@ -378,11 +384,6 @@ module On_load () = struct
              (gallery_container ())
            |> Lwt.map (fun () -> if open_sidebar then show_sidebar ())
            |> ignore)
-
-  let scroll_to_item key =
-    let selector = Printf.sprintf "#thumb-%s" key in
-    let thumb = El.select_one_exn ~selector () in
-    El.scroll_into_view ~align_v:`Center ~behavior:`Smooth thumb
 
   let scroll_to_and_open_item ~open_sidebar key =
     scroll_to_item key;
