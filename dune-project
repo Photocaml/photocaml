@@ -38,6 +38,8 @@
   conan-database
   conan-unix
   emile
+  (httpun-ws
+   (>= "0.2.0")); see https://github.com/anmonteiro/httpun-ws/pull/73
   conf-libev
   lwt
   lwt_ppx

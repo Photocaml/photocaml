@@ -26,6 +26,7 @@ depends: [
   "conan-database"
   "conan-unix"
   "emile"
+  "httpun-ws" {>= "0.2.0"}
   "conf-libev"
   "lwt"
   "lwt_ppx"
