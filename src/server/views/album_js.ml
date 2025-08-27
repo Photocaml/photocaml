@@ -352,6 +352,12 @@ module On_load () = struct
     let thumb = El.select_one_exn ~selector () in
     El.scroll_into_view ~align_v:`Center ~behavior thumb
 
+  let lightbox_is_opened =
+    let v = ref false in
+    Photoswipe.Lightbox.on Bind_events ~f:(fun () -> v := true) ps_lightbox;
+    Photoswipe.Lightbox.on Close ~f:(fun () -> v := false) ps_lightbox;
+    v
+
   (* When slide change *)
   let on_content_activate () =
     let open Photoswipe in
@@ -365,8 +371,16 @@ module On_load () = struct
         in
         Option.iter
           (fun uuid ->
+            let () =
+              if !lightbox_is_opened then scroll_to_item ~behavior:`Instant uuid
+              else
+                let rec f () =
+                  scroll_to_item ~behavior:`Instant uuid;
+                  Lightbox.off Opening_animation_end ~f ps_lightbox
+                in
+                Lightbox.on Opening_animation_end ~f ps_lightbox
+            in
             ignore @@ Sidebar.change_current_item uuid;
-            scroll_to_item ~behavior:`Instant uuid;
             set_item_uuid_uri uuid ())
           key)
       ps_lightbox;

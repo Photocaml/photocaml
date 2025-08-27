@@ -129,6 +129,7 @@ module Photoswipe = struct
             (** When photoswipe binds DOM events (such as pointer events, wheel,
                 etc)*)
         | Change
+        | Close
         | Destroy : unit t
         | Content_activate : Slide.Content.t t
         | Opening_animation_end : unit t
@@ -138,6 +139,7 @@ module Photoswipe = struct
         match event with
         | Bind_events -> "bindEvents"
         | Change -> "change"
+        | Close -> "close"
         | Destroy -> "destroy"
         | Pointer_down -> "pointerDown"
         | Opening_animation_end -> "openingAnimationEnd"
@@ -152,6 +154,7 @@ module Photoswipe = struct
       match event with
       | Bind_events -> unit_callback event_name f
       | Change -> unit_callback event_name f
+      | Close -> unit_callback event_name f
       | Destroy -> unit_callback event_name f
       | Pointer_down ->
           let f' pe = f @@ Event.pointer_of_jv pe in
