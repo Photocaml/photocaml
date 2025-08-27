@@ -103,8 +103,13 @@ module Photoswipe = struct
     end
   end
 
+  module Core = struct
+    type t = Jv.t
+
+    let close t = Jv.call t "close" [||] |> ignore
+  end
+
   module Lightbox = struct
-    type pswp = t
     type t = Jv.t
 
     let make options : t =
@@ -112,7 +117,7 @@ module Photoswipe = struct
       Jv.new' c [| Brr.El.to_jv options |]
 
     let init t = Jv.call t "init" [||] |> ignore
-    let pswp t : pswp option = Jv.find t "pswp"
+    let pswp t : Core.t option = Jv.find t "pswp"
     let should_open t = Jv.get t "shouldOpen" |> Jv.to_bool
 
     module Event = struct
@@ -128,7 +133,9 @@ module Photoswipe = struct
         | Bind_events : unit t
             (** When photoswipe binds DOM events (such as pointer events, wheel,
                 etc)*)
+        | Before_open
         | Change
+        | After_init
         | Close
         | Destroy : unit t
         | Content_activate : Slide.Content.t t
@@ -137,8 +144,10 @@ module Photoswipe = struct
 
       let event_name (type a) (event : a t) =
         match event with
+        | Before_open -> "beforeOpen"
         | Bind_events -> "bindEvents"
         | Change -> "change"
+        | After_init -> "afterInit"
         | Close -> "close"
         | Destroy -> "destroy"
         | Pointer_down -> "pointerDown"
@@ -152,10 +161,8 @@ module Photoswipe = struct
       in
       let event_name = Jv.of_string (Event.event_name event) in
       match event with
-      | Bind_events -> unit_callback event_name f
-      | Change -> unit_callback event_name f
-      | Close -> unit_callback event_name f
-      | Destroy -> unit_callback event_name f
+      | Before_open | Bind_events | Change | After_init | Close | Destroy ->
+          unit_callback event_name f
       | Pointer_down ->
           let f' pe = f @@ Event.pointer_of_jv pe in
           Jv.call t "on" [| event_name; Jv.repr f' |] |> ignore

@@ -274,6 +274,28 @@ module On_load () = struct
       [ Lwd.quick_sample gallery ];
     Lwd.set_on_invalidate gallery on_invalidate
 
+  let back_button_handling () =
+    let no_back = ref false in
+    let history = Window.history G.window in
+
+    Photoswipe.Lightbox.on Before_open
+      ~f:(fun () -> Window.History.push_state history)
+      ps_lightbox;
+    Photoswipe.Lightbox.on Close
+      ~f:(fun () ->
+        (* When we close pswp because the back button was pressed we don't want
+           to press it a second time. *)
+        if !no_back then no_back := false else Window.History.back history)
+      ps_lightbox;
+
+    Ev.listen Window.History.Ev.popstate (fun _ev ->
+        no_back := true;
+        Photoswipe.Lightbox.pswp ps_lightbox
+        |> Option.get_exn_or "pswp xore must exists when the event is triggered"
+        |> Photoswipe.Core.close)
+    @@ Window.as_target G.window
+    |> ignore
+
   let set_item_uuid_uri uuid () =
     let uri =
       Window.get_location G.window |> Utils.Routing.replace_item_uuid ~uuid
@@ -502,6 +524,7 @@ module On_load () = struct
     on_content_activate ();
     on_item_link_click ();
     on_bind_events ();
+    back_button_handling ();
     Photoswipe.Lightbox.init ps_lightbox
 
   (* Open the item indicated in the url when loading the page *)
