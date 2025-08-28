@@ -52,7 +52,7 @@ let html config request ~offset user album ~already_selected_images =
   in
   log.error (fun l -> l "%i IMAGES" (List.length images));
   let images =
-    List.map images ~f:(Gallery.prepare_image ~comment_count:0 ~config)
+    List.rev_map images ~f:(Gallery.prepare_image ~comment_count:0 ~config)
   in
   let selected =
     List.map ~f:Uuidm.to_string already_selected_images |> String.Set.of_list
