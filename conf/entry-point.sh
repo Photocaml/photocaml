@@ -14,4 +14,7 @@ EOF
 
 ./photocaml.exe scan
 
+# Print the active user for debugging purposes
+id
+
 ./photocaml.exe --interface=photocaml --log-level=debug
