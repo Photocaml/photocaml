@@ -16,6 +16,7 @@ services:
       target: dist
     environment:
       LOG_LEVEL: info
+    user: "${UID}:${GID}"
     volumes:
       - ./library:/photocaml/library
       - data:/photocaml/data
