@@ -67,11 +67,16 @@ RUN opam exec -- dune runtest
 #############
 FROM alpine:3.22 as dist
 
+# Install deps
+RUN apk add libev-dev openssl-dev sqlite-dev exiftool libgsf-dev xxhash\
+        libspng-dev openjpeg-dev libexif-dev lcms2-dev argon2-dev\
+        libarchive-dev
+
 # Install vips
 COPY --link --from=vips /vips-dist /vips-dist
 WORKDIR /vips-dist
-RUN mv bin/* /usr/bin
-RUN mv lib/* /usr/lib
+RUN cp -rf bin/* /usr/bin
+RUN cp -rf lib/* /usr/lib
 
 # Install photocaml
 WORKDIR /photocaml
