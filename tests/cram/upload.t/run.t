@@ -16,7 +16,7 @@ Set the local user password for api access
   User "local_user" password changed.
 
 Start the server
-  $ photocaml --seed 3 --port=7531 --library-root=../test_library --log-level=info >log 2>&1 & 
+  $ photocaml --seed 3 --port=7531 --no-tls --library-root=../test_library --log-level=info >log 2>&1 & 
   $ PID=$!
 
 Sign in

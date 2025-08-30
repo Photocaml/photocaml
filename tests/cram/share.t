@@ -15,7 +15,7 @@
   Share key:	Album name:
   6F923D6F-6809-4DF1-8EC1-E2D224106974	album1
 
-  $ photocaml --seed 1 --port=54236 --log-level=info >log 2>&1 & 
+  $ photocaml --seed 1 --port=54236 --no-tls --log-level=info >log 2>&1 & 
   $ PID=$!
 
 FIXME: we cannot print the output here since Dream's csrf token is still random

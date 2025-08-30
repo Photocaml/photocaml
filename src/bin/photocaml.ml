@@ -71,6 +71,10 @@ module Serve = struct
     let doc = "Set the listening port. Defaults to 8080" in
     Arg.(value & opt (some int) None & info [ "port" ] ~doc)
 
+  let no_tls =
+    let doc = "Run in plain http mode" in
+    Arg.(value & flag & info [ "no-tls" ] ~doc)
+
   let base_url =
     let doc =
       "Indicates the based url used to access the server. This url should not \
@@ -81,7 +85,7 @@ module Serve = struct
 
   let term =
     Term.(
-      const Server.main $ config $ interface $ port $ base_url $ single
+      const Server.main $ config $ interface $ port $ no_tls $ base_url $ single
       $ const ())
 
   let cmd =

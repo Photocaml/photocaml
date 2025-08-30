@@ -32,6 +32,9 @@
              Select logging verbosity. Possible values are 'debug', 'info',
              'warning', 'error'. Defaults to 'warning'.
   
+         --no-tls
+             Run in plain http mode
+  
          --port=VAL
              Set the listening port. Defaults to 8080
   

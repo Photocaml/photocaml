@@ -17,7 +17,7 @@ let initialize_db_middleware config =
 let stop : unit Lwt_mvar.t = Lwt_mvar.create_empty ()
 
 (* Todo: For more thorough protection, generate CSRF tokens with Dream.csrf_token, send them to the client (for instance, in <meta> tags of a single-page application), and require their presence in an X-CSRF-Token: header. *)
-let main (config : Config.t) interface port base_url single () =
+let main (config : Config.t) interface port no_tls base_url single () =
   Utils.try_libev log ();
   let single_middleware =
     if single then (* If single, we stop after the first request *)
@@ -59,7 +59,7 @@ let main (config : Config.t) interface port base_url single () =
       (fun s -> Dream.set_secret s)
       config.secret
   in
-  Dream.run ?interface ?port ~stop ~tls:true
+  Dream.run ?interface ?port ~stop ~tls:(not no_tls)
   @@ Dream.logger @@ Dream_encoding.compress @@ maybe_set_secret
   @@ Dream.sql_pool (Config.database_uri config)
   @@ initialize_db_middleware config
