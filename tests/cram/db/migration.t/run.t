@@ -21,14 +21,14 @@ Items are correctly transferred
   > SELECT rowid, filename, hex(uuid) FROM items;
   > SELECT album_id, item_id FROM items_of_album;
   > EOF
-  1|DSC_1265.JPG|0000000000037DFBB75381143493D387
+  1|DSC_1265.JPG|000000000001778B9D03272EED924A12
   1|1
 
   $ sqlite3 data/db.sqlite <<EOF
   > SELECT id, filename, hex(uuid) FROM items;
   > SELECT album_id, item_id FROM items_of_album;
   > EOF
-  1|DSC_1265.JPG|0000000000037DFBB75381143493D387
+  1|DSC_1265.JPG|000000000001778B9D03272EED924A12
   1|1
 
 Albums v2 have a new uuid field
