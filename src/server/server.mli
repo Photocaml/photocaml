@@ -15,6 +15,7 @@ val main :
   Config.t ->
   string option ->
   int option ->
+  bool ->
   string option ->
   bool ->
   unit ->
