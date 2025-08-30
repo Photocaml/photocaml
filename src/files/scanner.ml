@@ -101,11 +101,9 @@ let add_or_update_item ~config ~cache caqti_pool file stats =
                  (Model.Album.for_local_path ~config owner album_path)
                  caqti_pool
              in
-             let get_metadata () = Process.get_metadata file in
              let+ image =
                Caqti_lwt_unix.Pool.use
-                 (Model.Image.for_local_path config owner album ~get_metadata
-                    source)
+                 (Model.Image.for_local_path config owner album file source)
                  caqti_pool
              in
              let () =

@@ -70,7 +70,7 @@ let add_local_image_to_album db image =
       Lwt_result.return ()
 
 let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
-    ~get_metadata source db =
+    path source db =
   let open Lwt.Syntax in
   let* img =
     Option.map_or ~default:(Lwt_result.return None)
@@ -81,41 +81,45 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
   | Ok (Some t) ->
       log.debug (fun log -> log "Image already in db\n");
       Lwt_result.return t
-  | Ok None ->
+  | Ok None -> (
       log.debug (fun log -> log "Image not yet in db\n");
-      let* metadata = get_metadata () in
-      let date_taken =
-        let datetime =
-          Metadata.date_time_original_f metadata |> Option.map Ptime.to_float_s
-        in
-        Option.get_or ~default:source.st_ctime datetime
-      in
-      let date_taken_offset =
-        Option.get_or ~default:0 (Metadata.tz_offset metadata)
-      in
-      let deterministic = Option.is_some config.seed in
-      let uuid = Uuidm.new_random_uuid_v7 ~deterministic () in
-      let img =
-        {
-          id = None;
-          owner_id = owner.id;
-          primary_album_id = Some album.id;
-          kind = Image;
-          date_taken;
-          date_taken_offset;
-          title = source.filename;
-          description = None;
-          uuid;
-          source;
-          metadata;
-        }
-      in
-      let open Lwt_result.Syntax in
-      let* img =
-        Utils.Error_handling.lwt_log_caqti_error log @@ insert db img
-      in
-      let+ () = add_local_image_to_album db img in
-      img
+      let* metadata = Metadata.read path in
+      match metadata with
+      | Error _ -> Lwt_result.fail `No_metadata
+      | Ok metadata ->
+          let date_taken =
+            let datetime =
+              Metadata.date_time_original_f metadata
+              |> Option.map Ptime.to_float_s
+            in
+            Option.get_or ~default:source.st_ctime datetime
+          in
+          let date_taken_offset =
+            Option.get_or ~default:0 (Metadata.tz_offset metadata)
+          in
+          let deterministic = Option.is_some config.seed in
+          let uuid = Uuidm.new_random_uuid_v7 ~deterministic () in
+          let img =
+            {
+              id = None;
+              owner_id = owner.id;
+              primary_album_id = Some album.id;
+              kind = Image;
+              date_taken;
+              date_taken_offset;
+              title = source.filename;
+              description = None;
+              uuid;
+              source;
+              metadata;
+            }
+          in
+          let open Lwt_result.Syntax in
+          let* img =
+            Utils.Error_handling.lwt_log_caqti_error log @@ insert db img
+          in
+          let+ () = add_local_image_to_album db img in
+          img)
   | Error err -> raise @@ Caqti_error.Exn err
 
 let dummy_path = Fpath.v "/dummy"

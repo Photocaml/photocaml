@@ -2,16 +2,22 @@ include Types.Metadata
 
 let log = Config.sub_log "photocaml.metadata"
 
-let orientation_to_string = function
-  | D0 -> "d0"
-  | D90 -> "d90"
-  | D180 -> "d180"
-  | D270 -> "d270"
+let orientation_to_string =
+  (* https://stackoverflow.com/a/40055711 *)
+  function
+  | D0 -> "d0" (* TopLeft - 1*)
+  | D90 -> "d90" (* RightTop - 6 *)
+  | D180 -> "d180" (* BottomRight - 3 *)
+  | D270 -> "d270" (* LeftBottom - 8 *)
+
+let orientation_from_magick_string = function
+  | "RightTop" -> D90
+  | "BottomRight" -> D180
+  | "LeftBottom" -> D270
+  | "TopLeft" | _ -> D0
 
 let find field t = String.Map.find_opt field t.exif
 let iso = find "ISO"
-let width t = find "width" t |> Option.get_exn_or "no width" |> int_of_string
-let height t = find "height" t |> Option.get_exn_or "no height" |> int_of_string
 let date_time_original t = find "DateTimeOriginal" t
 let offset_time_original t = find "OffsetTimeOriginal" t
 
@@ -81,47 +87,79 @@ let split_values values =
   group [] values
 
 (* FIXME parsing exiftool csv output is so wrong *)
-let parse s =
+let from_exiftool_csv s =
   (* exiftool -csv should output two line, the first one with the column names
      and the second one with the values. *)
   (* todo handle errors *)
   let lines = String.lines s in
-  let exif =
-    match lines with
-    | [ headers; raw_values ] -> (
-        let by = "," in
-        let headers = String.split ~by headers in
-        let values = split_values raw_values in
-        let init = String.Map.empty in
-        try
+  try
+    let exif =
+      match lines with
+      | [ headers; raw_values ] ->
+          let by = "," in
+          let headers = String.split ~by headers in
+          let values = split_values raw_values in
+          let init = String.Map.empty in
           List.fold_left2 ~init headers values ~f:(fun acc h v ->
               let h = String.trim h in
               let v = String.trim v in
               String.Map.add h v acc)
-        with Invalid_argument s ->
-          log.error (fun log ->
-              log
-                "Failed to parse metadata.\n\
-                 Headers (%i): %s\n\
-                 Input: %s\n\
-                 Parsed (%i): %s"
-                (List.length headers)
-                (String.concat ~sep:"++" headers)
-                raw_values (List.length values)
-              @@ String.concat ~sep:"++" values);
-          raise (Invalid_argument s))
-    | _ -> assert false
-  in
-  let width = String.Map.find "ImageWidth" exif |> int_of_string in
-  let height = String.Map.find "ImageHeight" exif |> int_of_string in
-  { width; height; angle = orientation_ exif; exif }
+      | _ -> raise (Invalid_argument "")
+    in
+    let width = String.Map.find "ImageWidth" exif |> int_of_string in
+    let height = String.Map.find "ImageHeight" exif |> int_of_string in
+    Ok { width; height; angle = orientation_ exif; exif }
+  with Invalid_argument _ | Not_found ->
+    log.error (fun log -> log "Failed to parse metadata from exiftool.\n%s" s);
+    Error s
 
-let write (t : t) path =
-  let open Lwt.Syntax in
-  let* file = Lwt_io.open_file ~mode:Output path in
-  Lwt_io.write_value file t
+let exiftool_command source =
+  ("", [| "exiftool"; "-csv"; Fpath.to_string source |])
 
-let read path : t Lwt.t =
+let magick_identify_command source =
+  ( "",
+    [|
+      "magick";
+      "identify";
+      "-format";
+      "'%%w:%%h:%%[orientation]:%%[EXIF:*]'";
+      Fpath.to_string source;
+    |] )
+
+let from_magick ?(init = String.Map.empty) s =
+  (*
+6048$4024$TopLeft$exif:Artist=ULYSSE GERARD
+exif:BodySerialNumber=6072994
+exif:CFAPattern=.
+exif:ColorSpace=1
+exif:ComponentsConfiguration=...
+*)
+  match String.split_on_char ~by:'$' s with
+  | width :: height :: orientation :: exif ->
+      let open Option in
+      let* width = int_of_string_opt width in
+      let+ height = int_of_string_opt height in
+      let angle = orientation_from_magick_string orientation in
+      let exif =
+        let pairs = String.concat ~sep:"$" exif |> String.split ~by:"exif:" in
+        List.fold_left pairs ~init ~f:(fun map e ->
+            match String.Split.left ~by:"=" e with
+            | Some (key, value) -> String.Map.add key value map
+            | None -> map)
+      in
+      { width; height; angle; exif }
+  | _ ->
+      log.error (fun l -> l "Failed to parse magick output:\n%s" s);
+      None
+
+let read source =
   let open Lwt.Syntax in
-  let* file = Lwt_io.open_file ~mode:Input path in
-  Lwt_io.read_value file
+  let* exif = Lwt_process.pread @@ exiftool_command source in
+  match from_exiftool_csv exif with
+  | Ok metadata -> Lwt_result.return metadata
+  | Error exif_str -> (
+      let init = String.Map.singleton "exiftool_csv" exif_str in
+      let+ magick = Lwt_process.pread @@ magick_identify_command source in
+      match from_magick ~init magick with
+      | None -> Error (String.Map.add "magick_out" magick init)
+      | Some metadata -> Ok metadata)

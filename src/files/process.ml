@@ -26,8 +26,6 @@ let run_with_log cmd =
           log "Command %a was killed or stopped by signal %i" pp_command cmd i)
 
 (* todo use Filename.quote command *)
-let identity_command source =
-  ("", [| "exiftool"; "-csv"; Fpath.to_string source |])
 
 let vips_autorot ~quality ~source ~dest =
   let dest =
@@ -77,11 +75,6 @@ let backup_db_sqlite3 file =
   run_with_log cmd
 
 let () = Db.backup_db_sqlite3_forward := backup_db_sqlite3
-let get_metadata image = Lwt_process.pread @@ identity_command image
-
-let get_metadata source =
-  let+ meta = get_metadata source in
-  Metadata.parse meta
 
 (** When a file is uploaded we perform two ressource intensive tasks:
 
@@ -175,16 +168,15 @@ let on_upload ~config temp_file (db_placeholder : Model.Image.t) =
     let* () = mk_parent_dir_path dest in
     run_with_log @@ vips_fine_resize ~size ~source ~dest
   in
-  let* metadata = get_metadata original_file_path in
-  log.debug (fun l ->
-      l "Image %S has size %ix%i" db_placeholder.source.filename metadata.width
-        metadata.height);
+  (* TODO: do we need to replace the metadata after rencoding ?
+           we definitely should if we expect the reencoding to sanitize it.
+
+    let* metadata = get_metadata original_file_path in *)
   let+ { st_ctime; st_mtime; st_size; _ } =
     Lwt_unix.stat (Fpath.to_string original_file_path)
   in
   {
     db_placeholder with
-    metadata;
     source = { db_placeholder.source with st_ctime; st_mtime; st_size };
   }
 

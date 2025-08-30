@@ -102,49 +102,60 @@ module Multipart = struct
           | None -> get_images ()
           | Some temp_file ->
               let* img =
-                let* metadata = Files.Process.get_metadata temp_file in
-                let* initial_file_hash = Model.Image.hash temp_file in
-                let path_in_library =
-                  let item_owner = user in
-                  if Image.is_local' album ~item_owner then
-                    let item_dir =
-                      Files.Paths.Local.item' ~config album ~item_owner
+                let* metadata = Model.Metadata.read temp_file in
+                match metadata with
+                | Error _ ->
+                    log.error (fun l ->
+                        l "Could not process metadata for file %a" Fpath.pp
+                          temp_file);
+
+                    Lwt_result.fail `Cannot_read_metadata
+                | Ok metadata ->
+                    let* initial_file_hash = Model.Image.hash temp_file in
+                    let path_in_library =
+                      let item_owner = user in
+                      if Image.is_local' album ~item_owner then
+                        let item_dir =
+                          Files.Paths.Local.item' ~config album ~item_owner
+                        in
+                        Some
+                          (Fpath.(item_dir / original_name)
+                          |> Config.path_in_library ~config)
+                      else None
                     in
-                    Some
-                      (Fpath.(item_dir / original_name)
-                      |> Config.path_in_library ~config)
-                  else None
-                in
-                let* stats = Lwt_unix.stat (Fpath.to_string temp_file) in
-                (* TODO refactor by using make source ? *)
-                Dream.sql request
-                @@ Model.Image.create_placeholder ~uuid ~original_name ~user
-                     ~album ~path_in_library ~initial_file_hash
-                     ~initial_file_size:stats.st_size metadata
-                |> Utils.Error_handling.lwt_log_caqti_error log
+                    let* stats = Lwt_unix.stat (Fpath.to_string temp_file) in
+                    (* TODO refactor by using make source ? *)
+                    Dream.sql request
+                    @@ Model.Image.create_placeholder ~uuid ~original_name ~user
+                         ~album ~path_in_library ~initial_file_hash
+                         ~initial_file_size:stats.st_size metadata
+                    |> Utils.Error_handling.lwt_log_caqti_error log
               in
-              let () =
+              let* () =
                 match img with
-                | Error _ -> ()
+                | Error _ -> Lwt_unix.unlink (Fpath.to_string temp_file)
                 | Ok ({ id; _ } as img) ->
-                    Files.Process_queue.push (Initial_processing id) (fun () ->
-                        log.debug (fun l ->
-                            l "Processing img %S" img.source.filename);
-                        let* img =
-                          Files.Process.on_upload ~config temp_file img
-                        in
-                        log.debug (fun l ->
-                            l "Updating DB for img %S" img.source.filename);
-                        let+ _ =
-                          (* TODO FIXME should this query fail after the
+                    Lwt.return
+                    @@ Files.Process_queue.push (Initial_processing id)
+                         (fun () ->
+                           log.debug (fun l ->
+                               l "Processing img %S" img.source.filename);
+                           let* img =
+                             Files.Process.on_upload ~config temp_file img
+                           in
+                           log.debug (fun l ->
+                               l "Updating DB for img %S" img.source.filename);
+                           let+ _ =
+                             (* TODO FIXME should this query fail after the
                              [request] has been handled log will not show *)
-                          Dream.sql request (fun db ->
-                              Schemas.Item.update db img)
-                          |> Utils.Error_handling.lwt_log_caqti_error log
-                        in
-                        log.debug (fun l ->
-                            l "Finished processing img %S" img.source.filename);
-                        ())
+                             Dream.sql request (fun db ->
+                                 Schemas.Item.update db img)
+                             |> Utils.Error_handling.lwt_log_caqti_error log
+                           in
+                           log.debug (fun l ->
+                               l "Finished processing img %S"
+                                 img.source.filename);
+                           ())
               in
               get_images ())
     | Some _ -> Lwt.return `Bad_Request
