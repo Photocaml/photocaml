@@ -229,10 +229,10 @@ let html config request ?item_key:active_item_key ~all_comments page_content
     | Share share -> [ ("share-key", Uuidm.to_string share.Share.key) ]
     | Album album -> [ ("album-key", Uuidm.to_string album.Album.uuid) ]
   in
+  let album =
+    match page_content with Share { Share.album; _ } | Album album -> album
+  in
   let* featured_item =
-    let album =
-      match page_content with Share { Share.album; _ } | Album album -> album
-    in
     Option.map_or ~default:Lwt.return_none
       (fun id ->
         let%lwt result = Dream.sql request (Image.find_by_id ~id) in
@@ -257,16 +257,13 @@ let html config request ?item_key:active_item_key ~all_comments page_content
         Tag.Meta.og_image ~src ~width ~height
     | _, _, _ -> []
   in
-  let title =
-    match page_content with
-    | Share { Share.album; _ } -> album.name
-    | Album { Album.name; _ } -> name
-  in
+  let title = album.name in
+  let site_title = Printf.sprintf "%s - Photocaml" title in
   let* html =
     let photoswipe_container = Tyxml.Html.(div ~a:[ a_id "photoswipe" ] []) in
     Layouts.Main.make request user ~css:"_album.css"
       ~js:[ "_album.js"; "album_js.bc.js" ]
-      ~title ~additional_meta_items ~always_visible_navbar_items
+      ~site_title ~title ~additional_meta_items ~always_visible_navbar_items
       ~additional_menu_items ~body_data
       [
         Sidebar.html ~csrf_token ~user;
