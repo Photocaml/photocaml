@@ -70,6 +70,13 @@ let main (config : Config.t) interface port no_tls base_url single () =
        router
          [
            get "/favicon.ico" not_found;
+           get "/static/push_service.bc.js" (fun req ->
+               let open Lwt.Syntax in
+               let+ res =
+                 from_filesystem "www/static" "push_service.bc.js" req
+               in
+               Dream.add_header res "Service-Worker-Allowed" "/";
+               res);
            get "/static/**" @@ static "www/static";
            scope "/" [ sql_sessions ]
              [
@@ -107,6 +114,7 @@ let main (config : Config.t) interface port no_tls base_url single () =
                       the routes and group them in sub-scopes at some point.
                       Maybe if we migrate to vif one day ? *)
                    get "/token" @@ Api.Common.get_token ~config;
+                   get "/app-server-key" @@ Api.Push.get_key config;
                    post "/user/new" @@ Api.User.signup ~config;
                    post "/user/signin" @@ Api.User.sign_in ~config;
                    get "/user/signout" @@ Api.User.sign_out ~config;

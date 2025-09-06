@@ -75,3 +75,5 @@ let from_req req = Option.get_exn_or "No field state." @@ Dream.field req field
 
 let valid_invite t code =
   match t.invite_code with None -> true | Some c -> String.equal c code
+
+let public_push_key () = Push_server_keys.public ()

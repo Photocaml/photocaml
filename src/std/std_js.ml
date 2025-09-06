@@ -32,3 +32,18 @@ module Hashtbl = struct
     Hashtbl.remove t k;
     v
 end
+
+module Base64 = struct
+  include Base64
+
+  let to_base64url v =
+    String.replace ~sub:"+" ~by:"-" v |> String.replace ~sub:"/" ~by:"_"
+
+  let from_base64url v =
+    String.replace ~sub:"-" ~by:"+" v |> String.replace ~sub:"_" ~by:"/"
+
+  let remove_padding v =
+    String.chop_suffix ~suf:"=" v |> Option.get_or ~default:v
+
+  let add_padding v = if String.suffix ~suf:"=" v then v else v ^ "="
+end

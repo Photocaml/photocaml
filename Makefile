@@ -13,21 +13,21 @@ build-watch:
 	dune build @photocaml @ocaml-index --watch
 
 killall:
-	killall photocaml.exe || true
+	killall -SIGKILL photocaml.exe || true
 
 start: killall
-	./photocaml.exe --interface=0.0.0.0 --log-level=debug  &
+	./photocaml.exe --interface=0.0.0.0 --no-tls --log-level=debug  &
 
 serve: start
 	fswatch -o ./photocaml.exe www/static/** www -l 1 | xargs -L1 bash -c \
-	"killall photocaml.exe || true; \
-	(CAQTI_DEBUG_PARAM=true ./photocaml.exe --interface=0.0.0.0 --log-level=debug || true) &"
+	"killall -SIGKILL photocaml.exe || true; \
+	(CAQTI_DEBUG_PARAM=true ./photocaml.exe --interface=0.0.0.0 --no-tls --log-level=debug || true) &"
 
 clean-test-caches:
 	rm -rf data/db.sqlite cache
 
 run-full-scan-test: clean-test-caches
-	dune exec src/bin/photocaml.exe -- scan --log-level=debug
+	dune exec src/bin/photocaml.exe -- scan
 
 docker-build:
 	docker build .

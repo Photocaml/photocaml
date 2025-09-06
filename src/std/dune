@@ -1,7 +1,7 @@
 (library
  (name std_js)
  (modules std_js)
- (libraries containers))
+ (libraries containers base64))
 
 (library
  (name std)

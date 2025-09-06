@@ -9,3 +9,9 @@
  (mode
   (promote (until-clean)))
  (files %{project_root}/src/server/client-js/all-pages/*.{js,css}))
+
+(copy_files
+ (alias all-static)
+ (mode
+  (promote (until-clean)))
+ (files %{project_root}/src/server/client-js/push_service/*.{js,css}))
