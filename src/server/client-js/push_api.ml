@@ -60,4 +60,7 @@ end
 
 module Ev = struct
   let push : Push_message_data.t Ev.type' = Ev.Type.create (Jstr.v "push")
+
+  let push_subscription_change : Ev.void =
+    Ev.Type.void (Jstr.v "pushsubscriptionchange")
 end
