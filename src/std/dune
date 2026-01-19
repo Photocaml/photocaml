@@ -6,6 +6,6 @@
 (library
  (name std)
  (modules :standard \ std_js)
- (libraries std_js fpath dream mirage-crypto-rng.unix uuidm argon2 conan conan-unix))
+ (libraries miou lwt std_js fpath mirage-crypto-rng.unix uuidm argon2 conan conan-unix))
 
 (copy_files %{project_root}/tools/conan_db/conan_tree.ml)
