@@ -1,0 +1,12 @@
+; DO NOT EDIT (unless you know what you are doing)
+;
+; This subdirectory is a git "subrepo", and this file is maintained by the
+; git-subrepo command. See https://github.com/ingydotnet/git-subrepo#readme
+;
+[subrepo]
+	remote = git@github.com:robur-coop/vif.git
+	branch = master
+	commit = c4c707985246775562aaac65724736ef40d47483
+	parent = f13b8c6f8744c663ddb9605000a47c259e191eab
+	method = merge
+	cmdver = 0.4.5
