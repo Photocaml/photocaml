@@ -1,4 +1,4 @@
 (library
  (name config)
  (flags :standard -open Std)
- (libraries std dream toml))
+ (libraries logs std toml))
