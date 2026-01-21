@@ -1,8 +1,6 @@
 module S = Session
 open Model
-open Lwt_result.Syntax
-
-let log = Config.sub_log "photocaml.api.comment"
+module Log = (val Config.sub_log "photocaml.api.comment")
 
 let pp_fields fmt (fields : (string * string) list) =
   let open Format in
@@ -64,7 +62,7 @@ let post ~config request =
           ("f_share_key", share_key);
           ("f_username", username);
         ] ->
-        log.debug (fun log ->
+        Log.debug (fun log ->
             log
               "Post:\n\
                share_key = %S\n\
@@ -80,7 +78,7 @@ let post ~config request =
           (post config request ~body ~username ~share_key ~album_key)
         @@ Uuidm.of_string item_key
     | `Ok l ->
-        log.debug (fun log ->
+        Log.debug (fun log ->
             log "Post: unexpected post fields:\n%a" pp_fields l);
         Lwt_result.ok @@ Dream.empty `Bad_Request
     | _ -> Lwt_result.ok @@ Dream.empty `Bad_Request
@@ -88,10 +86,10 @@ let post ~config request =
   match result with
   | Ok r -> Lwt.return r
   | Error (`Share_key_does_not_exists | `No_key_in_session) ->
-      log.error (fun log -> log "Failed to get or verify share key.");
+      Log.err (fun log -> log "Failed to get or verify share key.");
       Dream.empty `Unauthorized
   | Error (#Caqti_error.call_or_retrieve as err) ->
-      log.error (fun log -> log "Caqti error: %a" Caqti_error.pp err);
+      Log.err (fun log -> log "Caqti error: %a" Caqti_error.pp err);
       Dream.empty `Bad_Request
   | Error `Bad_Request -> Dream.empty `Bad_Request
 
@@ -155,7 +153,7 @@ let live_stream request user initial_messages kind =
       [
         Dream.receive websocket;
         (let+ () = Lwt_unix.sleep 5. in
-         log.debug (fun l -> l "[SEC][WS] Token check timeout.");
+         Log.debug (fun l -> l "[SEC][WS] Token check timeout.");
          None);
       ]
   in
@@ -165,7 +163,7 @@ let live_stream request user initial_messages kind =
          (Dream.verify_csrf_token request)
   with
   | `Expired _ | `Invalid | `Wrong_session ->
-      log.debug (fun l -> l "Closing websocket");
+      Log.debug (fun l -> l "Closing websocket");
       Dream.close_websocket websocket
   | `Ok ->
       let messages_stream, push_message = Lwt_stream.create () in
@@ -226,11 +224,10 @@ let live_stream request user initial_messages kind =
                  Jsont_bytesrw.encode_string Messages.Comment.update_jsont
                    message
                  |> Result.map_err (fun err ->
-                        log.error (fun l ->
-                            l "Failed to serialize message: %S" err))
+                     Log.err (fun l -> l "Failed to serialize message: %S" err))
                  |> Result.map_or ~default:Lwt.return_unit (fun mess ->
-                        log.debug (fun l -> l "Sending message: %S" mess);
-                        Dream.send websocket mess))
+                     Log.debug (fun l -> l "Sending message: %S" mess);
+                     Dream.send websocket mess))
                messages_stream);
           ]
       in
@@ -286,7 +283,7 @@ let react config request album_or_share user () =
     (*TODO: handle more emojis*)
     Lwt_result.ok (Dream.empty `Bad_Request)
   else (
-    log.info (fun l -> l "emoji: %s" emoji);
+    Log.info (fun l -> l "emoji: %s" emoji);
     let* _ =
       Model.Comment.update_reaction config request album share item user emoji
     in

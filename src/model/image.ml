@@ -3,6 +3,8 @@ include Types.Item
 
 let log = Config.sub_log "photocaml.model.image"
 
+module Log = (val log)
+
 (** An item [t] is "local" if its [primary_album] is local and has the same
     (local) owner as [t].*)
 let is_local' (album : Album.t) ~(item_owner : Account.t) =
@@ -52,20 +54,20 @@ let add_local_image_to_album db image =
     Option.get_exn_or "local files should have a  path in library"
       image.source.path_in_library
   in
-  log.debug (fun log ->
+  Log.debug (fun log ->
       log "Image.path_in_data = %S" @@ Fpath.to_string path_in_library);
   let album_path_in_library = Fpath.parent path_in_library in
-  log.debug (fun log ->
+  Log.debug (fun log ->
       log "Image.path_in_data = %a\nAlbum.path_inlibrary = %a" Fpath.pp
         path_in_library Fpath.pp album_path_in_library);
   let open Lwt_result.Syntax in
   let* album = Schemas.Album.find_by_path db album_path_in_library in
   match album with
   | Some album ->
-      log.debug (fun log -> log "Found album");
+      Log.debug (fun log -> log "Found album");
       add_image_to_album db album image |> Lwt_result.map ignore
   | None ->
-      log.debug (fun log ->
+      Log.debug (fun log ->
           log "Not found album %S" @@ Fpath.to_string album_path_in_library);
       Lwt_result.return ()
 
@@ -79,10 +81,10 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
   in
   match img with
   | Ok (Some t) ->
-      log.debug (fun log -> log "Image already in db\n");
+      Log.debug (fun log -> log "Image already in db\n");
       Lwt_result.return t
   | Ok None -> (
-      log.debug (fun log -> log "Image not yet in db\n");
+      Log.debug (fun log -> log "Image not yet in db\n");
       let* metadata = Metadata.read path in
       match metadata with
       | Error _ -> Lwt_result.fail `No_metadata
@@ -116,7 +118,7 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
           in
           let open Lwt_result.Syntax in
           let* img =
-            Utils.Error_handling.lwt_log_caqti_error log @@ insert db img
+            Utils.Error_handling.log_caqti_error log @@ insert db img
           in
           let+ () = add_local_image_to_album db img in
           img)
@@ -175,10 +177,10 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
     match album with
     | None -> Lwt_result.return (-1)
     | Some { Types.Album.id; _ } ->
-        log.info (fun l -> l "Inserting items_of_album %i %i" id item.id);
+        Log.info (fun l -> l "Inserting items_of_album %i %i" id item.id);
         Schemas.Items_of_album.(insert db { album_id = id; item_id = item.id })
   in
-  log.info (fun l -> l "New row: %i" i);
+  Log.info (fun l -> l "New row: %i" i);
   item
 
 let owned_by_user ?not_in ?limit (user : Account.t) db =

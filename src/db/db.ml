@@ -1,7 +1,5 @@
 module Schema = Schemas.Tables
-
-let log = Config.sub_log "database"
-
+module Log = (val Config.sub_log "database")
 open Lwt_result.Syntax
 open Lwt.Infix
 
@@ -28,7 +26,7 @@ let with_foreign_keys_off db f x =
 let get_schema_version (module Db : Caqti_lwt.CONNECTION) =
   let* is_empty =
     let+ num_tables = Db.find count_tables () in
-    log.debug (fun log -> log "Found %i tables" num_tables);
+    Log.debug (fun log -> log "Found %i tables" num_tables);
     num_tables = 0
   in
   if not is_empty then
@@ -37,7 +35,7 @@ let get_schema_version (module Db : Caqti_lwt.CONNECTION) =
   else Lwt.return (Ok 0)
 
 let migrate_from config (module Db : Caqti_lwt.CONNECTION) i =
-  log.info (fun log -> log "Migrating to schema version %i" (i + 1));
+  Log.info (fun log -> log "Migrating schema version %i" (i + 1));
   let mk_query s = Caqti_request.Infix.(Caqti_type.(unit ->. unit)) s in
   try%lwt
     let migration =
@@ -75,7 +73,7 @@ let backup_db ~file = !backup_db_sqlite3_forward file
    [x] use a transaction to keep the db in a working state *)
 let initialize_or_migrate_db config ~file (module Db : Caqti_lwt.CONNECTION) =
   (let* version = get_schema_version (module Db) in
-   log.info (fun log ->
+   Log.info (fun log ->
        log "Expected/Current schema version %i/%i" Schema.version version);
    let rec apply_migration i () =
      if i < Schema.version then
@@ -90,15 +88,13 @@ let initialize_or_migrate_db config ~file (module Db : Caqti_lwt.CONNECTION) =
        (module Db)
        Db.with_transaction (apply_migration version))
   |> Lwt_result.map_error (fun err ->
-         log.error (fun log ->
-             log "An error occurred while migrating the database %a"
-               Caqti_error.pp err);
+      Log.err (fun log ->
+          log "An error occurred while migrating the database %a" Caqti_error.pp
+            err);
          err)
 
 let log_error err =
-  log.warning (fun log -> log "Request failed:\n%a" Caqti_error.pp err)
-
-let log_error_lwt err = Lwt.return @@ log_error err
+  Log.warn (fun log -> log "Request failed:\n%a" Caqti_error.pp err)
 
 let init config (module Db : Caqti_lwt.CONNECTION) =
   let%lwt _ = set_foreign (module Db) `On in
@@ -115,7 +111,7 @@ let connect_pool (config : Config.t) =
   match Caqti_lwt_unix.connect_pool ~pool_config parsed_uri with
   | Ok pool -> pool
   | Error err ->
-      log.error (fun log ->
+      Log.err (fun log ->
           log "Failed to establish database connection: %a" Caqti_error.pp err);
       raise @@ Caqti_error.Exn err
 

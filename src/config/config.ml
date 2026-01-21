@@ -33,7 +33,9 @@ let initial =
 
 let cache_file_permissions = 0o640
 let cache_dir_permissions = 0o750
-let sub_logs : (Logs.level option * Logs.src) list ref = ref []
+
+let sub_logs : (Logs.level option * Logs.src) list ref =
+  ref [ (None, Vif_core.src) ]
 
 let sub_log ?doc ?level name =
   let src = Logs.Src.create ?doc name in
@@ -45,6 +47,7 @@ module Log = (val sub_log "photocaml.config")
 
 let make log_level seed library_folder =
   let () = Uuidm.init ?seed () in
+  (* we probably need to set the log reporter here *)
   Logs.set_level ~all:true (Some log_level);
   List.iter !sub_logs ~f:(fun (level, src) -> Logs.Src.set_level src level);
   { initial with log_level; seed; library_folder }

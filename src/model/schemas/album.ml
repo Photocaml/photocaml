@@ -1,6 +1,5 @@
 open Types.Album
-
-let log = Config.sub_log "photocaml.model.album"
+module Log = (val Config.sub_log "photocaml.model.album")
 
 module Schema = struct
   (* Only local albums must have a unique name. We use a hack to enforce tht

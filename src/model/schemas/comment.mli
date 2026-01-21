@@ -1,7 +1,4 @@
 open Types.Comment
-
-val log : Dream.sub_log
-
 module Schema : Table_intf.Schema
 
 val insert :

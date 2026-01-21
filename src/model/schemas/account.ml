@@ -1,6 +1,5 @@
 open Types.Account
-
-let log = Config.sub_log "photocaml.model.account"
+module Log = (val Config.sub_log "photocaml.model.account")
 
 type with_password = { account : t; password : Argon2.ID.encoded option }
 

@@ -3,6 +3,8 @@ include Types.Album
 
 let log = Config.sub_log "photocaml.model.album"
 
+module Log = (val log)
+
 let validate_album_name name =
   (* TODO we are better than that. *)
   (not (String.contains name '/'))
@@ -15,12 +17,12 @@ let insert ~owner ?path_in_library ~is_local ~parent_id ~device_id ~uuid ~name
   if validate_album_name name then
     let kind = Primary in
     let featured_item_id = None in
-    Utils.Error_handling.lwt_log_caqti_error log
+    Utils.Error_handling.log_caqti_error log
     @@ insert db ~uuid ~owner ~is_local ~kind ~parent_id ~device_id ~name
          ~description ~featured_item_id ~path_in_library
   else (
-    log.info (fun log -> log "Invalid album name %S" name);
-    Lwt_result.fail `Invalid_name)
+    Log.info (fun log -> log "Invalid album name %S" name);
+    Error `Invalid_name)
 
 let find_by_uuid = find_by_uuid
 let device_album_name ~device_name = Printf.sprintf "My %s" device_name
@@ -53,12 +55,12 @@ let create_device_album config ~device_name ~device_id (owner : Account.t) db =
 let for_local_path ~(config : Config.t) (owner : Account.t) path db =
   let open Lwt.Syntax in
   let path_in_library = Config.path_in_library ~config path in
-  Utils.Error_handling.lwt_log_caqti_error log
+  Utils.Error_handling.log_caqti_error log
   @@
   let* album = find_by_path db path_in_library in
   match album with
   | Ok (Some album) ->
-      log.info (fun log ->
+      Log.info (fun log ->
           log "Album already %a in Db" Fpath.pp path_in_library);
       Lwt_result.return album
   | Ok None ->
@@ -75,6 +77,6 @@ let for_local_path ~(config : Config.t) (owner : Account.t) path db =
       let+ () = Share.insert ~key ~name:None ~album db in
       album
   | Error err ->
-      log.error (fun log ->
+      Log.err (fun log ->
           log "Cannot fetch album %a in Db" Fpath.pp path_in_library);
       raise @@ Caqti_error.Exn err

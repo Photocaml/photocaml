@@ -1,4 +1,4 @@
-let log = Config.sub_log "photocaml.model.image"
+module Log = (val Config.sub_log "photocaml.model.image")
 
 module Schema = struct
   let table_v1 =

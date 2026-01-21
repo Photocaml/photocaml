@@ -10,7 +10,7 @@ let with_device_info request f =
       match%lwt Dream.upload request with
       | Some (Some "device_id", None, _headers) ->
           let* device_id = Api.Common.Multipart.get_current_part request in
-          log.info (fun l ->
+          Log.info (fun l ->
               l "Device name: %S and id: %s" device_name device_id);
           Option.map_or ~default:(Dream.empty `Bad_Request) (f ~device_name)
             (Uuidm.of_string device_id)
@@ -33,7 +33,7 @@ let get_or_create_device_album config request owner ~device_name ~device_id =
     Dream.sql request (Model.Album.find_device_album ~device_id owner)
   with
   | Ok (Some album) ->
-      log.info (fun log ->
+      Log.info (fun log ->
           log "Found existing device album %S (%a)" device_name Uuidm.pp
             album.uuid);
       Lwt_result.return album
@@ -43,20 +43,8 @@ let get_or_create_device_album config request owner ~device_name ~device_id =
          the application and a new device id was generated. That user probably
          wants to continue uploading to the same album. Ideally this should be
          an option of the client. *)
-      begin
-        match%lwt
-          Dream.sql request
-            (Model.Album.find_device_albums_by_name ~device_name owner)
-        with
-        | Ok (album :: _) ->
-            log.info (fun log -> log "Reusing album %S" album.name);
-            Dream.sql request (Model.Album.update_device_id ~device_id album)
-            |> Lwt_result.map (fun () -> album)
-        | _ ->
-            log.info (fun log -> log "Create new device album %S" device_name);
-            Dream.sql request
-              (Model.Album.create_device_album config ~device_name ~device_id
-                 owner)
+          Log.info (fun log -> log "Reusing album %S" album.name);
+          Log.info (fun log -> log "Create new device album %S" device_name);
       end
 
 (*
@@ -81,7 +69,7 @@ let upload ~config request =
       in
       match album with
       | Error _ ->
-          log.error (fun log -> log "Failed to find or create device album");
+          Log.error (fun log -> log "Failed to find or create device album");
           Dream.empty `Internal_Server_Error
       | Ok album ->
           (* TODO prevent duplicates ! *)

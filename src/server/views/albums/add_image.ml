@@ -1,8 +1,7 @@
 open! Model
 open! Lwt_result.Syntax
 open Common
-
-let log = Config.sub_log "photocaml.view.album.add"
+module Log = (val Config.sub_log "photocaml.view.album.add")
 
 let route (album : Album.t) =
   Format.sprintf "/album/%s/add" (Uuidm.to_string album.uuid)
@@ -50,7 +49,7 @@ let html config request ~offset user album ~already_selected_images =
   let* images =
     Dream.sql request (Image.owned_by_user user ~offset ~limit ~not_in:album)
   in
-  log.error (fun l -> l "%i IMAGES" (List.length images));
+  Log.error (fun l -> l "%i IMAGES" (List.length images));
   let images =
     List.rev_map images ~f:(Gallery.prepare_image ~comment_count:0 ~config)
   in

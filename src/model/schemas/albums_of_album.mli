@@ -1,5 +1,3 @@
-val log : Dream.sub_log
-
 type t = { parent_id : int; child_id : int }
 
 module Schema : Table_intf.Schema

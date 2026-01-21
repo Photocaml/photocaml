@@ -1,6 +1,5 @@
 open Types.Album
 
-val log : Dream.sub_log
 val t : t Caqti_type.t
 
 module Schema : Table_intf.Schema

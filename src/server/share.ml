@@ -6,11 +6,8 @@ let handler_og config request =
   let open Lwt_result.Syntax in
   Lwt_result.get_or_s ~default:(Dream.empty `Not_Found)
   @@
-  let () = log.error (fun log -> log "1") in
   let* share = Api.Decode_params.share request () in
-  let () = log.error (fun log -> log "2") in
   let* item = Api.Decode_params.item request () in
-  let () = log.error (fun log -> log "3") in
   let* is_item_of_share =
     Dream.sql request (Model.Image.is_image_of_share ~image_id:item.id share)
   in
@@ -34,14 +31,14 @@ let handler ~config (request : Dream.request) =
   | Ok (Some share) -> (
       (* We add the share key to the session *)
       let key = Uuidm.to_string share_key in
-      log.debug (fun log -> log "Adding share key to session %s" key);
+      Log.debug (fun log -> log "Adding share key to session %s" key);
       let session = Session.of_request request in
       let%lwt () = Session.add_share session ~share_key:key in
       match%lwt
         Dream.sql request @@ Model.Image.images_of_share ~key:share_key
       with
       | Ok images ->
-          log.info (fun log ->
+          Log.info (fun log ->
               log "Found images: %S"
               @@ String.concat ~sep:"; "
                    (List.map ~f:(fun i -> i.Model.Image.source.filename) images));
@@ -60,6 +57,6 @@ let handler ~config (request : Dream.request) =
           Views.Album.show_images config ?item_key ~all_comments request
             (Share share) images
       | Error err ->
-          log.error (fun log -> log "Oups: %a" Caqti_error.pp err);
+          Log.err (fun log -> log "Oups: %a" Caqti_error.pp err);
           Dream.not_found request)
   | _ -> Dream.not_found request

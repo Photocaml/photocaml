@@ -1,7 +1,6 @@
 include Types.Comment
 open Schemas.Comment
-
-let log = Config.sub_log "model"
+module Log = (val Config.sub_log "model")
 
 module Publication = Hermes.Make_publication (struct
   module Key = Int

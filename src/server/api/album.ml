@@ -1,6 +1,5 @@
 open Model
-
-let log = Config.sub_log "photocaml.api.album"
+module Log = (val Config.sub_log "photocaml.api.album")
 
 let with_album (request : Dream.request) f =
   match%lwt Decode_params.album request () with
@@ -50,7 +49,7 @@ let upload_image ~config request user album =
   match%lwt Dream.upload request with
   | Some (Some "dream.csrf", None, _headers) -> begin
       let* token = Common.Multipart.get_current_part request in
-      log.info (fun log -> log "Received token %s" token);
+      Log.info (fun log -> log "Received token %s" token);
       match%lwt Dream.verify_csrf_token request token with
       | `Ok -> get_images ()
       | _ -> Dream.empty `Unauthorized

@@ -2,8 +2,7 @@ module Account = Model.Account
 module Album = Model.Album
 module User = Model.User
 module Image = Model.Image
-
-let log = Config.sub_log "photocaml.api.common"
+module Log = (val Config.sub_log "photocaml.api.common")
 
 let get_token ~config:_ request =
   Dream.empty
@@ -72,7 +71,7 @@ module Multipart = struct
     in
     match%lwt Dream.upload request with
     | Some (_form_field_name, Some filename, headers) -> (
-        log.debug (fun l -> l "Receiving image %S" filename);
+        Log.debug (fun l -> l "Receiving image %S" filename);
         let is_image =
           List.assoc_opt ~eq:String.equal "Content-Type" headers
           |> Option.map_or ~default:false (String.equal "image/jpeg")
@@ -91,7 +90,7 @@ module Multipart = struct
         if not is_image then Lwt.return `Bad_Request
         else if existing_image_with_same_name && Equal.poly dedup_strategy Skip
         then begin
-          log.info (fun l -> l "Skipping duplicate %S" original_name);
+          Log.info (fun l -> l "Skipping duplicate %S" original_name);
           Lwt.return `OK
         end
         else
@@ -105,7 +104,7 @@ module Multipart = struct
                 let* metadata = Model.Metadata.read temp_file in
                 match metadata with
                 | Error _ ->
-                    log.error (fun l ->
+                    Log.err (fun l ->
                         l "Could not process metadata for file %a" Fpath.pp
                           temp_file);
 
@@ -138,12 +137,12 @@ module Multipart = struct
                     Lwt.return
                     @@ Files.Process_queue.push (Initial_processing id)
                          (fun () ->
-                           log.debug (fun l ->
+                           Log.debug (fun l ->
                                l "Processing img %S" img.source.filename);
                            let* img =
                              Files.Process.on_upload ~config temp_file img
                            in
-                           log.debug (fun l ->
+                           Log.debug (fun l ->
                                l "Updating DB for img %S" img.source.filename);
                            let+ _ =
                              (* TODO FIXME should this query fail after the
@@ -152,7 +151,7 @@ module Multipart = struct
                                  Schemas.Item.update db img)
                              |> Utils.Error_handling.lwt_log_caqti_error log
                            in
-                           log.debug (fun l ->
+                           Log.debug (fun l ->
                                l "Finished processing img %S"
                                  img.source.filename);
                            ())

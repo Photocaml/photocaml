@@ -44,8 +44,7 @@
   !!!!
 *)
 
-let log = Config.sub_log "photocaml.files.paths"
-
+module Log = (val Config.sub_log "photocaml.files.paths")
 module Image = Model.Image
 
 module Managed = struct
@@ -135,7 +134,7 @@ let source_when_ready ~config (item : Image.t) =
     with
     | None -> Lwt.return_unit
     | Some waiter ->
-        log.debug (fun log ->
+        Log.debug (fun log ->
             log "Waiting for the initial processing to finish.");
         waiter
   in

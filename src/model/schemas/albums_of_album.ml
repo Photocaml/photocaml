@@ -1,4 +1,4 @@
-let log = Config.sub_log "photocaml.model.albums_of_albums"
+module Log = (val Config.sub_log "photocaml.model.albums_of_albums")
 
 type t = { parent_id : int; child_id : int }
 

@@ -1,6 +1,5 @@
 open Model
-
-let log = Config.sub_log "photocaml.cache"
+module Log = (val Config.sub_log "photocaml.cache")
 
 (* todo: factor these in utils *)
 let full_size ~(config : Config.t) image =
@@ -42,7 +41,7 @@ let warmup (item : Image.t) (variant : Paths.Variant.t)
         let promise, resolve = Lwt.wait () in
         Hashtbl.add now_warming key promise;
         let name = Fpath.basename path_in_cache in
-        log.info (fun log -> log "Creating %S in cache" name);
+        Log.info (fun log -> log "Creating %S in cache" name);
         let+ () = make path_in_cache in
         Hashtbl.remove now_warming key;
         Lwt.wakeup_later resolve ())
@@ -59,7 +58,7 @@ let tiles ~config item dir =
 let get ~config (item : Image.t) variant =
   let open Paths in
   let* source = source_when_ready ~config item in
-  log.debug (fun l -> l "Source ready for %S" item.source.filename);
+  Log.debug (fun l -> l "Source ready for %S" item.source.filename);
   (* Source and Full variants should be ready once the initial processing
      finished, they are not dynamically cached because their creation process is
      quite slow. *)

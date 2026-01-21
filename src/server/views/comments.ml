@@ -1,6 +1,5 @@
 open Common
-
-let log = Config.sub_log "photocaml.views.comment"
+module Log = (val Config.sub_log "photocaml.views.comment")
 
 let placeholders =
   [|
@@ -150,7 +149,7 @@ let html_to_string html = Format.asprintf "%a" (Tyxml.Html.pp ()) html
 
 let show request =
   let item_key = Dream.param request "item_key" in
-  log.debug (fun log -> log "Item key is %S" item_key);
+  Log.debug (fun log -> log "Item key is %S" item_key);
   match Uuidm.of_string item_key with
   | None -> Dream.empty `Bad_Request
   | Some uuid ->

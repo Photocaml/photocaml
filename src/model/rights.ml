@@ -1,3 +1,4 @@
+module Log = (val Config.sub_log "photocaml.model.rights")
 (** Content have different granularity:
     - an [item] is a single photo or video of note
     - an [album] is a collection of items
@@ -19,7 +20,6 @@
 
     Users can also be admin, that' a special role that allow one to modify other
     users. *)
-let log = Config.sub_log "photocaml.model.rights"
 
 type common = [ `Read | `Edit | `Comment ]
 type collection = [ common | `Edit | `Upload ]
@@ -99,10 +99,10 @@ let check_policy (type b) request user (action : b action) :
             Uuidm.of_string share_key
             |> Option.get_exn_or "Session shares are valid uuids."
           in
-          log.debug (fun log -> log "Share key is %S" share_key);
+          Log.debug (fun log -> log "Share key is %S" share_key);
           match%lwt Dream.sql request (Share.of_key ~share_key:key) with
           | Ok (Some share) -> (
-              log.debug (fun log ->
+              Log.debug (fun log ->
                   log "Looking for item %i in share %S (Album = %S) " item_id
                     share_key share.album.name);
               match%lwt

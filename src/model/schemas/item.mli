@@ -1,5 +1,3 @@
-val log : Dream.sub_log
-
 type t = {
   id : int option;
   uuid : Uuidm.t;

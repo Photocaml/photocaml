@@ -1,6 +1,5 @@
 open Types.Account
 
-val log : Dream.sub_log
 val t : t Caqti_type.t
 
 type with_password = { account : t; password : Argon2.ID.encoded option }

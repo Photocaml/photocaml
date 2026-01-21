@@ -1,6 +1,5 @@
 include Types.Metadata
-
-let log = Config.sub_log "photocaml.metadata"
+module Log = (val Config.sub_log "photocaml.metadata")
 
 let orientation_to_string =
   (* https://stackoverflow.com/a/40055711 *)
@@ -110,7 +109,7 @@ let from_exiftool_csv s =
     let height = String.Map.find "ImageHeight" exif |> int_of_string in
     Ok { width; height; angle = orientation_ exif; exif }
   with Invalid_argument _ | Not_found ->
-    log.error (fun log -> log "Failed to parse metadata from exiftool.\n%s" s);
+    Log.err (fun log -> log "Failed to parse metadata from exiftool.\n%s" s);
     Error s
 
 let exiftool_command source =
@@ -149,7 +148,7 @@ exif:ComponentsConfiguration=...
       in
       { width; height; angle; exif }
   | _ ->
-      log.error (fun l -> l "Failed to parse magick output:\n%s" s);
+      Log.err (fun l -> l "Failed to parse magick output:\n%s" s);
       None
 
 let read source =

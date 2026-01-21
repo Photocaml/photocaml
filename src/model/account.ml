@@ -2,6 +2,9 @@ include Types.Account
 open Schemas.Account
 
 let log = Config.sub_log "photocaml.model.account"
+
+module Log = (val log)
+
 let default_quota = Mb 4096 (* TODO make configurable*)
 let valid_username_regex = "^[a-zA-Z0-9_\\-]{3,15}$"
 
@@ -73,7 +76,7 @@ let create ~config db ?(active = true) ~username ~local ~is_admin ~email
     create db ~uuid ~active ~username ~is_local:local ~is_admin ~password ~email
       ~email_verified ~date_created ~quota:default_quota
   in
-  log.info (fun log -> log "Successfully created new user: %S" user.username);
+  Log.info (fun log -> log "Successfully created new user: %S" user.username);
   user
 
 let change_password user ~password db =

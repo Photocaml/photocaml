@@ -1,4 +1,4 @@
-let log = Config.sub_log ~level:`Info "photocaml.hermes"
+module Log = (val Config.sub_log ~level:Info "photocaml.hermes")
 
 module type Publication_desc = sig
   module Key : Hashtbl.SeededHashedType
@@ -36,7 +36,7 @@ module Make_publication (Desc : Publication_desc) :
 
     let subscribe (key : Desc.Key.t) (f : Desc.t -> unit) =
       incr sub_count;
-      log.info (fun l -> l "New %S subscriber #%i" Desc.name !sub_count);
+      Log.info (fun l -> l "New %S subscriber #%i" Desc.name !sub_count);
       let subscribers =
         match H.find_opt subscriptions key with
         | Some subs -> subs
@@ -49,7 +49,7 @@ module Make_publication (Desc : Publication_desc) :
       (key, !sub_count)
 
     let unsubscribe (key, id) =
-      log.info (fun l ->
+      Log.info (fun l ->
           l "Unsubscribe subscriber #%i from  %S" !sub_count Desc.name);
       let empty =
         H.find_opt subscriptions key
@@ -64,18 +64,17 @@ module Make_publication (Desc : Publication_desc) :
       if empty then H.remove subscriptions key
 
     let post key v =
-      log.debug (fun l -> l "New message posted. Beginning dispatch.");
+      Log.debug (fun l -> l "New message posted. Beginning dispatch.");
       H.find_opt subscriptions key
       |> Option.iter (fun subscribers ->
-             log.debug (fun l ->
-                 l "Pushing new message to %i subscribers"
-                   (Hashtbl.length subscribers));
-             Hashtbl.iter
-               (fun i f ->
-                 log.debug (fun l ->
-                     l "Pushing new message to subscriber #%i" i);
-                 f v)
-               subscribers)
+          Log.debug (fun l ->
+              l "Pushing new message to %i subscribers"
+                (Hashtbl.length subscribers));
+          Hashtbl.iter
+            (fun i f ->
+              Log.debug (fun l -> l "Pushing new message to subscriber #%i" i);
+              f v)
+            subscribers)
   end
 
   let () =

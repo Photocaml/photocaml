@@ -1,6 +1,5 @@
 module S = Session
-
-let log = Dream.sub_log "photocaml.api.comment"
+module Log = (val Dream.sub_log "photocaml.api.comment")
 
 let pp_fields fmt (fields : (string * string) list) =
   let open Format in
@@ -19,12 +18,12 @@ let signup ~config request =
           ("f_username", username);
         ] ->
         (* TODO *)
-        log.info (fun log ->
+        Log.info (fun log ->
             log ~request "New account: %S %S" username
               (String.make (String.length password) '*'));
         Lwt_result.ok @@ Dream.empty `Unauthorized
     | `Ok l ->
-        log.debug (fun log ->
+        Log.debug (fun log ->
             log "Post: unexpected post fields:\n%a" pp_fields l);
         Lwt_result.ok @@ Dream.empty `Bad_Request
     | _ -> Lwt_result.ok @@ Dream.empty `Bad_Request
@@ -32,10 +31,10 @@ let signup ~config request =
   match result with
   | Ok r -> Lwt.return r
   | Error (`Share_key_does_not_exists | `No_key_in_session) ->
-      log.error (fun log -> log "Failed to get or verify share key.");
+      Log.err (fun log -> log "Failed to get or verify share key.");
       Dream.empty `Unauthorized
   | Error (#Caqti_error.call_or_retrieve as err) ->
-      log.error (fun log -> log "Caqti error: %a" Caqti_error.pp err);
+      Log.err (fun log -> log "Caqti error: %a" Caqti_error.pp err);
       Dream.empty `Bad_Request
 
 let sign_in ~config:_ request =
@@ -59,16 +58,16 @@ let sign_in ~config:_ request =
           let* () = Session.renew_session_after_login request account in
           Dream.redirect ~status:`See_Other request "/"
       | Error `Incorrect_password ->
-          log.info (fun log -> log "Wrong password");
+          Log.info (fun log -> log "Wrong password");
           Dream.empty `Unauthorized
       | _ ->
-          log.info (fun log -> log "Bad form fields");
+          Log.info (fun log -> log "Bad form fields");
           Dream.empty `Unauthorized)
   | `Invalid_token _ ->
-      log.info (fun log -> log "Invalid CSRF token");
+      Log.info (fun log -> log "Invalid CSRF token");
       Dream.empty `Bad_Request
   | _ ->
-      log.info (fun log -> log "Bad form fields");
+      Log.info (fun log -> log "Bad form fields");
       Dream.empty `Bad_Request
 
 let sign_out ~config:_ request =
