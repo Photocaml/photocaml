@@ -10,7 +10,7 @@ module Metadata = struct
 end
 
 module Account = struct
-  type quota = Unlimited | Mb of int
+  type quota = Unlimited | Mb of int [@@deriving jsont]
 
   (* TODO Split id / infos ?*)
   type t = {
@@ -25,6 +25,7 @@ module Account = struct
     date_created : float;
     quota : quota;
   }
+  [@@deriving jsont]
 end
 
 module Album = struct
@@ -98,7 +99,9 @@ end
 
 module User = struct
   type anon = { id : string; username : string; shares : String.Set.t }
-  type id = Anonymous of anon | Registered of Account.t
+  [@@deriving jsont]
+
+  type id = Anonymous of anon | Registered of Account.t [@@deriving jsont]
   type t = { id : id }
 
   let username = function
@@ -106,7 +109,17 @@ module User = struct
 
   let encode t = Marshal.to_string t []
   let decode s : t = Marshal.from_string s 0
-  let field : id Dream.field = Dream.new_field ~name:"user" ()
+end
+
+module Session = struct
+  type payload = A of User.anon | R of int [@@deriving jsont]
+
+  type t = {
+    id : string;
+    label : string;
+    expires_at : float;
+    payload : payload;
+  }
 end
 
 module Comment = struct

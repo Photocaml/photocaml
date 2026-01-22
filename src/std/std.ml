@@ -27,32 +27,26 @@ module Fpath = struct
     List.fold_left ~init:root ~f:Fpath.add_seg segs |> Fpath.normalize
 
   let cwd () = Sys.getcwd () |> Fpath.v
-end
-
-module Lwt_result = struct
-  include Lwt_result
-
-  let get_or_s ~default t =
-    Lwt.bind t @@ function Ok v -> Lwt.return v | Error _ -> default
-
-  let get_or ~default t =
-    Lwt.bind t @@ function Ok v -> v | Error _ -> default
-
-  let tee f t =
-    Lwt_result.map
-      (fun t ->
-        f t;
-        t)
-      t
-
-  module Syntax = struct
-    include Syntax
-
-    let ( let- ) t f = tee f t
-  end
+  let to_quoted_string t = Filename.quote (to_string t)
 end
 
 module Uuidm = struct
   include Uuidm
   include Uuid
+
+  let jsont =
+    Jsont.map ~dec:Uuidm.unsafe_of_binary_string ~enc:Uuidm.to_binary_string
+      Jsont.string
+end
+
+let tee f v =
+  f v;
+  v
+module Vivif = struct
+  open Vif
+
+  let empty_response error =
+    let open Response.Syntax in
+    let* () = Response.empty in
+    Response.respond error
 end

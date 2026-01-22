@@ -1,4 +1,4 @@
 (library
  (name schemas)
  (flags :standard -open Std)
- (libraries std types re emile dream config messages))
+ (libraries caqti-miou std types re emile config messages))

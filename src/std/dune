@@ -1,11 +1,11 @@
 (library
  (name std_js)
  (modules std_js)
- (libraries containers))
+ (libraries containers base64 jsont))
 
 (library
  (name std)
  (modules :standard \ std_js)
- (libraries miou lwt std_js fpath mirage-crypto-rng.unix uuidm argon2 conan conan-unix))
+ (libraries vif miou std_js caqti fpath mirage-crypto-rng.unix uuidm argon2 conan conan-unix))
 
 (copy_files %{project_root}/tools/conan_db/conan_tree.ml)
