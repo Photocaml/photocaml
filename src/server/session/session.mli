@@ -34,39 +34,43 @@ val get_user :
 
 val user_is_signed_in : t -> bool
 
+type response = (Response.empty, Response.sent, unit) Response.t
+
 val with_session :
   ('a, 'b) Request.t ->
   Server.t ->
   (module Caqti_miou.CONNECTION) ->
-  (t -> (Response.empty, Response.sent, unit) Response.t) ->
-  ( (Response.empty, Response.sent, unit) Response.t,
-    [> Caqti_error.call_or_retrieve ] )
-  result
+  (t -> response) ->
+  (response, [> Caqti_error.call_or_retrieve ]) result
 
 val with_user :
-  fallback:('a -> 'b) -> Context.t -> 'a -> (Types.User.id -> 'b) -> 'b
+  fallback:(Context.t -> ('t, 'v) Request.t -> response) ->
+  Context.t ->
+  ('t, 'v) Request.t ->
+  (Types.User.id -> response) ->
+  response
 
 val handle_with_user :
-  fallback:('a -> 'b) -> Context.t -> 'a -> (Types.User.id -> 'b) -> 'b
+  fallback:(Context.t -> ('t, 'v) Request.t -> response) ->
+  Context.t ->
+  ('t, 'v) Request.t ->
+  (Types.User.id -> response) ->
+  response
 
 val handle_with_user_or_unauthorized :
-  Context.t ->
-  'a ->
-  (Types.User.id -> (Response.empty, Response.sent, unit) Response.t) ->
-  (Response.empty, Response.sent, unit) Response.t
+  Context.t -> _ Request.t -> (Types.User.id -> response) -> response
 
 val handle_with_user_if_authorized :
-  else_:(Context.t -> 'a) ->
+  else_:(Context.t -> ('t, 'v) Request.t -> response) ->
   Context.t ->
-  Context.t ->
+  ('t, 'v) Request.t ->
   'b Model.Rights.action ->
-  ('b Model.Rights.authorized -> 'a) ->
-  'a
+  ('b Model.Rights.authorized -> response) ->
+  response
 
 val handle_with_authorized_user_exn :
   Context.t ->
-  Context.t ->
+  _ Request.t ->
   'a Model.Rights.action ->
-  ('a Model.Rights.authorized ->
-  (Response.empty, Response.sent, unit) Response.t) ->
-  (Response.empty, Response.sent, unit) Response.t
+  ('a Model.Rights.authorized -> response) ->
+  response

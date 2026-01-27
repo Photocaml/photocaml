@@ -3,6 +3,8 @@ open Types.Session
 open Result.Infix
 module Log = (val Config.sub_log "photocaml.session")
 
+type response = (Response.empty, Response.sent, unit) Response.t
+
 let new_id () = Mirage_crypto_rng.generate 24 |> Base64.encode_string
 
 let new_label () =
@@ -93,29 +95,29 @@ let with_session =
         | Ok t -> set_cookie t.id >>= fun () -> f t
       end
 
-let with_user ~fallback context request f =
+let with_user ~fallback context (request : _ Request.t) f =
   let session = Context.session context in
   match get_user context session with
   | Ok user -> f user
-  | Error _ -> fallback request
+  | Error _ -> fallback context request
 
 let handle_with_user ~fallback context request f =
   with_user ~fallback context request f
 
 let handle_with_user_or_unauthorized context request f =
-  let fallback = fun _ -> Vivif.empty_response `Unauthorized in
+  let fallback = fun _ _ -> Vivif.empty_response `Unauthorized in
   with_user ~fallback context request f
 
 let handle_with_user_if_authorized ~else_ context request action f =
   let f user =
-    let check = Model.Rights.check_policy request user action in
+    let check = Model.Rights.check_policy context user action in
     match check with
-    | Error _ | Ok None -> else_ request
+    | Error _ | Ok None -> else_ context request
     | Ok (Some auth_infos) -> f auth_infos
   in
   with_user ~fallback:else_ context request f
 
 let handle_with_authorized_user_exn context request action f =
   handle_with_user_if_authorized
-    ~else_:(fun _ -> Vivif.empty_response `Unauthorized)
+    ~else_:(fun _ _ -> Vivif.empty_response `Unauthorized)
     context request action f
