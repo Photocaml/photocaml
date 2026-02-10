@@ -52,7 +52,7 @@ let make log_level seed library_folder =
   let () = Uuidm.init ?seed () in
   let initial = initial () in
   (* we probably need to set the log reporter here *)
-  Logs.set_level ~all:true (Some Info);
+  Logs.set_level ~all:true (Some log_level);
   Logs.set_reporter @@ Vif.reporter ~sources:None ~ppf:Format.stderr;
   List.iter !sub_logs ~f:(function
     | Some level, src -> Logs.Src.set_level src (Some level)
