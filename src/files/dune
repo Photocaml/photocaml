@@ -1,6 +1,4 @@
 (library
  (name files)
  (flags :standard -open Std)
- (preprocess
-  (pps lwt_ppx))
- (libraries std lwt dream config db session containers-data))
+ (libraries std magic-mime config db session containers-data))

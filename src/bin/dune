@@ -4,9 +4,7 @@
  (promote
   (into ../..))
  (flags :standard -open Std)
- (libraries std cmdliner server files)
- (preprocess
-  (pps lwt_ppx)))
+ (libraries std cmdliner server files))
 
 (alias
  (name photocaml)

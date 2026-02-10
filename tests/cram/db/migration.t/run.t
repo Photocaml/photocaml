@@ -4,15 +4,15 @@ Migrate v1 --> vX
   $ chmod a+w data/db.sqlite
 
   $ photocaml scan --seed 0 --log-level=info library 2>&1 |
-  > cut -f 3- -d\ | grep -v 'libev'
-  otocaml.scanner  INFO Scanning folder library/, library folder is ./library/
-         database  INFO Expected/Current schema version 1/1
-  otocaml.scanner  INFO Found known image with path test_user/album1/DSC_1265.JPG
+  > cut -f 2- -d: 
+   Scanning folder library/, library folder is ./library/
+   Expected/Current schema version 1/1
+   Found known image with path test_user/album1/DSC_1265.JPG
 
 
-  $ photocaml scan --log-level=info library 2>&1 |
-  > cut -f 3- -d \ | grep schema 
-         database  INFO Expected/Current schema version 1/1
+  $ photocaml scan --log-level=info library 2>&1 | 
+  > cut -f 2- -d: | grep schema
+   Expected/Current schema version 1/1
 
 $ ls data/db.sqlite.bak
 

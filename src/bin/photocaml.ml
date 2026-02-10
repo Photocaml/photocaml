@@ -26,14 +26,14 @@ module Common = struct
     let level_conv =
       Arg.enum
         [
-          ("debug", `Debug);
-          ("warn", `Warning);
-          ("error", `Error);
-          ("info", `Info);
+          ("debug", Logs.Debug);
+          ("warn", Warning);
+          ("error", Error);
+          ("info", Info);
         ]
     in
     let env = Cmd.Env.info "LOG_LEVEL" in
-    Arg.(value & opt level_conv `Warning & info ~env [ "log-level" ] ~doc)
+    Arg.(value & opt level_conv Warning & info ~env [ "log-level" ] ~doc)
 
   let seed =
     let doc =
@@ -54,7 +54,8 @@ let config =
   Term.(const Config.make $ Common.log_level $ Common.seed $ Common.library_dir)
 
 module Serve = struct
-  let single =
+  let _single =
+    (* TODO can we restore that functionnality with vif ? *)
     let doc =
       "Tells the server to exit after the first request for debugging purposes."
     in
@@ -69,7 +70,7 @@ module Serve = struct
 
   let port =
     let doc = "Set the listening port. Defaults to 8080" in
-    Arg.(value & opt (some int) None & info [ "port" ] ~doc)
+    Arg.(value & opt int 8080 & info [ "port" ] ~doc)
 
   let no_tls =
     let doc = "Run in plain http mode" in
@@ -85,7 +86,7 @@ module Serve = struct
 
   let term =
     Term.(
-      const Server.main $ config $ interface $ port $ no_tls $ base_url $ single
+      const Server.main $ config $ interface $ port $ no_tls $ base_url
       $ const ())
 
   let cmd =

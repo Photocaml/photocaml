@@ -26,6 +26,7 @@ module Path = struct
           path
         with Unix.Unix_error (EEXIST, _, _) -> path)
       ~init dirs
+    |> ignore
 end
 
 let time ~name ~log ~f =

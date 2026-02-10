@@ -2,7 +2,7 @@ exception Not_in_library
 
 type t = {
   base_url : string;
-  secret : string option;
+  secret : string;
   data_folder : Fpath.t;
   library_folder : Fpath.t;
   cache_folder : Fpath.t;
@@ -14,13 +14,16 @@ type t = {
   invite_code : string option;
 }
 
-let initial =
+let gen_secret () = Mirage_crypto_rng.generate 32
+
+let initial () =
   let data_folder = Fpath.v "data" in
   let base_url = Option.get_or ~default:"https://exemple.fr" File.base_url in
+  let secret = Option.get_lazy gen_secret File.secret in
   {
     base_url;
     data_folder;
-    secret = File.secret;
+    secret;
     library_folder = Fpath.v "library";
     cache_folder = Fpath.v "cache";
     full_image_max_size = 1600;
@@ -47,9 +50,13 @@ module Log = (val sub_log "photocaml.config")
 
 let make log_level seed library_folder =
   let () = Uuidm.init ?seed () in
+  let initial = initial () in
   (* we probably need to set the log reporter here *)
-  Logs.set_level ~all:true (Some log_level);
-  List.iter !sub_logs ~f:(fun (level, src) -> Logs.Src.set_level src level);
+  Logs.set_level ~all:true (Some Info);
+  Logs.set_reporter @@ Vif.reporter ~sources:None ~ppf:Format.stderr;
+  List.iter !sub_logs ~f:(function
+    | Some level, src -> Logs.Src.set_level src (Some level)
+    | _ -> ());
   { initial with log_level; seed; library_folder }
 
 let database_uri t = Format.sprintf "sqlite3:%a" Fpath.pp t.database
@@ -59,7 +66,9 @@ let temp_dir =
   let system_temp_dir = Fpath.v (Filename.get_temp_dir_name ()) in
   let dir_path = Fpath.(system_temp_dir / "photocaml") in
   let dir = Fpath.to_string dir_path in
-  let open Lwt.Syntax in
+  let () =
+    try Unix.mkdir dir 0o700 with Unix.Unix_error (EEXIST, _, _) -> ()
+  in
   let () = Log.debug (fun m -> m "Temp directory: %S" dir) in
   dir_path
 
@@ -67,9 +76,6 @@ let path_in_library ~config path =
   match Fpath.relativize ~root:config.library_folder path with
   | Some path -> path
   | None -> raise Not_in_library
-
-let field : t Dream.field = Dream.new_field ~name:"config" ()
-let from_req req = Option.get_exn_or "No field state." @@ Dream.field req field
 
 let valid_invite t code =
   match t.invite_code with None -> true | Some c -> String.equal c code

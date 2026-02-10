@@ -268,14 +268,14 @@ module Query = struct
     Caqti_type.(int ->. unit) @@ "DELETE FROM comments WHERE id IS ? "
 end
 
-open Lwt_result.Syntax
+open Result.Infix
 
 let maybe_item item owner =
   match (item, owner) with
   | Some item, Some owner -> Some (Item.to_item (item, owner, None))
   | _, _ -> None
 
-let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~parent_id ~uuid
+let insert (module Db : Caqti_miou.CONNECTION) ~item_id ~parent_id ~uuid
     ~album_id ~share_id ~post_time ~author ~reaction ~body =
   let uuid = Uuidm.to_binary_string uuid in
   let* id =
@@ -293,30 +293,30 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~item_id ~parent_id ~uuid
   let+ comment, item, item_owner = Db.find Query.select_by_id id in
   to_comment comment (maybe_item item item_owner)
 
-let by_id (module Db : Caqti_lwt.CONNECTION) ~id =
+let by_id (module Db : Caqti_miou.CONNECTION) ~id =
   let+ comment, item, item_owner = Db.find Query.select_by_id id in
   to_comment comment (maybe_item item item_owner)
 
-let by_uuid uuid (module Db : Caqti_lwt.CONNECTION) =
+let by_uuid uuid (module Db : Caqti_miou.CONNECTION) =
   let uuid = Uuidm.to_binary_string uuid in
   let+ comment, item, item_owner = Db.find Query.select_by_uuid uuid in
   to_comment comment (maybe_item item item_owner)
 
-let for_item ~item_id (module Db : Caqti_lwt.CONNECTION) =
+let for_item ~item_id (module Db : Caqti_miou.CONNECTION) =
   let+ results = Db.collect_list Query.select_by_item item_id in
   List.map
     ~f:(fun (comment, item, item_owner) ->
       to_comment comment (maybe_item item item_owner))
     results
 
-let for_share ~share_id (module Db : Caqti_lwt.CONNECTION) =
+let for_share ~share_id (module Db : Caqti_miou.CONNECTION) =
   let+ results = Db.collect_list Query.select_by_share share_id in
   List.map
     ~f:(fun (comment, item, item_owner) ->
       to_comment comment (maybe_item item item_owner))
     results
 
-let for_album ~album_id (module Db : Caqti_lwt.CONNECTION) =
+let for_album ~album_id (module Db : Caqti_miou.CONNECTION) =
   let+ results =
     Db.collect_list Query.select_by_album album_id
     |> Utils.Error_handling.log_call_or_retrieve_error log
@@ -326,16 +326,17 @@ let for_album ~album_id (module Db : Caqti_lwt.CONNECTION) =
       to_comment comment (maybe_item item item_owner))
     results
 
-let total_count_for_item ~item_id ~album_id (module Db : Caqti_lwt.CONNECTION) =
+let total_count_for_item ~item_id ~album_id (module Db : Caqti_miou.CONNECTION)
+    =
   Db.find Query.count_by_item_and_album (item_id, album_id)
 
-let count_for_item ~item_id ~share_id (module Db : Caqti_lwt.CONNECTION) =
+let count_for_item ~item_id ~share_id (module Db : Caqti_miou.CONNECTION) =
   Db.find Query.count_by_item_and_share (item_id, share_id)
 
-let delete ~id (module Db : Caqti_lwt.CONNECTION) = Db.exec Query.delete id
+let delete ~id (module Db : Caqti_miou.CONNECTION) = Db.exec Query.delete id
 
 let user_reactions ~item_id ~album_id ~share_id ~anon_id ~user_id
-    (module Db : Caqti_lwt.CONNECTION) =
+    (module Db : Caqti_miou.CONNECTION) =
   let+ results =
     Db.find_opt Query.select_item_reactions
       (item_id, album_id, share_id, anon_id, user_id)

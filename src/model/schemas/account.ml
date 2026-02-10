@@ -169,24 +169,24 @@ end
 
 let t = Query.without_password
 
-let find_by_id (module Db : Caqti_lwt.CONNECTION) ~id =
+let find_by_id (module Db : Caqti_miou.CONNECTION) ~id =
   Db.find Query.select_by_id id
 
-let find_by_username (module Db : Caqti_lwt.CONNECTION) ~username =
+let find_by_username (module Db : Caqti_miou.CONNECTION) ~username =
   Db.find_opt Query.select_by_name username
 
-let find_by_name (module Db : Caqti_lwt.CONNECTION) ~name =
+let find_by_name (module Db : Caqti_miou.CONNECTION) ~name =
   Db.find_opt Query.select_by_name_no_password name
 
-let find_by_email (module Db : Caqti_lwt.CONNECTION) ~email =
+let find_by_email (module Db : Caqti_miou.CONNECTION) ~email =
   Db.find_opt Query.select_by_email email
 
-let update_password (module Db : Caqti_lwt.CONNECTION) ~id ~password =
+let update_password (module Db : Caqti_miou.CONNECTION) ~id ~password =
   Db.exec Query.update_password (id, password)
 
-let create (module Db : Caqti_lwt.CONNECTION) ~uuid ~active ~username ~is_local
+let create (module Db : Caqti_miou.CONNECTION) ~uuid ~active ~username ~is_local
     ~is_admin ~password ~email ~email_verified ~date_created ~quota =
-  let open Lwt_result.Syntax in
+  let open Result.Infix in
   let+ id =
     let uuid = Uuidm.to_binary_string uuid in
     Db.find Query.insert

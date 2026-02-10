@@ -277,7 +277,7 @@ module Query = struct
               AND shares.uuid IS ?)|}
 end
 
-open Lwt_result.Syntax
+open Result.Infix
 
 let t = Query.caqti_type
 
@@ -342,42 +342,42 @@ let to_db_repr
     metadata;
   }
 
-let insert (module Db : Caqti_lwt.CONNECTION) t =
+let insert (module Db : Caqti_miou.CONNECTION) t =
   let* id = Db.find Query.insert t in
   let+ result = Db.find Query.select_by_id id in
   to_item result
 
-let update (module Db : Caqti_lwt.CONNECTION) t =
-  log.debug (fun l -> l "Going to update");
+let update (module Db : Caqti_miou.CONNECTION) t =
+  Log.debug (fun l -> l "Going to update");
   Db.exec Query.update (to_db_repr t)
 
-let images_of_share (module Db : Caqti_lwt.CONNECTION) ~key =
+let images_of_share (module Db : Caqti_miou.CONNECTION) ~key =
   let key = Uuidm.to_binary_string key in
   let+ results = Db.collect_list Query.images_of_share key in
   List.map ~f:to_item results
 
-let images_of_album (module Db : Caqti_lwt.CONNECTION) ~album_id =
+let images_of_album (module Db : Caqti_miou.CONNECTION) ~album_id =
   let+ images = Db.collect_list Query.images_of_album album_id in
   List.map images ~f:to_item
 
-let find_by_id (module DB : Caqti_lwt.CONNECTION) ~id =
+let find_by_id (module DB : Caqti_miou.CONNECTION) ~id =
   let+ result = DB.find Query.select_by_id id in
   to_item result
 
-let find_by_path (module DB : Caqti_lwt.CONNECTION) ~path =
+let find_by_path (module DB : Caqti_miou.CONNECTION) ~path =
   let+ result = DB.find_opt Query.select_by_path path in
   Option.map to_item result
 
-let find_by_key (module DB : Caqti_lwt.CONNECTION) ~uuid =
+let find_by_key (module DB : Caqti_miou.CONNECTION) ~uuid =
   let+ result = DB.find_opt Query.select_by_key (Uuidm.to_binary_string uuid) in
   Option.map to_item result
 
-let find_by_key' (module DB : Caqti_lwt.CONNECTION) ~uuid =
+let find_by_key' (module DB : Caqti_miou.CONNECTION) ~uuid =
   let+ result = DB.find Query.select_by_key (Uuidm.to_binary_string uuid) in
   to_item result
 
 let find_by_owner ~owner_id ?excluded_album ?limit ~offset
-    (module DB : Caqti_lwt.CONNECTION) =
+    (module DB : Caqti_miou.CONNECTION) =
   let+ images =
     DB.collect_list
       Query.(select_by_owner ~excluded_album ?limit ~offset ())
@@ -386,10 +386,10 @@ let find_by_owner ~owner_id ?excluded_album ?limit ~offset
   List.map images ~f:to_item
 
 let is_image_of_share ~image_id (share : Share.t)
-    (module Db : Caqti_lwt.CONNECTION) =
+    (module Db : Caqti_miou.CONNECTION) =
   let key = Uuidm.to_binary_string share.key in
   Db.find Query.is_image_of_share (image_id, key)
 
 let image_exists_in_primary_album ~name ~album_id
-    (module Db : Caqti_lwt.CONNECTION) =
+    (module Db : Caqti_miou.CONNECTION) =
   Db.find Query.exists_with_name_in_primary_album (name, album_id)

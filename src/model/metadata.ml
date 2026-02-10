@@ -152,13 +152,12 @@ exif:ComponentsConfiguration=...
       None
 
 let read source =
-  let open Lwt.Syntax in
-  let* exif = Lwt_process.pread @@ exiftool_command source in
+  let _, exif = Miounix.pread @@ exiftool_command source in
   match from_exiftool_csv exif with
-  | Ok metadata -> Lwt_result.return metadata
+  | Ok metadata -> Ok metadata
   | Error exif_str -> (
       let init = String.Map.singleton "exiftool_csv" exif_str in
-      let+ magick = Lwt_process.pread @@ magick_identify_command source in
+      let _, magick = Miounix.pread @@ magick_identify_command source in
       match from_magick ~init magick with
       | None -> Error (String.Map.add "magick_out" magick init)
       | Some metadata -> Ok metadata)

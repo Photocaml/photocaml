@@ -121,19 +121,19 @@ module Query = struct
     WHERE album_id IS ?|}
 end
 
-let list (module Db : Caqti_lwt.CONNECTION) () = Db.collect_list Query.list ()
+let list (module Db : Caqti_miou.CONNECTION) () = Db.collect_list Query.list ()
 
-let insert (module Db : Caqti_lwt.CONNECTION) ~key ~name ~album =
+let insert (module Db : Caqti_miou.CONNECTION) ~key ~name ~album =
   let key = Uuidm.to_binary_string key in
   Db.exec Query.insert (key, name, album.Types.Album.id)
 
-let of_key (module Db : Caqti_lwt.CONNECTION) ~share_key =
+let of_key (module Db : Caqti_miou.CONNECTION) ~share_key =
   let key = Uuidm.to_binary_string share_key in
   Db.find_opt Query.find_share key
 
-let of_key' (module Db : Caqti_lwt.CONNECTION) ~share_key =
+let of_key' (module Db : Caqti_miou.CONNECTION) ~share_key =
   let key = Uuidm.to_binary_string share_key in
   Db.find Query.find_share key
 
-let with_album (album : Types.Album.t) (module Db : Caqti_lwt.CONNECTION) =
+let with_album (album : Types.Album.t) (module Db : Caqti_miou.CONNECTION) =
   Db.collect_list Query.find_album_shares album.id

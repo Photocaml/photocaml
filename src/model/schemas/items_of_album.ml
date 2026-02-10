@@ -48,4 +48,4 @@ module Query = struct
         ROWID"
 end
 
-let insert (module Db : Caqti_lwt.CONNECTION) t = Db.find Query.insert t
+let insert (module Db : Caqti_miou.CONNECTION) t = Db.find Query.insert t

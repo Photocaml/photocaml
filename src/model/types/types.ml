@@ -28,6 +28,10 @@ module Account = struct
   [@@deriving jsont]
 end
 
+module Device = struct
+  type device_info = { name : string; id : Uuidm.t }
+end
+
 module Album = struct
   (** Albums have various usages in photocaml:
       - [Primary] an album in the common sense

@@ -2,7 +2,7 @@ open Types.Comment
 module Schema : Table_intf.Schema
 
 val insert :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   item_id:int option ->
   parent_id:int option ->
   uuid:Uuidm.t ->
@@ -12,49 +12,49 @@ val insert :
   author:bool * string option * string option * int option ->
   reaction:string option ->
   body:string option ->
-  (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) result
 
 val by_id :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   id:int ->
-  (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) Lwt_result.t
+  (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) result
 
 val by_uuid :
   Uuidm.t ->
-  (module Caqti_lwt.CONNECTION) ->
-  (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) Lwt_result.t
+  (module Caqti_miou.CONNECTION) ->
+  (Types.Comment.t, [> Caqti_error.call_or_retrieve ]) result
 
 val for_item :
   item_id:int ->
-  (module Caqti_lwt.CONNECTION) ->
-  (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (module Caqti_miou.CONNECTION) ->
+  (t list, [> Caqti_error.call_or_retrieve ]) result
 
 val for_share :
   share_id:int ->
-  (module Caqti_lwt.CONNECTION) ->
-  (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (module Caqti_miou.CONNECTION) ->
+  (t list, [> Caqti_error.call_or_retrieve ]) result
 
 val for_album :
   album_id:int ->
-  (module Caqti_lwt.CONNECTION) ->
-  (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (module Caqti_miou.CONNECTION) ->
+  (t list, [> Caqti_error.call_or_retrieve ]) result
 
 val total_count_for_item :
   item_id:int ->
   album_id:int ->
-  (module Caqti_lwt.CONNECTION) ->
-  (int, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (module Caqti_miou.CONNECTION) ->
+  (int, [> Caqti_error.call_or_retrieve ]) result
 
 val count_for_item :
   item_id:int ->
   share_id:int ->
-  (module Caqti_lwt.CONNECTION) ->
-  (int, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (module Caqti_miou.CONNECTION) ->
+  (int, [> Caqti_error.call_or_retrieve ]) result
 
 val delete :
   id:int ->
-  (module Caqti_lwt.CONNECTION) ->
-  (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (module Caqti_miou.CONNECTION) ->
+  (unit, [> Caqti_error.call_or_retrieve ]) result
 
 val user_reactions :
   item_id:int ->
@@ -62,5 +62,5 @@ val user_reactions :
   share_id:int option ->
   anon_id:string option ->
   user_id:int option ->
-  (module Caqti_lwt.CONNECTION) ->
-  (Types.Comment.t option, [> Caqti_error.call_or_retrieve ]) Lwt_result.t
+  (module Caqti_miou.CONNECTION) ->
+  (Types.Comment.t option, [> Caqti_error.call_or_retrieve ]) result
