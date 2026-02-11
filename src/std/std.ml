@@ -59,7 +59,7 @@ module Miounix = struct
     Miou.yield ();
     Unix.stat @@ Fpath.to_string path
 
-  let run ?(stdout_w = Unix.stdout) (name, args) =
+  let run ?(stdout_w = Unix.stdout) (name, args) () =
     let pid = Unix.create_process name args Unix.stdin stdout_w Unix.stderr in
     let c = Miou.Computation.create () in
     let handler _sigchld =
@@ -67,11 +67,21 @@ module Miounix = struct
       | 0, _ -> ()
       | pid', status ->
           assert (pid' = pid);
+          Unix.close stdout_w;
           ignore (Miou.sys_signal Sys.sigchld Sys.Signal_default);
           assert (Miou.Computation.try_return c status)
     in
     ignore (Miou.sys_signal Sys.sigchld (Sys.Signal_handle handler));
-    Miou.Computation.await_exn c
+    c
+
+  let pread cmd =
+    let stdout_r, stdout_w = Unix.pipe ~cloexec:true () in
+    let stdout_in = Unix.in_channel_of_descr stdout_r in
+    let status = run ~stdout_w cmd () in
+    let status = Miou.Computation.await_exn status in
+    let stdout = In_channel.input_all stdout_in in
+    let () = Unix.close stdout_r in
+    (status, stdout)
 
   let pread_line cmd =
     let stdout_r, stdout_w = Unix.pipe ~cloexec:true () in
@@ -79,36 +89,12 @@ module Miounix = struct
       Unix.in_channel_of_descr stdout_r
       |> tee (fun c -> set_binary_mode_in c false)
     in
-    let status = run ~stdout_w cmd in
+    let status = run ~stdout_w cmd () in
     let stdout = input_line stdout_in in
-    let () =
-      close_in stdout_in;
-      Unix.close stdout_r;
-      Unix.close stdout_w
-    in
+    let () = Unix.close stdout_r in
     (status, stdout)
 
-  let pread cmd =
-    let stdout_r, stdout_w = Unix.pipe ~cloexec:true () in
-    let stdout_in =
-      Unix.in_channel_of_descr stdout_r
-      |> tee (fun c -> set_binary_mode_in c false)
-    in
-    let status = run ~stdout_w cmd in
-    let stdout =
-      let rec aux acc =
-        match input_line stdout_in with
-        | exception End_of_file -> List.rev acc
-        | line -> aux (line :: acc)
-      in
-      aux [] |> String.concat ~sep:"\n"
-    in
-    let () =
-      close_in stdout_in;
-      Unix.close stdout_r;
-      Unix.close stdout_w
-    in
-    (status, stdout)
+  let run ?stdout_w cmd = Miou.Computation.await_exn @@ run ?stdout_w cmd ()
 end
 
 module Vivif = struct
