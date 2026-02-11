@@ -113,10 +113,10 @@ let from_exiftool_csv s =
     Error s
 
 let exiftool_command source =
-  ("", [| "exiftool"; "-csv"; Fpath.to_string source |])
+  ("exiftool", [| "exiftool"; "-csv"; Fpath.to_string source |])
 
 let magick_identify_command source =
-  ( "",
+  ( "magick",
     [|
       "magick";
       "identify";
