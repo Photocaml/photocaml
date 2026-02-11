@@ -83,18 +83,15 @@ module Miounix = struct
     let () = Unix.close stdout_r in
     (status, stdout)
 
+  let run ?stdout_w cmd = Miou.Computation.await_exn @@ run ?stdout_w cmd ()
+
   let pread_line cmd =
     let stdout_r, stdout_w = Unix.pipe ~cloexec:true () in
-    let stdout_in =
-      Unix.in_channel_of_descr stdout_r
-      |> tee (fun c -> set_binary_mode_in c false)
-    in
-    let status = run ~stdout_w cmd () in
-    let stdout = input_line stdout_in in
+    let stdout_in = Unix.in_channel_of_descr stdout_r in
+    let status = run ~stdout_w cmd in
+    let stdout = In_channel.input_line stdout_in |> Option.get_or ~default:"" in
     let () = Unix.close stdout_r in
     (status, stdout)
-
-  let run ?stdout_w cmd = Miou.Computation.await_exn @@ run ?stdout_w cmd ()
 end
 
 module Vivif = struct
