@@ -144,10 +144,8 @@ let on_upload ~config temp_file (db_placeholder : Model.Image.t) =
     (* Local users are trusted, we keep the original file *)
     if Image.is_local db_placeholder then
       let open Flux in
-      let src = Source.file 4096 ~filename:(Fpath.to_quoted_string temp_file) in
-      let dst =
-        Sink.file ~filename:(Fpath.to_quoted_string original_file_path)
-      in
+      let src = Source.file 4096 ~filename:(Fpath.to_string temp_file) in
+      let dst = Sink.file ~filename:(Fpath.to_string original_file_path) in
       Stream.(from src |> into dst)
     else
       (* Otherwise we reencode it. TODO more security measures should be taken
