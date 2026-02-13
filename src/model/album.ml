@@ -61,7 +61,7 @@ let for_local_path ~(config : Config.t) (owner : Account.t) path db =
   match album with
   | Ok (Some album) ->
       Log.info (fun log ->
-          log "Album already %a in Db" Fpath.pp path_in_library);
+          log "Album \"%a\" already in Db" Fpath.pp path_in_library);
       Ok album
   | Ok None ->
       Log.info (fun log -> log "Creating album %a" Fpath.pp path_in_library);

@@ -3,9 +3,9 @@ open Flux
 let src = Logs.Src.create "photocaml.process_queue"
 
 type task = Initial_processing of int
-type action = unit -> unit Miou.t
+type action = unit -> unit
 
-let current : (task, unit Miou.t) Hashtbl.t = Hashtbl.create 64
+let current : (task, unit) Hashtbl.t = Hashtbl.create 64
 let queue : (action, action option) Bqueue.t = Bqueue.(create with_close 10)
 
 let push task f =
@@ -22,18 +22,14 @@ let push task f =
       finally ()
   in
   let run () =
-    let promise = Miou.call f in
-    Hashtbl.add current task promise;
+    let promise = f () in
+    Hashtbl.add current task ();
     promise
   in
   Bqueue.put queue run
-
-let max_concurrency =
-  (* TODO is that reasonnable ? *)
-  Domain.recommended_domain_count ()
 
 let stream = Stream.from (Source.bqueue queue)
 
 let run_queue () =
   Bqueue.close queue;
-  Stream.each ~parallel:true (fun f -> Miou.await_exn (f ())) stream
+  Stream.each ~parallel:true (fun f -> f ()) stream

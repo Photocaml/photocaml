@@ -34,7 +34,7 @@ let get_schema_version (module Db : Caqti_miou.CONNECTION) =
   else Ok 0
 
 let migrate_from config (module Db : Caqti_miou.CONNECTION) i =
-  Log.info (fun log -> log "Migrating schema version %i" (i + 1));
+  Log.info (fun log -> log "Migrating schema to version %i" (i + 1));
   let mk_query s = Caqti_request.Infix.(Caqti_type.(unit ->. unit)) s in
   try
     let migration =
