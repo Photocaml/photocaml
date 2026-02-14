@@ -1,5 +1,6 @@
 module S = Session
 open Model
+open Result.Infix
 module Log = (val Config.sub_log "photocaml.api.comment")
 
 let pp_fields fmt (fields : (string * string) list) =
@@ -17,13 +18,13 @@ let post (config : Config.t) request ~body ~username ~share_key ~album_key uuid
       share_key
     |> function
     | Some share -> Lwt_result.map Option.some share
-    | None -> Lwt_result.return None
+    | None -> Ok None
   in
   let* album =
     match (album_key, share) with
     | Some album_key, _ ->
         Dream.sql request (Album.find_by_uuid ~uuid:album_key)
-    | None, Some share -> Lwt_result.return share.album
+    | None, Some share -> Ok share.album
     | None, None -> Lwt.return_error `Bad_Request
   in
   let%lwt () = S.update_username ~username @@ S.of_request request in
@@ -111,32 +112,31 @@ let with_auth_and_share request f =
   let share_key = Dream.param request "share_key" in
   Uuidm.of_string share_key
   |> Option.map_or ~default:(Dream.empty `Bad_Request) (fun share_key ->
-         let session = S.of_request request in
-         let shares = S.get_shares session in
-         Session.handle_with_authorized_user_exn request
-           (Share (share_key, shares, `Read))
-         @@ fun (User user) ->
-         Lwt_result.get_or_s ~default:(Dream.empty `Internal_Server_Error)
-         @@
-         let* share = Dream.sql request (Share.of_key' ~share_key) in
-         f user share)
+      let session = S.of_request request in
+      let shares = S.get_shares session in
+      Session.handle_with_authorized_user_exn request
+        (Share (share_key, shares, `Read))
+      @@ fun (User user) ->
+      Lwt_result.get_or_s ~default:(Dream.empty `Internal_Server_Error)
+      @@
+      let* share = Dream.sql request (Share.of_key' ~share_key) in
+      f user share)
 
 let with_auth_and_album request f =
   (* TODO This really needs a rework *)
   let album_key = Dream.param request "album_key" in
   Uuidm.of_string album_key
   |> Option.map_or ~default:(Dream.empty `Bad_Request) (fun uuid ->
-         Lwt_result.get_or_s ~default:(Dream.empty `Bad_Request)
-         @@
-         let* album = Dream.sql request (Album.find_by_uuid ~uuid) in
-         Lwt_result.ok
-           ( (* TODO should handle_with_authorized_user_exn be a result too ?*)
-             Session.handle_with_authorized_user_exn request
-               (Album (album, `Read))
-           @@ fun (Registered_user user) ->
-             Lwt_result.get_or_s
-               ~default:(Dream.empty `Internal_Server_Error)
-               (f user album) ))
+      Lwt_result.get_or_s ~default:(Dream.empty `Bad_Request)
+      @@
+      let* album = Dream.sql request (Album.find_by_uuid ~uuid) in
+      Lwt_result.ok
+        ( (* TODO should handle_with_authorized_user_exn be a result too ?*)
+          Session.handle_with_authorized_user_exn request (Album (album, `Read))
+        @@ fun (Registered_user user) ->
+          Lwt_result.get_or_s
+            ~default:(Dream.empty `Internal_Server_Error)
+            (f user album) ))
 
 let of_share request =
   with_auth_and_share request @@ fun user share ->
@@ -253,19 +253,18 @@ let of_album request =
   let album_key = Dream.param request "album_key" in
   Uuidm.of_string album_key
   |> Option.map_or ~default:(Dream.empty `Bad_Request) (fun uuid ->
-         let* album = Dream.sql request (Album.find_by_uuid ~uuid) in
-         album
-         |> Result.map_or ~default:(Dream.empty `Bad_Request) @@ fun album ->
-            Session.handle_with_authorized_user_exn request
-              (Album (album, `Read))
-            @@ fun (Registered_user user) ->
-            match%lwt Dream.sql request (Comment.for_album album) with
-            | Ok messages ->
-                let messages =
-                  List.map ~f:(Comment.to_message (Registered user)) messages
-                in
-                Dream.json @@ Messages.Comment.encode_multi messages
-            | Error _ -> Dream.empty `Internal_Server_Error)
+      let* album = Dream.sql request (Album.find_by_uuid ~uuid) in
+      album
+      |> Result.map_or ~default:(Dream.empty `Bad_Request) @@ fun album ->
+         Session.handle_with_authorized_user_exn request (Album (album, `Read))
+         @@ fun (Registered_user user) ->
+         match%lwt Dream.sql request (Comment.for_album album) with
+         | Ok messages ->
+             let messages =
+               List.map ~f:(Comment.to_message (Registered user)) messages
+             in
+             Dream.json @@ Messages.Comment.encode_multi messages
+         | Error _ -> Dream.empty `Internal_Server_Error)
 
 let react config request album_or_share user () =
   Common.with_valid_csrf_header request @@ fun () ->

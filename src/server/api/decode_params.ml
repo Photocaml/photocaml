@@ -1,19 +1,20 @@
 open Model
 module Album = Model.Album
+open Result.Infix
 
-let uuid request param ~map =
-  match Dream.param request param |> Uuidm.of_string with
-  | None -> Lwt_result.fail `Not_a_uid
-  | Some value -> map value
+let uuid s =
+  match s |> Uuidm.of_string with
+  | None -> Error `Not_a_uid
+  | Some value -> Ok value
 
-let album request () =
-  uuid request "album_uuid" ~map:(fun uuid ->
-      Dream.sql request (Album.find_by_uuid ~uuid))
+let album context album_uuid =
+  let* uuid = uuid album_uuid in
+  Context.sql context (Album.find_by_uuid ~uuid)
 
-let share request () =
-  uuid request "share_key" ~map:(fun share_key ->
-      Dream.sql request (Share.of_key' ~share_key))
+let share context share_key =
+  let* share_key = uuid share_key in
+  Context.sql context (Share.of_key' ~share_key)
 
-let item request () =
-  uuid request "item_uuid" ~map:(fun uuid ->
-      Dream.sql request (Image.find_by_key' ~uuid))
+let item context item_uuid =
+  let* uuid = uuid item_uuid in
+  Context.sql context (Image.find_by_key' ~uuid)

@@ -1,6 +1,7 @@
 (library
  (name api)
  (flags :standard -open Std)
+ (modules user album share decode_params common) ; temporary until every module is fixed
  (preprocess
   (pps ppx_deriving_jsont lwt_ppx))
- (libraries std dream jsont jsont.bytesrw session messages model files))
+ (libraries std jsont jsont.bytesrw session csrf messages model files))

@@ -1,0 +1,6 @@
+(library
+ (name csrf)
+ (flags :standard -open Std)
+ (preprocess
+  (pps ppx_deriving_jsont))
+ (libraries digestif std config session ))

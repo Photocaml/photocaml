@@ -1,7 +1,7 @@
 let route ~album_uuid = Format.sprintf "/album/%s/upload" album_uuid
 
-let form request (album : Model.Album.t) =
-  let csrf_token = Dream.csrf_token request in
+let form context (album : Model.Album.t) =
+  let csrf_token = Csrf.get_token context in
   let open Tyxml.Html in
   let action = Format.sprintf "/api/album/%a/upload" Uuidm.pp album.uuid in
   form
@@ -23,10 +23,11 @@ let form request (album : Model.Album.t) =
       input ~a:[ a_input_type `Submit; a_value "Upload image" ] ();
     ]
 
-let html request user album =
-  let open Lwt.Syntax in
-  let* html =
-    Layouts.Main.make request (Registered user) ~css:"_home.css" ~title:"Upload"
-      [ form request album ]
+let html context request user album =
+  let html =
+    Layouts.Main.make context (Registered user) ~css:"_home.css" ~title:"Upload"
+      [ form context album ]
   in
-  Format.asprintf "%a" (Tyxml.Html.pp ()) html |> Dream.html
+  let open Vif.Response.Syntax in
+  let* () = Vif.Response.with_tyxml request html in
+  Vif.Response.respond `OK

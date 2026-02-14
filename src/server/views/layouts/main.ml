@@ -95,14 +95,13 @@ let navbar user ~can_create_albums ?(always_visible_navbar_items = [])
       div ~a:[ a_class [ "navbar-menu" ]; a_id menu_id ] menu_items;
     ]
 
-let make request user ~css ?(js = []) ?(site_title = "Photocaml") ~title
+let make context user ~css ?(js = []) ?(site_title = "Photocaml") ~title
     ?(additional_meta_items : Html_types.head_content_fun Tyxml_html.elt list =
       []) ?always_visible_navbar_items ?additional_menu_items ?(body_data = [])
     content =
-  let open Lwt.Syntax in
   let css_href = Format.sprintf "/static/%s" css in
-  let+ navbar =
-    let+ can_create_albums = Model.Rights.can_create_albums request user in
+  let navbar =
+    let can_create_albums = Model.Rights.can_create_albums context user in
     navbar user ~can_create_albums ?always_visible_navbar_items
       ?additional_menu_items title
   in

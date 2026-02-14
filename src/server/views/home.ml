@@ -29,14 +29,15 @@ let shares_section shares =
       div ~a:[ a_class [ "buttons" ] ] list;
     ]
 
-let html request =
-  let open Lwt.Syntax in
-  Session.handle_with_user_or_unauthorized request @@ fun user ->
-  let* shares = Api.Share.list request in
-  let* albums = Dream.sql request (Model.User.albums user) in
+let html context request =
+  Session.handle_with_user_or_unauthorized context request @@ fun user ->
+  let shares = Api.Share.list context in
+  let albums = Context.sql context (Model.User.albums user) in
   let albums = Result.get_or ~default:[] albums in
-  let* html =
-    Layouts.Main.make request user ~css:"_home.css" ~title:"Accueil"
+  let html =
+    Layouts.Main.make context user ~css:"_home.css" ~title:"Accueil"
       [ albums_section albums; shares_section shares ]
   in
-  Format.asprintf "%a" (Tyxml.Html.pp ()) html |> Dream.html
+  let open Vif.Response.Syntax in
+  let* () = Vif.Response.with_tyxml request html in
+  Vif.Response.respond `OK

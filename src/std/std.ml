@@ -1,4 +1,5 @@
 include Std_js
+module Log = (val Logs.Src.create "std" |> Logs.src_log)
 module Utils = Utils
 
 (* Re-exposed the modules shadowed in Std_js. *)
@@ -59,31 +60,38 @@ module Miounix = struct
     Miou.yield ();
     Unix.stat @@ Fpath.to_string path
 
-  let run ?(stdout_w = Unix.stdout) (name, args) () =
+  let run' ?(stdout_w = Unix.stdout) (name, args) () =
+    Log.debug (fun m ->
+        m "Create process: %S %S" name
+        @@ Array.fold_left ~f:(fun acc s -> acc ^ " " ^ s) ~init:"" args);
     let pid = Unix.create_process name args Unix.stdin stdout_w Unix.stderr in
+    Log.debug (fun m -> m "Process created with PID %i" pid);
     let c = Miou.Computation.create () in
     let handler _sigchld =
+      Log.debug (fun m -> m "Awaiting pid %i" pid);
       match Unix.waitpid [ WNOHANG ] pid with
       | 0, _ -> ()
       | pid', status ->
           assert (pid' = pid);
-          Unix.close stdout_w;
+          Log.debug (fun m -> m "Got pid %i" pid);
           ignore (Miou.sys_signal Sys.sigchld Sys.Signal_default);
           assert (Miou.Computation.try_return c status)
     in
     ignore (Miou.sys_signal Sys.sigchld (Sys.Signal_handle handler));
+    Log.debug (fun m -> m "Returning computation");
     c
 
   let pread cmd =
     let stdout_r, stdout_w = Unix.pipe ~cloexec:true () in
     let stdout_in = Unix.in_channel_of_descr stdout_r in
-    let status = run ~stdout_w cmd () in
+    let status = run' ~stdout_w cmd () in
     let status = Miou.Computation.await_exn status in
+    let () = Unix.close stdout_w in
     let stdout = In_channel.input_all stdout_in in
     let () = Unix.close stdout_r in
     (status, stdout)
 
-  let run ?stdout_w cmd = Miou.Computation.await_exn @@ run ?stdout_w cmd ()
+  let run ?stdout_w cmd = Miou.Computation.await_exn @@ run' ?stdout_w cmd ()
 
   let pread_line cmd =
     let stdout_r, stdout_w = Unix.pipe ~cloexec:true () in

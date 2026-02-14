@@ -103,8 +103,8 @@ let alert_template =
     [ div ~a:[ a_class [ "alert-body"; "message-body" ] ] [] ]
 
 (* The comments are rendered in an iframe *)
-let html request user item_key =
-  let csrf_token = Dream.csrf_token request in
+let html context user item_key =
+  let csrf_token = Csrf.get_token context in
   let open Tyxml.Html in
   html
     (head
@@ -145,16 +145,17 @@ let html request user item_key =
          script ~a:[ a_src "/static/comments_view_js.bc.js" ] (txt "");
        ])
 
-let html_to_string html = Format.asprintf "%a" (Tyxml.Html.pp ()) html
-
-let show request =
-  let item_key = Dream.param request "item_key" in
+let show ~item_key context request _cfg =
   Log.debug (fun log -> log "Item key is %S" item_key);
   match Uuidm.of_string item_key with
-  | None -> Dream.empty `Bad_Request
+  | None -> Vivif.empty_response `Bad_request
   | Some uuid ->
-      Model.Image.with_item request uuid ~default:(Dream.empty `Not_Found)
+      Model.Image.with_item context uuid
+        ~default:(Vivif.empty_response `Not_found)
       @@ fun item ->
-      Session.handle_with_authorized_user_exn request (Image (item, `Comment))
+      Session.handle_with_authorized_user_exn context request
+        (Image (item, `Comment))
       @@ fun (User u) ->
-      Dream.html @@ html_to_string @@ html request u.id item_key
+      let open Vif.Response.Syntax in
+      let* () = Vif.Response.with_tyxml request @@ html context u.id item_key in
+      Vif.Response.respond `OK

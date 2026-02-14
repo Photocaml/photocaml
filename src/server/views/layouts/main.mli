@@ -1,5 +1,5 @@
 val make :
-  Dream.request ->
+  Context.t ->
   Model.User.id ->
   css:string ->
   ?js:string list ->
@@ -12,7 +12,7 @@ val make :
     [< Html_types.div_content_fun ] Tyxml_html.elt list list ->
   ?body_data:(string * string) list ->
   [< Html_types.flow5 > `Nav `Script ] Tyxml_html.elt list ->
-  [> Html_types.html ] Tyxml_html.elt Lwt.t
+  [> Html_types.html ] Tyxml_html.elt
 (** Makes a new layout with given content. A few customization slots are
     provided:
 
