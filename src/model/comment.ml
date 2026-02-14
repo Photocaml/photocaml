@@ -70,16 +70,16 @@ let insert (config : Config.t) (item : Image.t) ?parent_id ?uuid
   in
   let album_id = album.id in
   let share_id = Option.bind share (fun (s : Share.t) -> s.id) in
-  let open Lwt_result.Syntax in
-  let- result =
+  let open Result.Infix in
+  let+ result =
     insert db ~item_id:(Some item.id) ~parent_id ~uuid ~album_id ~share_id
       ~post_time ~author ~reaction ~body
   in
   Publication.post album.id { action = New; values = [ result ] }
 
 let delete comment db =
-  let open Lwt_result.Syntax in
-  let- _ = delete ~id:comment.id db in
+  let open Result.Infix in
+  let+ _ = delete ~id:comment.id db in
   Publication.post comment.album_id { action = Deleted; values = [ comment ] }
 
 let for_album (album : Album.t) = for_album ~album_id:album.id
@@ -109,26 +109,27 @@ let get_reaction album share item user db =
   user_reactions ~item_id:item.Image.id ~album_id:album.Album.id ~share_id
     ~anon_id ~user_id db
 
-let update_reaction config request album share item user reaction =
-  let open Lwt_result.Syntax in
+let update_reaction context album share item user reaction =
+  let open Result.Infix in
   let* existing_reaction =
-    Dream.sql request (get_reaction album share item user)
+    Context.sql context (get_reaction album share item user)
   in
+  let config = Context.config context in
   match existing_reaction with
   | None ->
-      log.debug (fun l -> l "Inserting new reaction: %S" reaction);
+      Log.debug (fun l -> l "Inserting new reaction: %S" reaction);
       let reaction = Some reaction in
       let+ _ =
-        Dream.sql request
+        Context.sql context
           (insert config item album share ~reaction ~body:None user.id)
       in
       `Added
   | Some ({ content = Reaction prev_reaction; _ } as c)
     when String.equal reaction prev_reaction ->
-      log.debug (fun l -> l "Removing existing reaction");
-      let+ _ = Dream.sql request (delete c) in
+      Log.debug (fun l -> l "Removing existing reaction");
+      let+ _ = Context.sql context (delete c) in
       `Removed
   | Some { content = Reaction _; _ } ->
-      log.debug (fun l -> l "Updating existing reaction");
+      Log.debug (fun l -> l "Updating existing reaction");
       failwith "TODO not implemented"
   | _ -> assert false

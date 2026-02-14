@@ -21,9 +21,9 @@ let validate_email =
   fun mail -> if f mail then Ok mail else Error `Invalid_email
 
 let validate_and_hash_password password =
-  let open Lwt_result.Syntax in
+  let open Result.Infix in
   let open Argon2 in
-  let* pwd = Lwt.return @@ validate_password password in
+  let* pwd = validate_password password in
   let salt = Mirage_crypto_rng.generate 16 in
   let hash_len = 32 in
   let t_cost (* minimum number of iterations *) = 2 in
@@ -38,35 +38,31 @@ let validate_and_hash_password password =
       ~encoded_len
     |> Result.map (fun encoded -> Marshal.to_string encoded [])
   in
-  Lwt.return @@ Result.map_err (fun err -> `Argon2_error err) result
+  Result.map_err (fun err -> `Argon2_error err) result
 
 let create ~config db ?(active = true) ~username ~local ~is_admin ~email
     ?email_verified ~password () =
-  let open Lwt_result.Syntax in
-  Utils.Error_handling.lwt_log_caqti_error log
+  let open Result.Infix in
+  Utils.Error_handling.log_caqti_error log
   @@
-  let* name = Lwt.return @@ validate_username username in
+  let* name = validate_username username in
   let* () =
     match email with
     | Some email -> (
-        let* email = Lwt.return @@ validate_email email in
+        let* email = validate_email email in
         let* result = find_by_email db ~email in
-        match result with
-        | None -> Lwt_result.return ()
-        | Some _ -> Lwt_result.fail `Existing_email)
-    | None -> Lwt_result.return ()
+        match result with None -> Ok () | Some _ -> Error `Existing_email)
+    | None -> Ok ()
   in
   let* password =
     match password with
-    | None -> Lwt.return (Ok None)
+    | None -> Ok None
     | Some password ->
-        validate_and_hash_password password |> Lwt_result.map Option.some
+        validate_and_hash_password password |> Result.map Option.some
   in
   let* () =
     let* result = find_by_name db ~name in
-    match result with
-    | None -> Lwt_result.return ()
-    | Some user -> Lwt_result.fail (`Existing_user user)
+    match result with None -> Ok () | Some user -> Error (`Existing_user user)
   in
   let date_created = Unix.time () in
   let uuid =
@@ -80,21 +76,21 @@ let create ~config db ?(active = true) ~username ~local ~is_admin ~email
   user
 
 let change_password user ~password db =
-  let open Lwt_result.Syntax in
+  let open Result.Infix in
   let* password = validate_and_hash_password password in
   update_password db ~id:user.id ~password:(Some password)
 
 let check_auth db ~username ~pwd =
-  let open Lwt_result.Syntax in
+  let open Result.Infix in
   let* user = find_by_username db ~username in
   match user with
-  | None -> Lwt_result.fail `Unknown_user
-  | Some { password = None; _ } -> Lwt_result.fail `Incorrect_password
+  | None -> Error `Unknown_user
+  | Some { password = None; _ } -> Error `Incorrect_password
   | Some { password = Some encoded; account } -> (
       match Argon2.ID.verify ~encoded ~pwd with
-      | Ok true -> Lwt_result.return account
-      | Ok false -> Lwt_result.fail `Incorrect_password
-      | Error err -> Lwt_result.fail (`Argon2_error err))
+      | Ok true -> Ok account
+      | Ok false -> Error `Incorrect_password
+      | Error err -> Error (`Argon2_error err))
 
 let find_by_id db ~id = find_by_id db ~id
 let find_by_name db ~name = find_by_name db ~name
