@@ -12,12 +12,11 @@
       under the hood. *)
 
 val main :
-  Config.t ->
+  Config.Cli_options.t ->
   string option ->
-  int option ->
+  int ->
   bool ->
   string option ->
-  bool ->
   unit ->
   unit
 (** Start the server *)

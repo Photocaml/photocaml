@@ -1,65 +1,83 @@
-open Import
-open Lwt.Syntax
-
-let log = Config.sub_log "photocaml.server_main"
-
-let initialize_db_middleware config =
-  let initialized = ref false in
-  fun (inner_handler : Dream.handler) request ->
-    let%lwt () =
-      if not !initialized then (
-        initialized := true;
-        Dream.sql request (Db.init config))
-      else Lwt.return ()
-    in
-    inner_handler request
-
-let stop : unit Lwt_mvar.t = Lwt_mvar.create_empty ()
+open Vif
+module Log = (val Config.sub_log "photocaml.server_main")
 
 (* Todo: For more thorough protection, generate CSRF tokens with Dream.csrf_token, send them to the client (for instance, in <meta> tags of a single-page application), and require their presence in an X-CSRF-Token: header. *)
-let main (config : Config.t) interface port no_tls base_url single () =
-  Utils.try_libev log ();
-  let single_middleware =
-    if single then (* If single, we stop after the first request *)
-      fun m req ->
-      let* response = m req in
-      let+ () =
-        log.info (fun log ->
-            log "Single mode, shutting down after the first request.");
-        Lwt_mvar.put stop ()
-      in
-      response
-    else Dream.no_middleware
-  in
+let main cli_options interface port _no_tls base_url () =
+  Miou_unix.run @@ fun () ->
+  Config.with_rng cli_options @@ fun config ->
+  Caqti_miou.Switch.run @@ fun switch ->
+  let () = Log.app (fun m -> m "Starting Photocaml") in
   let config =
     Option.map_or ~default:config
-      (fun base_url -> { config with base_url })
+      (fun base_url -> { config with Config.base_url })
       base_url
   in
-  let () =
-    let open Sys in
-    [ sigint; sigterm ]
-    |> List.iter ~f:(fun s ->
-           set_signal s
-             (Signal_handle (fun _ -> ignore @@ Lwt_mvar.put stop ())))
-  in
-  let stop =
-    let* () = Lwt_mvar.take stop in
-    log.info (fun l ->
-        l "Waiting for tasks to finish before exiting. (%i remaining)"
-          (Hashtbl.length Files.Process_queue.current));
-    let+ () = Files.Process_queue.wait_for_current () in
-
-    log.info (fun l -> l "All tasks finished.");
-    flush_all ()
-  in
-  let handle = Api.Endpoints.handle config in
-  let maybe_set_secret =
+  (* let handle = Api.Endpoints.handle config in *)
+  (* let maybe_set_secret =
     Option.map_or ~default:Dream.no_middleware
       (fun s -> Dream.set_secret s)
       config.secret
+  in *)
+  let caqti =
+    let finally pool = Caqti_miou_unix.Pool.drain pool in
+    Vif.Device.v ~name:"caqti" ~finally [] @@ fun sw ->
+    let pool = Db.connect_pool config sw in
+    let _ = Caqti_miou_unix.Pool.use (Db.init config) pool in
+    pool
   in
-  Dream.run ?interface ?port ~stop ~tls:(not no_tls)
+  let with_context f req server cfg =
+    let sql_pool = Vif.Server.device caqti server in
+    Result.get_lazy (fun _ ->
+        (* TODO SECURITY LOG *) Vivif.empty_response `Internal_server_error)
+    @@ Context.wrap_sql sql_pool (fun db ->
+        Session.with_session req server db @@ fun session ->
+        let context = Context.make config server sql_pool session in
+        f context req cfg)
+  in
+  let default _context req _cfg =
+    let open Vif.Response.Syntax in
+    let field = "content-type" in
+    let* () = Vif.Response.add ~field "text/html; charset=utf-8" in
+    let* () = Vif.Response.with_text req "POUET" in
+    Vif.Response.respond `OK
+  in
+  let _routes =
+    let open Vif.Uri in
+    let open Vif.Route in
+    let api =
+      let open Api in
+      let base = rel / "api" in
+      [
+        post (Type.m User.sign_in_form) (base /?? nil)
+        --> with_context User.sign_in;
+      ]
+      (* get "/comments/form/:item_key" Views.Comments.show; *)
+    in
+    let comments =
+      let base = rel / "comments" in
+      [
+        ( get (base / "form" /% string `Path /?? any) --> fun req item_key ->
+          with_context (Views.Comments.show ~item_key) req );
+      ]
+    in
+    [ get (rel /?? nil) --> with_context default ] @ comments @ api
+  in
+  let cfg =
+    let domains = Domain.recommended_domain_count () in
+    let sockaddr =
+      let interface =
+        Option.fold
+          (fun _ -> Unix.inet_addr_of_string)
+          Unix.inet_addr_loopback interface
+      in
+      Unix.(ADDR_INET (interface, port))
+    in
+    Vif.config ~domains sockaddr
+  in
+  let devices = Vif.Devices.[ caqti ] in
+  let middlewares = Middlewares.[ Session.middleware ] in
+  Vif.run ~cfg ~devices ~middlewares [] switch
+(* Dream.run ?interface ?port ~stop ~tls:(not no_tls)
   @@ Dream.logger @@ Dream_encoding.compress @@ maybe_set_secret
   @@ Dream.sql_pool (Config.database_uri config)
   @@ initialize_db_middleware config
@@ -135,4 +153,4 @@ let main (config : Config.t) interface port no_tls base_url single () =
                get "/signin" Signin.html;
                get "/" Views.Home.html;
              ];
-         ])
+         ]) *)
