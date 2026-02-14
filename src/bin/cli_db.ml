@@ -1,7 +1,8 @@
 let log = Config.sub_log "photocaml.cli"
 
-let list_shares (config : Config.t) =
+let list_shares (cli_options : Config.Cli_options.t) =
   Miou_unix.run @@ fun () ->
+  Config.with_rng cli_options @@ fun config ->
   Caqti_miou.Switch.run @@ fun switch ->
   let db = Db.connect_single config switch in
   match Model.Share.list db () with
@@ -14,8 +15,9 @@ let list_shares (config : Config.t) =
       ()
   | Error _ -> failwith "todo: error handling"
 
-let create_account (config : Config.t) local is_admin =
+let create_account (cli_options : Config.Cli_options.t) local is_admin =
   Miou_unix.run @@ fun () ->
+  Config.with_rng cli_options @@ fun config ->
   Caqti_miou.Switch.run @@ fun switch ->
   let db = Db.connect_single config switch in
   let () = Format.printf "Enter username (min 3 characters)\n" in

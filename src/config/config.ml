@@ -1,5 +1,15 @@
 exception Not_in_library
 
+module Cli_options = struct
+  type t = {
+    log_level : Logs.level;
+    seed : string option;
+    library_folder : Fpath.t;
+  }
+
+  let make log_level seed library_folder = { log_level; seed; library_folder }
+end
+
 type t = {
   base_url : string;
   secret : string;
@@ -48,8 +58,7 @@ let sub_log ?doc ?level name =
 
 module Log = (val sub_log "photocaml.config")
 
-let make log_level seed library_folder =
-  let () = Uuidm.init ?seed () in
+let make { Cli_options.log_level; seed; library_folder } =
   let initial = initial () in
   (* we probably need to set the log reporter here *)
   Logs.set_level ~all:true (Some log_level);
@@ -58,6 +67,15 @@ let make log_level seed library_folder =
     | Some level, src -> Logs.Src.set_level src (Some level)
     | _ -> ());
   { initial with log_level; seed; library_folder }
+
+let with_rng ({ Cli_options.seed; _ } as options) f =
+  let g = Mirage_crypto_rng_miou_unix.Pfortuna.create () in
+  let () = Option.iter (Mirage_crypto_rng_miou_unix.Pfortuna.reseed ~g) seed in
+  let rng = Mirage_crypto_rng_miou_unix.(initialize ~g (module Pfortuna)) in
+  Miou.protect
+    (fun () -> f (make options))
+    ~on_cancellation:Fun.id
+    ~finally:(fun ~cancelled:_ -> Mirage_crypto_rng_miou_unix.kill rng)
 
 let database_uri t = Format.sprintf "sqlite3:%a" Fpath.pp t.database
 let is_deterministic t = Option.is_some t.seed

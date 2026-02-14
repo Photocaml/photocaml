@@ -131,8 +131,11 @@ let full_scan pool ~(config : Config.t) ~cache ~folder () =
   in
   Lwt.return @@ Result.flatten_l l
 
-let offline_scan (config : Config.t) warmup folder =
-  let folder = Option.value ~default:config.library_folder folder in
+let offline_scan cli_options warmup folder =
+  Miou_unix.run @@ fun () ->
+  Config.with_rng cli_options @@ fun config ->
+  Caqti_miou.Switch.run @@ fun switch ->
+  let folder = Option.value ~default:config.Config.library_folder folder in
   Log.info (fun log ->
       log "Scanning folder %a, library folder is %a" Fpath.pp folder Fpath.pp
         config.library_folder);
@@ -140,8 +143,6 @@ let offline_scan (config : Config.t) warmup folder =
     if warmup then [ Paths.Variant.Thumbnail; Full; Tiles ]
     else [ Paths.Variant.Thumbnail ]
   in
-  Miou_unix.run @@ fun () ->
-  Caqti_miou.Switch.run @@ fun switch ->
   let pool = Db.connect_pool config switch in
   let valid_path =
     let is_in_library = Fpath.is_rooted ~root:config.library_folder folder in

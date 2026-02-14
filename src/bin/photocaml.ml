@@ -51,7 +51,9 @@ module Common = struct
 end
 
 let config =
-  Term.(const Config.make $ Common.log_level $ Common.seed $ Common.library_dir)
+  Term.(
+    const Config.Cli_options.make
+    $ Common.log_level $ Common.seed $ Common.library_dir)
 
 module Serve = struct
   let _single =

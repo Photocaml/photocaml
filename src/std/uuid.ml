@@ -1,29 +1,11 @@
-let g = ref None
-
-let init ?seed () =
-  match seed with
-  | None ->
-      (* The generator might already have been initialized by Dream. *)
-      begin
-        try ignore (Mirage_crypto_rng.default_generator ())
-        with Mirage_crypto_rng.No_default_generator ->
-          Mirage_crypto_rng_unix.use_default ()
-      end
-  | Some seed ->
-      let gen =
-        Mirage_crypto_rng.create ~seed (module Mirage_crypto_rng.Fortuna)
-      in
-      g := Some gen;
-      Mirage_crypto_rng.set_default_generator gen
-
 let new_random_uuid_v4 () =
-  let random = String.to_bytes (Mirage_crypto_rng.generate ?g:!g 16) in
+  let random = String.to_bytes (Mirage_crypto_rng.generate 16) in
   Uuidm.(v4 random)
 
 let new_random_uuid_v7 =
   let deter_clock = ref 0L in
   fun ?(deterministic = false) () ->
-    let random = String.to_bytes (Mirage_crypto_rng.generate ?g:!g 10) in
+    let random = String.to_bytes (Mirage_crypto_rng.generate 10) in
     let rand_a (* 16 bit int (2 bytes) *) = Bytes.get_uint16_ne random 0 in
     let rand_b (* 64 bit int (8 bytes) *) = Bytes.get_int64_ne random 2 in
     let time : int64 =
