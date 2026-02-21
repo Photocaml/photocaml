@@ -133,7 +133,7 @@ exif:CFAPattern=.
 exif:ColorSpace=1
 exif:ComponentsConfiguration=...
 *)
-  match String.split_on_char ~by:'$' s with
+  match String.split_on_char ~sep:'$' s with
   | width :: height :: orientation :: exif ->
       let open Option in
       let* width = int_of_string_opt width in

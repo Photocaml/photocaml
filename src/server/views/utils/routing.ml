@@ -4,7 +4,7 @@ type route = string list
 
 let of_uri uri =
   (* We should probably url decode componnents *)
-  Uri.path uri |> Jstr.to_string |> String.split_on_char ~by:'/'
+  Uri.path uri |> Jstr.to_string |> String.split_on_char ~sep:'/'
 
 let rec get_item_uuid = function
   | [] -> None

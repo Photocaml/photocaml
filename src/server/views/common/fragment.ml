@@ -97,7 +97,7 @@ let gallery_item ({ Messages.Image.key; src; msrc; comment_count; _ } as item) =
       let max_size = string_of_int (max item.width item.height) in
       String.concat ~sep:"."
       @@
-      match List.rev (String.split_on_char ~by:'.' item.filename) with
+      match List.rev (String.split_on_char ~sep:'.' item.filename) with
       | ext :: name -> List.rev_append name [ max_size; ext ]
       | name -> List.rev_append name [ max_size ]
     in

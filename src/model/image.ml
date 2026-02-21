@@ -25,7 +25,7 @@ let hash path =
     (* TODO Upgrade and use the ocaml bindings for xxhash ? *)
     Miounix.pread_line ("xxh3sum", [| "xxh3sum"; Fpath.to_string path |])
   in
-  String.trim hash |> String.split_on_char ~by:' ' |> List.hd
+  String.trim hash |> String.split_on_char ~sep:' ' |> List.hd
 
 let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
   let filename = Fpath.(filename path) in
