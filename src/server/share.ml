@@ -15,7 +15,7 @@ let handler_og ~share_key ~item_uuid context request =
     Files.Store.from_filesystem request path
   end
 
-let handler ~share_key ~item_key context request =
+let handler ~share_key ~item_key context request _ =
   let share_key =
     share_key |> Uuidm.of_string |> Option.get_exn_or "should be a correct uuid"
   in

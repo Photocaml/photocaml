@@ -41,7 +41,7 @@ let main cli_options interface port _no_tls base_url () =
     let* () = Vif.Response.with_text req "POUET" in
     Vif.Response.respond `OK
   in
-  let _routes =
+  let routes =
     let open Vif.Uri in
     let open Vif.Route in
     let api =
@@ -60,7 +60,14 @@ let main cli_options interface port _no_tls base_url () =
           with_context (Views.Comments.show ~item_key) req );
       ]
     in
-    [ get (rel /?? nil) --> with_context default ] @ comments @ api
+    let shares =
+      let base = rel / "share" in
+      [
+        ( get (base /% string `Path /?? any) --> fun req share_key ->
+          with_context (Share.handler ~share_key ~item_key:None) req );
+      ]
+    in
+    [ get (rel /?? nil) --> with_context default ] @ shares @ comments @ api
   in
   let cfg =
     let domains = Domain.recommended_domain_count () in
@@ -76,7 +83,7 @@ let main cli_options interface port _no_tls base_url () =
   in
   let devices = Vif.Devices.[ caqti ] in
   let middlewares = Middlewares.[ Session.middleware ] in
-  Vif.run ~cfg ~devices ~middlewares [] switch
+  Vif.run ~cfg ~devices ~middlewares routes switch
 (* Dream.run ?interface ?port ~stop ~tls:(not no_tls)
   @@ Dream.logger @@ Dream_encoding.compress @@ maybe_set_secret
   @@ Dream.sql_pool (Config.database_uri config)

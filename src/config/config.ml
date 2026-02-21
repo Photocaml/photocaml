@@ -69,13 +69,22 @@ let make { Cli_options.log_level; seed; library_folder } =
   { initial with log_level; seed; library_folder }
 
 let with_rng ({ Cli_options.seed; _ } as options) f =
-  let g = Mirage_crypto_rng_miou_unix.Pfortuna.create () in
-  let () = Option.iter (Mirage_crypto_rng_miou_unix.Pfortuna.reseed ~g) seed in
-  let rng = Mirage_crypto_rng_miou_unix.(initialize ~g (module Pfortuna)) in
-  Miou.protect
-    (fun () -> f (make options))
-    ~on_cancellation:Fun.id
-    ~finally:(fun ~cancelled:_ -> Mirage_crypto_rng_miou_unix.kill rng)
+  match seed with
+  | None ->
+      let g = Mirage_crypto_rng_miou_unix.Pfortuna.create () in
+      let () =
+        Option.iter (Mirage_crypto_rng_miou_unix.Pfortuna.reseed ~g) seed
+      in
+      let rng = Mirage_crypto_rng_miou_unix.(initialize ~g (module Pfortuna)) in
+      Miou.protect
+        (fun () -> f (make options))
+        ~on_cancellation:Fun.id
+        ~finally:(fun ~cancelled:_ -> Mirage_crypto_rng_miou_unix.kill rng)
+  | Some seed ->
+      (* For testing purposes only ! *)
+      Mirage_crypto_rng.create ~seed (module Mirage_crypto_rng.Fortuna)
+      |> Mirage_crypto_rng.set_default_generator;
+      f (make options)
 
 let database_uri t = Format.sprintf "sqlite3:%a" Fpath.pp t.database
 let is_deterministic t = Option.is_some t.seed
