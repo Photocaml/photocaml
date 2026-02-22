@@ -2,11 +2,15 @@ open Vif
 open Types.Session
 
 val middleware : (Caqti_miou.switch, (string, Cookie.error) result) Middleware.t
+val csrf_token : Config.t -> t -> string
 
 val renew_session_after_login :
   Context.t ->
+  ('a, 'b) Request.t ->
   Types.Account.t ->
-  (t, [ Caqti_error.call_or_retrieve | `Jsont of string ]) result
+  ( (Response.empty, Response.empty, unit) Response.t,
+    [> Caqti_error.call_or_retrieve | `Jsont of string ] )
+  result
 
 val get_shares : t -> String.Set.t
 
@@ -37,6 +41,7 @@ val user_is_signed_in : t -> bool
 type response = (Response.empty, Response.sent, unit) Response.t
 
 val with_session :
+  Config.t ->
   ('a, 'b) Request.t ->
   Server.t ->
   (module Caqti_miou.CONNECTION) ->

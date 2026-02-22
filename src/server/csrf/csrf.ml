@@ -1,15 +1,13 @@
 let token_header = "X-CSRF-Token"
 
-let middleware : (unit, string) Vif.Middleware.t =
+let middleware : (Caqti_miou.switch, string) Vif.Middleware.t =
   let open Vif in
   Middlewares.v ~name:"csrf" @@ fun request _target _server _cfg ->
   Headers.get (Request.headers_of_request request) token_header
 
 let get_token (context : Context.t) =
   let session = Context.session context in
-  let token = session.label in
-  let key = (Context.config context).secret in
-  Digestif.SHA256.hmac_string ~key token |> Digestif.SHA256.to_hex
+  Session.csrf_token (Context.config context) session
 
 let verify_token (context : Context.t) token =
   let token' = get_token context in

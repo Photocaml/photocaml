@@ -8,6 +8,7 @@ type t = {
 
 let make config server sql_pool session = { config; server; sql_pool; session }
 let config t = t.config
+let server t = t.server
 
 let wrap_sql sql_pool f =
   let f db =

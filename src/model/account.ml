@@ -80,14 +80,14 @@ let change_password user ~password db =
   let* password = validate_and_hash_password password in
   update_password db ~id:user.id ~password:(Some password)
 
-let check_auth db ~username ~pwd =
+let check_auth db ~username ~password =
   let open Result.Infix in
   let* user = find_by_username db ~username in
   match user with
   | None -> Error `Unknown_user
   | Some { password = None; _ } -> Error `Incorrect_password
   | Some { password = Some encoded; account } -> (
-      match Argon2.ID.verify ~encoded ~pwd with
+      match Argon2.ID.verify ~encoded ~pwd:password with
       | Ok true -> Ok account
       | Ok false -> Error `Incorrect_password
       | Error err -> Error (`Argon2_error err))

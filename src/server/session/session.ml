@@ -23,6 +23,12 @@ let new_session =
     let t = { id; label; expires_at; payload } in
     match Schemas.Session.insert t db with Error e -> Error e | Ok () -> Ok t
 
+let csrf_token (config : Config.t) t =
+  let token = t.label in
+  let key = config.secret in
+  Digestif.SHA256.hmac_string ~key token
+  |> Digestif.SHA256.to_raw_string |> Base64url.encode_string
+
 let get_shares t =
   match t.payload with R _ -> String.Set.empty | A { shares; _ } -> shares
 
@@ -54,33 +60,33 @@ let get_user context t =
       let+ account = Context.sql context (Model.Account.find_by_id ~id) in
       Model.User.Registered account
 
-let renew_session_after_login context { Model.Account.id; _ } =
-  let session_id = (Context.session context).id in
-  (* TODO: transfer shares ? *)
-  let* () = Context.sql context (Schemas.Session.delete_by_id session_id) in
-  let+ new_session = Context.sql context (new_session ~payload:(R id)) in
-  new_session (* TODO SET COOKIE *)
-
 let user_is_signed_in t = match t.payload with A _ -> false | R _ -> true
 let cookie_name = "id"
+let csrf_cookie_name = "csrf"
 
 let middleware =
   Vif.Middlewares.v ~name:"session_cookie" @@ fun request _target server _cfg ->
   Some (Cookie.get server request ~name:cookie_name)
 
-let with_session =
+let set_cookies config server request t =
+  let open Response.Infix in
+  let token = csrf_token config t in
+  Cookie.set server request ~name:cookie_name t.id >>= fun () ->
+  Cookie.set ~encrypt:false server request ~name:csrf_cookie_name token
+
+let with_session config =
  fun request server db
      (f : t -> (Response.empty, Response.sent, unit) Response.t) ->
   let open Response.Infix in
-  let set_cookie id = Cookie.set server request ~name:cookie_name id in
+  let set_cookies = set_cookies config server request in
   match Vif.Request.get middleware request with
   | None | Some (Error `Not_found) ->
       let+ t = new_session db in
-      set_cookie t.id >>= fun () -> f t
+      set_cookies t >>= fun () -> f t
   | Some (Error ce) ->
       Log.err (fun log -> log "Session cookie error: %a" Cookie.pp_error ce);
       let+ t = new_session db in
-      set_cookie t.id >>= fun () -> f t
+      set_cookies t >>= fun () -> f t
   | Some (Ok id) ->
       Log.debug (fun log -> log "Got session cookie: %S" id);
       let+ t = Schemas.Session.find_by_id id db in
@@ -92,8 +98,17 @@ let with_session =
         in
         match t with
         | Error _ -> Vivif.empty_response `Internal_server_error
-        | Ok t -> set_cookie t.id >>= fun () -> f t
+        | Ok t -> set_cookies t >>= fun () -> f t
       end
+
+let renew_session_after_login context request { Model.Account.id; _ } =
+  let config = Context.config context in
+  let server = Context.server context in
+  let session_id = (Context.session context).id in
+  (* TODO: transfer shares ? *)
+  let* () = Context.sql context (Schemas.Session.delete_by_id session_id) in
+  let+ new_session = Context.sql context (new_session ~payload:(R id)) in
+  set_cookies config server request new_session
 
 let with_user ~fallback context (request : _ Request.t) f =
   let session = Context.session context in

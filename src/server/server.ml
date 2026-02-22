@@ -30,7 +30,8 @@ let main cli_options interface port _no_tls base_url () =
     Result.get_lazy (fun _ ->
         (* TODO SECURITY LOG *) Vivif.empty_response `Internal_server_error)
     @@ Context.wrap_sql sql_pool (fun db ->
-        Session.with_session req server db @@ fun session ->
+        Log.debug (fun m -> m "R: %s" (Request.target req));
+        Session.with_session config req server db @@ fun session ->
         let context = Context.make config server sql_pool session in
         f context req cfg)
   in
@@ -48,7 +49,7 @@ let main cli_options interface port _no_tls base_url () =
       let open Api in
       let base = rel / "api" in
       [
-        post (Type.m User.sign_in_form) (base /?? nil)
+        post (Type.m User.sign_in_form) (base / "user" / "signin" /?? nil)
         --> with_context User.sign_in;
       ]
       (* get "/comments/form/:item_key" Views.Comments.show; *)
@@ -82,7 +83,7 @@ let main cli_options interface port _no_tls base_url () =
     Vif.config ~domains sockaddr
   in
   let devices = Vif.Devices.[ caqti ] in
-  let middlewares = Middlewares.[ Session.middleware ] in
+  let middlewares = Middlewares.[ Session.middleware; Csrf.middleware ] in
   Vif.run ~cfg ~devices ~middlewares routes switch
 (* Dream.run ?interface ?port ~stop ~tls:(not no_tls)
   @@ Dream.logger @@ Dream_encoding.compress @@ maybe_set_secret
