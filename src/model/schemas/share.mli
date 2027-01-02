@@ -16,28 +16,28 @@ val print : Format.formatter -> t -> unit
 module Schema : Table_intf.Schema
 
 val list :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   unit ->
-  (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (t list, [> Caqti_error.call_or_retrieve ]) result
 
 val insert :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   key:Uuidm.t ->
   name:string option ->
   album:Album.t ->
-  (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (unit, [> Caqti_error.call_or_retrieve ]) result
 
 val of_key :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   share_key:Uuidm.t ->
-  (t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (t option, [> Caqti_error.call_or_retrieve ]) result
 
 val of_key' :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   share_key:Uuidm.t ->
-  (t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (t, [> Caqti_error.call_or_retrieve ]) result
 
 val with_album :
   Album.t ->
-  (module Caqti_lwt.CONNECTION) ->
-  (t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (module Caqti_miou.CONNECTION) ->
+  (t list, [> Caqti_error.call_or_retrieve ]) result

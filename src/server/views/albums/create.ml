@@ -1,7 +1,7 @@
 let route = "/album/create"
 
-let form request =
-  let csrf_token = Dream.csrf_token request in
+let form context =
+  let csrf_token = Csrf.get_token context in
   let open Tyxml.Html in
   form
     ~a:[ a_method `Post; a_action "/api/album/create" ]
@@ -40,13 +40,15 @@ let form request =
         ];
     ]
 
-let html request =
-  Session.handle_with_authorized_user_exn request (Model.Rights.Albums `Edit)
+let html context request =
+  Session.handle_with_authorized_user_exn context request
+    (Model.Rights.Albums `Edit)
   @@ fun (Registered_user user) ->
-  let open Lwt.Syntax in
-  let* html =
-    Layouts.Main.make request (Registered user) ~css:"_home.css"
+  let html =
+    Layouts.Main.make context (Registered user) ~css:"_home.css"
       ~title:"Accueil"
-      [ Common.Tag.section [ form request ] ]
+      [ Common.Tag.section [ form context ] ]
   in
-  Format.asprintf "%a" (Tyxml.Html.pp ()) html |> Dream.html
+  let open Vif.Response.Syntax in
+  let* () = Vif.Response.with_tyxml request html in
+  Vif.Response.respond `OK

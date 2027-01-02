@@ -44,8 +44,7 @@
   !!!!
 *)
 
-let log = Config.sub_log "photocaml.files.paths"
-
+module Log = (val Config.sub_log "photocaml.files.paths")
 module Image = Model.Image
 
 module Managed = struct
@@ -128,15 +127,14 @@ let path_of_variant ~config (item : Image.t) (variant : Variant.t) =
   | Tiles -> Fpath.(Managed.item_in_cache ~config item / "tiles")
 
 let source_when_ready ~config (item : Image.t) =
-  let open Lwt.Syntax in
-  let+ () =
+  let () =
     match
       Hashtbl.find_opt Process_queue.current (Initial_processing item.id)
     with
-    | None -> Lwt.return_unit
-    | Some waiter ->
-        log.debug (fun log ->
+    | None -> ()
+    | Some computation ->
+        Log.debug (fun log ->
             log "Waiting for the initial processing to finish.");
-        waiter
+        Miou.Computation.await_exn computation
   in
   path_of_variant ~config item Source

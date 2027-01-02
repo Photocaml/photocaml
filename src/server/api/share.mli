@@ -1,2 +1,2 @@
-val list : Dream.request -> Model.Share.t list Lwt.t
+val list : Context.t -> Model.Share.t list
 (** Return the list of shares accessible to the user who made the request *)

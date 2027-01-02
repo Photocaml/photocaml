@@ -28,7 +28,7 @@ module Album = struct
   let update = (module Update : S)
 end
 
-let log = Config.sub_log "photocaml.api.endpoints"
+module Log = (val Config.sub_log "photocaml.api.endpoints")
 
 let handle config (module Endpoint : S) =
   let open Lwt.Syntax in
@@ -37,7 +37,7 @@ let handle config (module Endpoint : S) =
     let* body = Dream.body request in
     match Jsont_bytesrw.decode_string Endpoint.params_jsont body with
     | Error msg ->
-        log.warning (fun l -> l "%s" msg);
+        Log.warn (fun l -> l "%s" msg);
         Dream.empty `Bad_Request
     | Ok params -> Endpoint.handler config request params
   in

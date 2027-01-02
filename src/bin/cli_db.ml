@@ -1,54 +1,52 @@
 let log = Config.sub_log "photocaml.cli"
 
-let list_shares (config : Config.t) =
-  Lwt_main.run
-  @@
-  let%lwt db = Db.connect_single config in
-  match%lwt Model.Share.list db () with
+let list_shares (cli_options : Config.Cli_options.t) =
+  Miou_unix.run @@ fun () ->
+  Config.with_rng cli_options @@ fun config ->
+  Caqti_miou.Switch.run @@ fun switch ->
+  let db = Db.connect_single config switch in
+  match Model.Share.list db () with
   | Ok l ->
       let fmt = Format.std_formatter in
       Format.fprintf fmt "Share key:\tAlbum name:@;";
       Format.pp_print_list Model.Share.print fmt l;
       Format.pp_print_newline fmt ();
       flush stdout;
-      Lwt.return ()
+      ()
   | Error _ -> failwith "todo: error handling"
 
-let create_account (config : Config.t) local is_admin =
-  let open Lwt.Syntax in
-  Lwt_main.run
-  @@
-  let* db = Db.connect_single config in
-  let* () = Lwt_io.print "Enter username (min 3 characters)\n" in
-  let* username = Lwt_io.(read_line stdin) in
-  let* () = Lwt_io.print "Enter password (min 16 characters)\n" in
-  let* password = Lwt_io.(read_line stdin) in
-  let* result =
+let create_account (cli_options : Config.Cli_options.t) local is_admin =
+  Miou_unix.run @@ fun () ->
+  Config.with_rng cli_options @@ fun config ->
+  Caqti_miou.Switch.run @@ fun switch ->
+  let db = Db.connect_single config switch in
+  let () = Format.printf "Enter username (min 3 characters)\n" in
+  let username = read_line () in
+  let () = Format.printf "Enter password (min 16 characters)\n" in
+  let password = read_line () in
+  let result =
     Model.Account.create ~config db ~username ~local ~is_admin
       ~password:(Some password) ~email:None ()
   in
   match result with
   | Error (`Existing_user user) ->
-      let* () =
-        Lwt_io.print
+      let () =
+        Format.printf
           "Error: User already exists. Do you want to change her password ? \
            [y/N]\n"
       in
-      let* yn = Lwt_io.(read_line stdin) in
-      if not (String.equal yn "y") then Lwt.return_unit
+      let yn = read_line () in
+      if not (String.equal yn "y") then ()
       else begin
-        match%lwt Model.Account.change_password ~password user db with
-        | Ok () ->
-            Lwt_io.print
-            @@ Printf.sprintf "User %S password changed." user.username
-        | Error `Invalid_password -> Lwt_io.print "Error: Invalid password."
-        | _ -> Lwt.return_unit
+        match Model.Account.change_password ~password user db with
+        | Ok () -> Format.printf "User %S password changed." user.username
+        | Error `Invalid_password -> Format.printf "Error: Invalid password."
+        | _ -> ()
       end
-  | Error `Existing_email -> Lwt_io.print "Error: Already existing email."
-  | Error `Invalid_username -> Lwt_io.print "Error: Invalid username."
-  | Error `Invalid_email -> Lwt_io.print "Error: Invalid email."
-  | Error `Invalid_password -> Lwt_io.print "Error: Invalid password."
-  | Ok t ->
-      Lwt_io.print @@ Printf.sprintf "User %S succesfully created" t.username
-  | _ -> Lwt.return_unit
+  | Error `Existing_email -> Format.printf "Error: Already existing email."
+  | Error `Invalid_username -> Format.printf "Error: Invalid username."
+  | Error `Invalid_email -> Format.printf "Error: Invalid email."
+  | Error `Invalid_password -> Format.printf "Error: Invalid password."
+  | Ok t -> Format.printf "User %S succesfully created" t.username
+  | _ -> ()
 (* azertyuiopqsdfghjklm *)

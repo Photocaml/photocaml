@@ -2,5 +2,5 @@
  (name session)
  (flags :standard -open Std)
  (preprocess
-  (pps lwt_ppx))
- (libraries std model))
+  (pps ppx_deriving_jsont))
+ (libraries std model jsont.bytesrw))

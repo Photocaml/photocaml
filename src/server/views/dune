@@ -4,7 +4,7 @@
  (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std  dream shared route session files api messages db tyxml common layouts albums emoji))
+ (libraries std shared route session files api messages db tyxml common layouts albums emoji))
 
 (env
  (_

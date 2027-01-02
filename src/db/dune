@@ -1,6 +1,4 @@
 (library
  (name db)
  (flags :standard -open Std)
- (preprocess
-  (pps lwt_ppx))
- (libraries std caqti-lwt dream config schemas))
+ (libraries std caqti-miou.unix config schemas))

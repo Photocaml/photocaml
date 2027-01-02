@@ -3,6 +3,8 @@ include Types.Item
 
 let log = Config.sub_log "photocaml.model.image"
 
+module Log = (val log)
+
 (** An item [t] is "local" if its [primary_album] is local and has the same
     (local) owner as [t].*)
 let is_local' (album : Album.t) ~(item_owner : Account.t) =
@@ -19,18 +21,16 @@ let size t =
   | D90 | D270 -> (t.metadata.height, t.metadata.width)
 
 let hash path =
-  let open Lwt.Syntax in
-  let+ hash =
+  let _, hash =
     (* TODO Upgrade and use the ocaml bindings for xxhash ? *)
-    Lwt_process.pread ("xxh3sum", [| "xxh3sum"; Fpath.to_string path |])
+    Miounix.pread_line ("xxh3sum", [| "xxh3sum"; Fpath.to_string path |])
   in
-  String.trim hash |> String.split_on_char ~by:' ' |> List.hd
+  String.trim hash |> String.split_on_char ~sep:' ' |> List.hd
 
 let make_source ~(config : Config.t) ~path (stats : Unix.stats) =
-  let open Lwt.Syntax in
   let filename = Fpath.(filename path) in
   let path_in_library = Some (Config.path_in_library ~config path) in
-  let+ initial_file_hash = hash path in
+  let initial_file_hash = hash path in
   {
     filename;
     path_in_library;
@@ -52,40 +52,39 @@ let add_local_image_to_album db image =
     Option.get_exn_or "local files should have a  path in library"
       image.source.path_in_library
   in
-  log.debug (fun log ->
+  Log.debug (fun log ->
       log "Image.path_in_data = %S" @@ Fpath.to_string path_in_library);
   let album_path_in_library = Fpath.parent path_in_library in
-  log.debug (fun log ->
+  Log.debug (fun log ->
       log "Image.path_in_data = %a\nAlbum.path_inlibrary = %a" Fpath.pp
         path_in_library Fpath.pp album_path_in_library);
-  let open Lwt_result.Syntax in
+  let open Result.Infix in
   let* album = Schemas.Album.find_by_path db album_path_in_library in
   match album with
   | Some album ->
-      log.debug (fun log -> log "Found album");
-      add_image_to_album db album image |> Lwt_result.map ignore
+      Log.debug (fun log -> log "Found album");
+      add_image_to_album db album image |> Result.map ignore
   | None ->
-      log.debug (fun log ->
+      Log.debug (fun log ->
           log "Not found album %S" @@ Fpath.to_string album_path_in_library);
-      Lwt_result.return ()
+      Ok ()
 
 let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
     path source db =
-  let open Lwt.Syntax in
-  let* img =
-    Option.map_or ~default:(Lwt_result.return None)
+  let img =
+    Option.map_or ~default:(Ok None)
       (fun path -> find_by_path db ~path)
       source.path_in_library
   in
   match img with
   | Ok (Some t) ->
-      log.debug (fun log -> log "Image already in db\n");
-      Lwt_result.return t
+      Log.debug (fun log -> log "Image already in db\n");
+      Ok t
   | Ok None -> (
-      log.debug (fun log -> log "Image not yet in db\n");
-      let* metadata = Metadata.read path in
+      Log.debug (fun log -> log "Image not yet in db\n");
+      let metadata = Metadata.read path in
       match metadata with
-      | Error _ -> Lwt_result.fail `No_metadata
+      | Error _ -> Error `No_metadata
       | Ok metadata ->
           let date_taken =
             let datetime =
@@ -114,9 +113,9 @@ let for_local_path (config : Config.t) (owner : Account.t) (album : Album.t)
               metadata;
             }
           in
-          let open Lwt_result.Syntax in
+          let open Result.Infix in
           let* img =
-            Utils.Error_handling.lwt_log_caqti_error log @@ insert db img
+            Utils.Error_handling.log_caqti_error log @@ insert db img
           in
           let+ () = add_local_image_to_album db img in
           img)
@@ -167,18 +166,18 @@ let create_placeholder ~uuid ~original_name ?album ~(user : Account.t)
       metadata;
     }
   in
-  let open Lwt_result.Syntax in
-  let (module Db : Caqti_lwt.CONNECTION) = db in
+  let open Result.Infix in
+  let (module Db : Caqti_miou.CONNECTION) = db in
   Db.with_transaction @@ fun () ->
   let* item = insert db img in
   let+ i =
     match album with
-    | None -> Lwt_result.return (-1)
+    | None -> Ok (-1)
     | Some { Types.Album.id; _ } ->
-        log.info (fun l -> l "Inserting items_of_album %i %i" id item.id);
+        Log.info (fun l -> l "Inserting items_of_album %i %i" id item.id);
         Schemas.Items_of_album.(insert db { album_id = id; item_id = item.id })
   in
-  log.info (fun l -> l "New row: %i" i);
+  Log.info (fun l -> l "New row: %i" i);
   item
 
 let owned_by_user ?not_in ?limit (user : Account.t) db =
@@ -194,7 +193,7 @@ let find_by_key' = find_by_key'
 let find_by_path = find_by_path
 let exists_in_primary_album = image_exists_in_primary_album
 
-let with_item request ~default uuid f =
-  let open Lwt.Syntax in
-  let* result = Dream.sql request (find_by_key ~uuid) in
-  match result with Ok (Some item) -> f item | Error _ | Ok None -> default
+let with_item context ~default uuid f =
+  match Context.sql context (find_by_key ~uuid) with
+  | Ok (Some item) -> f item
+  | Error _ | Ok None -> default

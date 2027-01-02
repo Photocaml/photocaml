@@ -1,6 +1,6 @@
 module Image = Model.Image
+module Log = (val Config.sub_log "photocaml.files.store")
 
-let log = Config.sub_log "photocaml.files.store"
 let can_read (img : Image.t) = Model.Rights.Image (img, `Read)
 
 let mime_lookup filename =
@@ -43,10 +43,10 @@ let handle ~config request =
      | Ok (Some item) ->
          Session.handle_with_authorized_user_exn request (can_read item)
            (fun _ ->
-             log.debug (fun l ->
+             Log.debug (fun l ->
                  l "Requesting cache for %S" item.source.filename);
              let%lwt path = Cache.get ~config item variant in
-             log.debug (fun l ->
+             Log.debug (fun l ->
                  l "Serving %S from the filesystem" item.source.filename);
              from_filesystem (Fpath.to_string path)))
 
@@ -66,5 +66,5 @@ let handle_tile ~config request =
              let%lwt path = Cache.get ~config item Tiles in
              let file = Format.sprintf "%i_%i.jpg" x y in
              let path = Fpath.(path / "tiles_files" / string_of_int z / file) in
-             log.debug (fun l -> l "Serving tile from file: %a" Fpath.pp path);
+             Log.debug (fun l -> l "Serving tile from file: %a" Fpath.pp path);
              from_filesystem (Fpath.to_string path)))

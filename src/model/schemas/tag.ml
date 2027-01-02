@@ -89,12 +89,12 @@ module Query = struct
     @@ "INSERT INTO tags_of_items VALUES (?, ?, ?, ?, ?, ?, ?) "
 end
 
-let find_tag (module Db : Caqti_lwt.CONNECTION) ~name =
+let find_tag (module Db : Caqti_miou.CONNECTION) ~name =
   Db.find_opt Query.find_by_name name
 
-let find_or_create (module Db : Caqti_lwt.CONNECTION) ~name =
+let find_or_create (module Db : Caqti_miou.CONNECTION) ~name =
   Db.find Query.find_or_insert name
 
-let tag_item (module Db : Caqti_lwt.CONNECTION) ~item_id tag =
+let tag_item (module Db : Caqti_miou.CONNECTION) ~item_id tag =
   let tag_id = Option.get_exn_or "Tag should have an id" tag.tag.id in
   Db.exec Query.add_item_tag (item_id, tag_id, tag.score, tag.position)

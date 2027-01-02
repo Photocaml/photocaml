@@ -15,7 +15,7 @@ module Staged = Map.Make (Stage)
 type step =
   | Query of string
   | Process of
-      (Config.t -> Caqti_lwt.connection -> (unit, Caqti_error.t) Lwt_result.t)
+      (Config.t -> Caqti_miou.connection -> (unit, Caqti_error.t) result)
 
 type t = step list Staged.t
 (** A migration [{version; step}] is a list of queries (steps) that should be

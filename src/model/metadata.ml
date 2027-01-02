@@ -1,6 +1,5 @@
 include Types.Metadata
-
-let log = Config.sub_log "photocaml.metadata"
+module Log = (val Config.sub_log "photocaml.metadata")
 
 let orientation_to_string =
   (* https://stackoverflow.com/a/40055711 *)
@@ -110,14 +109,14 @@ let from_exiftool_csv s =
     let height = String.Map.find "ImageHeight" exif |> int_of_string in
     Ok { width; height; angle = orientation_ exif; exif }
   with Invalid_argument _ | Not_found ->
-    log.error (fun log -> log "Failed to parse metadata from exiftool.\n%s" s);
+    Log.err (fun log -> log "Failed to parse metadata from exiftool.\n%s" s);
     Error s
 
 let exiftool_command source =
-  ("", [| "exiftool"; "-csv"; Fpath.to_string source |])
+  ("exiftool", [| "exiftool"; "-csv"; Fpath.to_string source |])
 
 let magick_identify_command source =
-  ( "",
+  ( "magick",
     [|
       "magick";
       "identify";
@@ -134,7 +133,7 @@ exif:CFAPattern=.
 exif:ColorSpace=1
 exif:ComponentsConfiguration=...
 *)
-  match String.split_on_char ~by:'$' s with
+  match String.split_on_char ~sep:'$' s with
   | width :: height :: orientation :: exif ->
       let open Option in
       let* width = int_of_string_opt width in
@@ -149,17 +148,16 @@ exif:ComponentsConfiguration=...
       in
       { width; height; angle; exif }
   | _ ->
-      log.error (fun l -> l "Failed to parse magick output:\n%s" s);
+      Log.err (fun l -> l "Failed to parse magick output:\n%s" s);
       None
 
 let read source =
-  let open Lwt.Syntax in
-  let* exif = Lwt_process.pread @@ exiftool_command source in
+  let _, exif = Miounix.pread @@ exiftool_command source in
   match from_exiftool_csv exif with
-  | Ok metadata -> Lwt_result.return metadata
+  | Ok metadata -> Ok metadata
   | Error exif_str -> (
       let init = String.Map.singleton "exiftool_csv" exif_str in
-      let+ magick = Lwt_process.pread @@ magick_identify_command source in
+      let _, magick = Miounix.pread @@ magick_identify_command source in
       match from_magick ~init magick with
       | None -> Error (String.Map.add "magick_out" magick init)
       | Some metadata -> Ok metadata)

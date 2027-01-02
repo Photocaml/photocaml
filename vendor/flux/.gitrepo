@@ -1,0 +1,12 @@
+; DO NOT EDIT (unless you know what you are doing)
+;
+; This subdirectory is a git "subrepo", and this file is maintained by the
+; git-subrepo command. See https://github.com/ingydotnet/git-subrepo#readme
+;
+[subrepo]
+	remote = git@github.com:robur-coop/flux.git
+	branch = main
+	commit = ce8dd519642e8dcb18e5ca4a94f4583ceb43b7a8
+	parent = 59514b90cb409724b2d2c07a96fa2cc95aa66af6
+	method = merge
+	cmdver = 0.4.5

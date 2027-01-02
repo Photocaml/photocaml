@@ -2,17 +2,17 @@ open Types.Tag
 module Schema : Table_intf.Schema
 
 val find_tag :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   name:string ->
-  (t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (t option, [> Caqti_error.call_or_retrieve ]) result
 
 val find_or_create :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   name:string ->
-  (t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (t, [> Caqti_error.call_or_retrieve ]) result
 
 val tag_item :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   item_id:int ->
   for_item ->
-  (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (unit, [> Caqti_error.call_or_retrieve ]) result

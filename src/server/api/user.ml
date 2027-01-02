@@ -1,17 +1,18 @@
+open Vif
+open Result.Infix
 module S = Session
-
-let log = Dream.sub_log "photocaml.api.comment"
+module Log = (val Config.sub_log "photocaml.api.comment")
 
 let pp_fields fmt (fields : (string * string) list) =
   let open Format in
   pp_print_list (pair string string) fmt fields
 
-let signup ~config request =
+(* let signup ~config request =
   let%lwt result =
     match%lwt Dream.form request with
     | `Ok [ ("f_invite_code", invite_code) ]
       when not (Config.valid_invite config invite_code) ->
-        Lwt_result.ok @@ Dream.empty `Unauthorized
+        Ok (Vivif.empty `Unauthorized)
     | `Ok
         [
           ("f_invite_code", _);
@@ -19,58 +20,67 @@ let signup ~config request =
           ("f_username", username);
         ] ->
         (* TODO *)
-        log.info (fun log ->
+        Log.info (fun log ->
             log ~request "New account: %S %S" username
               (String.make (String.length password) '*'));
-        Lwt_result.ok @@ Dream.empty `Unauthorized
+        Ok (Vivif.empty `Unauthorized)
     | `Ok l ->
-        log.debug (fun log ->
+        Log.debug (fun log ->
             log "Post: unexpected post fields:\n%a" pp_fields l);
         Lwt_result.ok @@ Dream.empty `Bad_Request
-    | _ -> Lwt_result.ok @@ Dream.empty `Bad_Request
+    | _ -> Ok (Vivif.empty `Bad_request)
   in
   match result with
   | Ok r -> Lwt.return r
   | Error (`Share_key_does_not_exists | `No_key_in_session) ->
-      log.error (fun log -> log "Failed to get or verify share key.");
-      Dream.empty `Unauthorized
+      Log.err (fun log -> log "Failed to get or verify share key.");
+      Vivif.empty `Unauthorized
   | Error (#Caqti_error.call_or_retrieve as err) ->
-      log.error (fun log -> log "Caqti error: %a" Caqti_error.pp err);
-      Dream.empty `Bad_Request
+      Log.err (fun log -> log "Caqti error: %a" Caqti_error.pp err);
+      Vivif.empty `Bad_request *)
 
-let sign_in ~config:_ request =
-  let open Lwt.Syntax in
-  let* must_check_csrf =
-    let csrf_token = Dream.header request "X-CSRF-Token" in
-    match%lwt
-      Option.map_or ~default:(Lwt.return `Invalid)
-        (Dream.verify_csrf_token request)
-        csrf_token
-    with
-    | `Ok -> Lwt.return false
-    | _ -> Lwt.return true
+type sign_in_form = {
+  csrf_token : string option;
+  username : string;
+  password : string;
+}
+
+let sign_in_form =
+  let open Multipart_form in
+  let fn csrf_token username password = { csrf_token; username; password } in
+  record fn |? field "csrf_token" string |+ field "username" string
+  |+ field "password" string |> sealr
+
+let sign_in context request _cfg =
+  Result.get_lazy (function
+    | `Incorrect_password | `Unknown_user -> Vivif.empty_response `Unauthorized
+    | _ -> Vivif.empty_response `Bad_request)
+  @@
+  let* { csrf_token; username; password } : sign_in_form =
+    Request.of_multipart_form request
   in
-  match%lwt Dream.form ~csrf:must_check_csrf request with
-  | `Ok [ ("f_password", pwd); ("f_username", username) ] -> (
-      match%lwt Dream.sql request (Model.Account.check_auth ~username ~pwd) with
-      | Ok account ->
-          (* Succesful authentification, we create a new session *)
-          (* https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#renew-the-session-id-after-any-privilege-level-change *)
-          let* () = Session.renew_session_after_login request account in
-          Dream.redirect ~status:`See_Other request "/"
-      | Error `Incorrect_password ->
-          log.info (fun log -> log "Wrong password");
-          Dream.empty `Unauthorized
-      | _ ->
-          log.info (fun log -> log "Bad form fields");
-          Dream.empty `Unauthorized)
-  | `Invalid_token _ ->
-      log.info (fun log -> log "Invalid CSRF token");
-      Dream.empty `Bad_Request
-  | _ ->
-      log.info (fun log -> log "Bad form fields");
-      Dream.empty `Bad_Request
+  let* () =
+    let token =
+      match csrf_token with
+      | None -> Request.get Csrf.middleware request
+      | token -> token
+    in
+    match token with
+    | None -> Error `Missing_csrf_token
+    | Some token -> Csrf.verify_token context token
+  in
+  let* account =
+    Context.sql context (Model.Account.check_auth ~username ~password)
+  in
+  (* Succesful authentification, we create a new session *)
+  (* https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#renew-the-session-id-after-any-privilege-level-change *)
+  let+ response = Session.renew_session_after_login context request account in
+  let open Response.Syntax in
+  let* () = response in
+  let* () = Response.empty in
+  Vif.Response.redirect_to ~with_get:true request Uri.(rel /? nil)
 
+(*
 let sign_out ~config:_ request =
   let open Lwt.Syntax in
   let session = Session.of_request request in
@@ -79,3 +89,4 @@ let sign_out ~config:_ request =
     else Lwt.return_unit
   in
   Dream.redirect ~status:`See_Other request "/"
+*)

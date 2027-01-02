@@ -1,6 +1,5 @@
 open Types.Album
-
-let log = Config.sub_log "photocaml.model.album"
+module Log = (val Config.sub_log "photocaml.model.album")
 
 module Schema = struct
   (* Only local albums must have a unique name. We use a hack to enforce tht
@@ -166,10 +165,10 @@ end
 
 let t = Query.caqti_type
 
-let insert (module Db : Caqti_lwt.CONNECTION) ~uuid ~owner ~is_local ~kind
+let insert (module Db : Caqti_miou.CONNECTION) ~uuid ~owner ~is_local ~kind
     ~parent_id ~device_id ~name ~description ~featured_item_id ~path_in_library
     =
-  let open Lwt_result.Syntax in
+  let open Result.Infix in
   let created_on = Unix.gettimeofday () in
   let+ id =
     let uuid = Uuidm.to_binary_string uuid in
@@ -204,30 +203,31 @@ let insert (module Db : Caqti_lwt.CONNECTION) ~uuid ~owner ~is_local ~kind
     path_in_library;
   }
 
-let find_by_path (module Db : Caqti_lwt.CONNECTION) path =
+let find_by_path (module Db : Caqti_miou.CONNECTION) path =
   Db.find_opt Query.select_by_path path
 
-let find_by_uuid (module Db : Caqti_lwt.CONNECTION) ~uuid =
+let find_by_uuid (module Db : Caqti_miou.CONNECTION) ~uuid =
   Db.find Query.select_by_uuid (Uuidm.to_binary_string uuid)
 
-let find_by_device_id_and_owner (module Db : Caqti_lwt.CONNECTION) ~device_id
+let find_by_device_id_and_owner (module Db : Caqti_miou.CONNECTION) ~device_id
     (owner : Types.Account.t) =
   Db.find_opt Query.select_by_device_id_and_owner
     (Uuidm.to_binary_string device_id, owner.id)
 
-let find_for_device_by_name_and_owner (module Db : Caqti_lwt.CONNECTION) ~name
+let find_for_device_by_name_and_owner (module Db : Caqti_miou.CONNECTION) ~name
     ~owner_id =
   Db.rev_collect_list Query.select_for_device_by_name_and_owner (name, owner_id)
 
-let update_device_id ~album_id ~device_id (module Db : Caqti_lwt.CONNECTION) =
+let update_device_id ~album_id ~device_id (module Db : Caqti_miou.CONNECTION) =
   let device_id = Uuidm.to_binary_string device_id in
   Db.exec Query.update_device_id (album_id, device_id)
 
-let update_featured_item ~album_id ~item_uuid (module Db : Caqti_lwt.CONNECTION)
-    =
+let update_featured_item ~album_id ~item_uuid
+    (module Db : Caqti_miou.CONNECTION) =
   let item_uuid = Uuidm.to_binary_string item_uuid in
   Db.exec Query.update_featured_item (album_id, item_uuid)
 
-let of_user ~owner_id (module Db : Caqti_lwt.CONNECTION) =
-  Utils.Error_handling.log_call_or_retrieve_error log
-  @@ Db.rev_collect_list Query.select_by_owner owner_id
+let of_user ~owner_id (module Db : Caqti_miou.CONNECTION) =
+  Utils.Error_handling.log_call_or_retrieve_error
+    (module Log)
+    (Db.rev_collect_list Query.select_by_owner owner_id)

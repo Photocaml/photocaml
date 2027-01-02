@@ -3,4 +3,4 @@
  (flags :standard -open Std)
  (preprocess
   (pps lwt_ppx))
- (libraries std dream session files api messages db tyxml common))
+ (libraries std session files api messages db tyxml common))

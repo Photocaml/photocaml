@@ -1,0 +1,11 @@
+(cram
+ (package vif)
+ (deps
+  %{bin:vif}
+  waitfile.exe
+  (package vif)
+  (source_tree examples)))
+
+(executable
+ (name waitfile)
+ (libraries unix))

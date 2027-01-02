@@ -1,8 +1,7 @@
 open! Model
-open! Lwt_result.Syntax
+open! Result.Infix
 open Common
-
-let log = Config.sub_log "photocaml.view.album.add"
+module Log = (val Config.sub_log "photocaml.view.album.add")
 
 let route (album : Album.t) =
   Format.sprintf "/album/%s/add" (Uuidm.to_string album.uuid)
@@ -45,12 +44,13 @@ let gallery_item ~checked ({ Messages.Image.key; src; msrc; _ } as item) =
       (* todo reuse overlay and functions from fragment *)
     ]
 
-let html config request ~offset user album ~already_selected_images =
+let html context request ~offset user album ~already_selected_images =
   let limit = 20 in
-  let* images =
-    Dream.sql request (Image.owned_by_user user ~offset ~limit ~not_in:album)
+  let+ images =
+    Context.sql context (Image.owned_by_user user ~offset ~limit ~not_in:album)
   in
-  log.error (fun l -> l "%i IMAGES" (List.length images));
+  Log.debug (fun l -> l "%i IMAGES" (List.length images));
+  let config = Context.config context in
   let images =
     List.rev_map images ~f:(Gallery.prepare_image ~comment_count:0 ~config)
   in
@@ -86,7 +86,7 @@ let html config request ~offset user album ~already_selected_images =
       ]
     in
     let form_content =
-      let csrf_token = Dream.csrf_token request in
+      let csrf_token = Csrf.get_token context in
       [
         input ~a:[ a_hidden (); a_name "dream.csrf"; a_value csrf_token ] ();
         div ~a:[ a_class [ "block" ] ] [ images_html ];
@@ -142,13 +142,14 @@ let html config request ~offset user album ~already_selected_images =
         (List.concat [ form_content; [ prev_next_buttons ] ]),
       form_submit )
   in
-  let open Lwt.Syntax in
-  let* html =
+  let html =
     let site_title = Printf.sprintf "Photocaml - %s" album.name in
     let title = Printf.sprintf "Add image to %s" album.name in
-    Layouts.Main.make request (Registered user) ~css:"_album.css" ~site_title
+    Layouts.Main.make context (Registered user) ~css:"_album.css" ~site_title
       ~title
       [ Common.Tag.section [ images_form_html ] ]
       ~additional_menu_items:[ form_submit ]
   in
-  Format.asprintf "%a" (Tyxml.Html.pp ()) html |> Dream.html |> Lwt_result.ok
+  let open Vif.Response.Syntax in
+  let* () = Vif.Response.with_tyxml request html in
+  Vif.Response.respond `OK

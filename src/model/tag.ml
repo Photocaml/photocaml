@@ -2,10 +2,10 @@ open Types.Tag
 open Schemas.Tag
 
 let tag_item db ~item_id (img_tag : for_item) =
-  let open Lwt_result.Syntax in
+  let open Result.Infix in
   (* We reuse tag of the same name already present in the database *)
   let* tag =
-    if Option.is_some img_tag.tag.id then Lwt_result.return img_tag.tag
+    if Option.is_some img_tag.tag.id then Ok img_tag.tag
     else find_or_create db ~name:img_tag.tag.name
   in
   let tag = { img_tag with tag } in

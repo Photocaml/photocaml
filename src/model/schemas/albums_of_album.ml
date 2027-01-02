@@ -1,4 +1,4 @@
-let log = Config.sub_log "photocaml.model.albums_of_albums"
+module Log = (val Config.sub_log "photocaml.model.albums_of_albums")
 
 type t = { parent_id : int; child_id : int }
 
@@ -47,4 +47,4 @@ module Query = struct
         RETURNING ROWID"
 end
 
-let insert (module Db : Caqti_lwt.CONNECTION) t = Db.find Query.insert t
+let insert (module Db : Caqti_miou.CONNECTION) t = Db.find Query.insert t

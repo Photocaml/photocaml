@@ -4,13 +4,19 @@
  (preprocess
   (pps lwt_ppx ppx_yojson_conv))
  (libraries
-  std
+  vif
+  logs
+  caqti-miou.unix
   caqti-driver-sqlite3
-  dream
-  dream-encoding
+  std
+  config
+  context
   session
+  csrf
+  api
   views
   signin
   messages
   files
-  model))
+  model
+  ))

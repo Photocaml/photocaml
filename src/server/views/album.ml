@@ -3,23 +3,23 @@ open Model
 module Cache = Files.Cache
 open Common
 open Shared
+open Result.Infix
+module Log = (val Config.sub_log "photocaml.album_view")
 
-let log = Config.sub_log "photocaml.album_view"
 let sort_button = Components.Icons_dropdown.view Components_defs.sort_select
 
-let html config request ?item_key:active_item_key ~all_comments page_content
-    images =
-  let open Lwt.Syntax in
-  let csrf_token = Dream.csrf_token request in
-  let session = Session.of_request request in
-  let* user = Session.get_user session in
+let html context ?item_key:active_item_key ~all_comments page_content images =
+  let config = Context.config context in
+  let csrf_token = Csrf.get_token context in
+  let session = Context.session context in
+  let user = Session.get_user context session in
   let user = Result.get_exn user in
   let current_item = ref None in
-  let* images =
-    Lwt_list.map_p
-      (fun (img : Image.t) ->
-        let%lwt comment_count =
-          Dream.sql request (Comment.count_for_item img page_content)
+  let images =
+    List.map (* TODO // (^-.-^) *)
+      ~f:(fun (img : Image.t) ->
+        let comment_count =
+          Context.sql context (Comment.count_for_item img page_content)
         in
         Option.iter
           (fun uuid ->
@@ -27,7 +27,7 @@ let html config request ?item_key:active_item_key ~all_comments page_content
             if String.equal item_key uuid then current_item := Some img)
           active_item_key;
         let comment_count = Result.get_or ~default:0 comment_count in
-        Lwt.return @@ Albums.Gallery.prepare_image ~comment_count ~config img)
+        Albums.Gallery.prepare_image ~comment_count ~config img)
       images
   in
   let images_script =
@@ -46,38 +46,38 @@ let html config request ?item_key:active_item_key ~all_comments page_content
       div ~a:[ a_class [ "navbar-item" ] ] [ sort_button ];
     ]
   in
-  let* can_edit_album =
+  let can_edit_album =
     match page_content with
-    | Types.Share _ -> Lwt.return None
+    | Types.Share _ -> None
     | Album album ->
-        let+ b =
-          Model.Rights.can request user (Model.Rights.Album (album, `Edit))
+        let b =
+          Model.Rights.can context user (Model.Rights.Album (album, `Edit))
         in
         if b then Some album else None
   in
-  let* additional_menu_items =
+  let+ additional_menu_items =
     let open Tyxml.Html in
     let share_ui =
-      let open Lwt_result.Syntax in
+      let open Result.Infix in
       match page_content with
       | Share share ->
-          Lwt_result.return
-          @@ [
-               button
-                 ~a:
-                   [
-                     a_id "share_btn";
-                     a_class [ "button"; "share-link" ];
-                     a_user_data "share-key" (Uuidm.to_string share.key);
-                   ]
-                 [ strong [ txt "Partager" ] ];
-             ]
+          Ok
+            [
+              button
+                ~a:
+                  [
+                    a_id "share_btn";
+                    a_class [ "button"; "share-link" ];
+                    a_user_data "share-key" (Uuidm.to_string share.key);
+                  ]
+                [ strong [ txt "Partager" ] ];
+            ]
       | Album album ->
-          let+ shares = Dream.sql request (Share.with_album album) in
+          let+ shares = Context.sql context (Share.with_album album) in
           let form_action =
             Format.asprintf "/album/%a/share" Uuidm.pp album.uuid
           in
-          let csrf_token = Dream.csrf_token request in
+          let csrf_token = Csrf.get_token context in
           let new_share_form =
             div
               ~a:[ a_class [ "dropdown-item" ] ]
@@ -157,7 +157,7 @@ let html config request ?item_key:active_item_key ~all_comments page_content
               ];
           ]
     in
-    let+ share_ui = Lwt_result.get_or_s ~default:(Lwt.return []) share_ui in
+    let+ share_ui = share_ui in
     share_ui
     :: (can_edit_album
        |> Option.map_or ~default:[] @@ fun (album : Album.t) ->
@@ -185,7 +185,7 @@ let html config request ?item_key:active_item_key ~all_comments page_content
   in
   let columns =
     let comments =
-      log.debug (fun l -> l "Found %i comments" (List.length all_comments));
+      Log.debug (fun l -> l "Found %i comments" (List.length all_comments));
       List.rev_map all_comments ~f:(fun (c : Comment.t) ->
           let message = Comment.to_message user c in
           match c.item with
@@ -232,11 +232,11 @@ let html config request ?item_key:active_item_key ~all_comments page_content
   let album =
     match page_content with Share { Share.album; _ } | Album album -> album
   in
-  let* featured_item =
-    Option.map_or ~default:Lwt.return_none
+  let featured_item =
+    Option.map_or ~default:None
       (fun id ->
-        let%lwt result = Dream.sql request (Image.find_by_id ~id) in
-        Lwt.return (Result.to_opt result))
+        let result = Context.sql context (Image.find_by_id ~id) in
+        Result.to_opt result)
       album.featured_item_id
   in
   let additional_meta_items =
@@ -259,24 +259,23 @@ let html config request ?item_key:active_item_key ~all_comments page_content
   in
   let title = album.name in
   let site_title = Printf.sprintf "%s - Photocaml" title in
-  let* html =
-    let photoswipe_container = Tyxml.Html.(div ~a:[ a_id "photoswipe" ] []) in
-    Layouts.Main.make request user ~css:"_album.css"
-      ~js:[ "_album.js"; "album_js.bc.js" ]
-      ~site_title ~title ~additional_meta_items ~always_visible_navbar_items
-      ~additional_menu_items ~body_data
-      [
-        Sidebar.html ~csrf_token ~user;
-        columns;
-        photoswipe_container;
-        images_script;
-      ]
-  in
-  Lwt.return @@ Format.asprintf "%a" (Tyxml.Html.pp ()) html
+  let photoswipe_container = Tyxml.Html.(div ~a:[ a_id "photoswipe" ] []) in
+  Layouts.Main.make context user ~css:"_album.css"
+    ~js:[ "_album.js"; "album_js.bc.js" ]
+    ~site_title ~title ~additional_meta_items ~always_visible_navbar_items
+    ~additional_menu_items ~body_data
+    [
+      Sidebar.html ~csrf_token ~user;
+      columns;
+      photoswipe_container;
+      images_script;
+    ]
 
-let show_images (config : Config.t) ?item_key ~all_comments request page_content
-    images =
-  let%lwt html =
-    html config request ?item_key ~all_comments page_content images
-  in
-  Dream.html html
+let show_images context ?item_key ~all_comments request page_content images =
+  let html = html context ?item_key ~all_comments page_content images in
+  match html with
+  | Error _ -> Vivif.empty_response `Internal_server_error
+  | Ok html ->
+      let open Vif.Response.Syntax in
+      let* () = Vif.Response.with_tyxml request html in
+      Vif.Response.respond `OK

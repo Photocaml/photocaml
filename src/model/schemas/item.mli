@@ -1,5 +1,3 @@
-val log : Dream.sub_log
-
 type t = {
   id : int option;
   uuid : Uuidm.t;
@@ -20,61 +18,61 @@ val to_item : t * Types.Account.t * Types.Album.t option -> Types.Item.t
 module Schema : Table_intf.Schema
 
 val insert :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   t ->
-  (Types.Item.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t, [> Caqti_error.call_or_retrieve ]) result
 
 val update :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   Types.Item.t ->
-  (unit, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (unit, [> Caqti_error.call_or_retrieve ]) result
 
 val images_of_share :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   key:Uuidm.t ->
-  (Types.Item.t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t list, [> Caqti_error.call_or_retrieve ]) result
 
 val images_of_album :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   album_id:int ->
-  (Types.Item.t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t list, [> Caqti_error.call_or_retrieve ]) result
 
 val find_by_id :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   id:int ->
-  (Types.Item.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t, [> Caqti_error.call_or_retrieve ]) result
 
 val find_by_path :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   path:Fpath.t ->
-  (Types.Item.t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t option, [> Caqti_error.call_or_retrieve ]) result
 
 val find_by_key :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   uuid:Uuidm.t ->
-  (Types.Item.t option, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t option, [> Caqti_error.call_or_retrieve ]) result
 
 val find_by_key' :
-  (module Caqti_lwt.CONNECTION) ->
+  (module Caqti_miou.CONNECTION) ->
   uuid:Uuidm.t ->
-  (Types.Item.t, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (Types.Item.t, [> Caqti_error.call_or_retrieve ]) result
 
 val find_by_owner :
   owner_id:int ->
   ?excluded_album:int ->
   ?limit:int ->
   offset:int ->
-  (module Caqti_lwt.CONNECTION) ->
-  (Types.Item.t list, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (module Caqti_miou.CONNECTION) ->
+  (Types.Item.t list, [> Caqti_error.call_or_retrieve ]) result
 
 val is_image_of_share :
   image_id:int ->
   Share.t ->
-  (module Caqti_lwt.CONNECTION) ->
-  (bool, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (module Caqti_miou.CONNECTION) ->
+  (bool, [> Caqti_error.call_or_retrieve ]) result
 
 val image_exists_in_primary_album :
   name:string ->
   album_id:int ->
-  (module Caqti_lwt.CONNECTION) ->
-  (bool, [> Caqti_error.call_or_retrieve ]) result Lwt.t
+  (module Caqti_miou.CONNECTION) ->
+  (bool, [> Caqti_error.call_or_retrieve ]) result

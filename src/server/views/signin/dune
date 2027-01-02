@@ -1,6 +1,4 @@
 (library
  (name signin)
  (flags :standard -open Std)
- (preprocess
-  (pps tyxml-ppx))
- (libraries std dream session files api messages db tyxml common))
+ (libraries std session files api messages db tyxml common))

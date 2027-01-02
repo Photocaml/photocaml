@@ -2,5 +2,5 @@
  (name types)
  (flags :standard -open Std)
   (preprocess
-   (pps ppx_yojson_conv))
- (libraries std re emile dream config messages))
+   (pps ppx_yojson_conv ppx_deriving_jsont))
+ (libraries std jsont re emile config messages))
